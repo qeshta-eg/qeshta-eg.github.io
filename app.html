@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>قشطة | نقطة البيع</title>
+<style>
+:root{--t:#0e7c7b;--td:#0a5c5b;--tl:#e3f4f3;--bg:#f4f7f7;--tx:#16302f;--mu:#6b8584;--bd:#d5e3e2;--rd:#c0392b;--ok:#1e8449}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:18px}
+button,input,select,textarea{font:inherit;color:inherit}
+.hide{display:none!important}
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:18px;padding:28px;width:100%;max-width:420px;box-shadow:0 6px 24px rgba(14,124,123,.08)}
+.brand{text-align:center;margin-bottom:18px}
+.brand b{display:block;font-size:34px;color:var(--t)}
+.brand span{color:var(--mu);font-size:16px}
+label{display:block;margin:14px 0 6px;font-weight:600}
+input,select,textarea{width:100%;padding:14px;border:1.5px solid var(--bd);border-radius:12px;background:#fff;min-height:52px}
+input:focus,select:focus{outline:none;border-color:var(--t)}
+.btn{width:100%;margin-top:18px;min-height:56px;border:0;border-radius:14px;background:var(--t);color:#fff;font-weight:700;font-size:20px;cursor:pointer}
+.btn:active{background:var(--td)}
+.btn[disabled]{opacity:.6}
+.btn.sec{background:#fff;color:var(--t);border:1.5px solid var(--t)}
+.btn.red{background:var(--rd)}
+.err{background:#fdecea;color:var(--rd);border-radius:10px;padding:10px 12px;margin-top:14px;font-size:16px}
+.msg{background:var(--tl);color:var(--td);border-radius:10px;padding:10px 12px;margin-top:14px;font-size:16px}
+.top{display:flex;align-items:center;gap:12px;background:var(--t);color:#fff;padding:12px 18px;position:sticky;top:0;z-index:5}
+.top b{font-size:22px}
+.top .who{margin-inline-start:auto;text-align:left;font-size:15px;opacity:.95}
+.top button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+.wrap{max-width:1100px;margin:0 auto;padding:18px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;min-height:52px;border:1.5px solid var(--bd);background:#fff;border-radius:12px;font-weight:700;cursor:pointer}
+.tabs button.on{background:var(--t);color:#fff;border-color:var(--t)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.kpi{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:14px}
+.kpi small{display:block;color:var(--mu);font-size:14px}
+.kpi b{font-size:24px;color:var(--td)}
+.seg{display:flex;gap:10px;margin-top:8px}
+.seg button{flex:1;min-height:64px;border:2px solid var(--bd);background:#fff;border-radius:14px;font-weight:700;font-size:22px;cursor:pointer}
+.seg button.on{border-color:var(--t);background:var(--tl);color:var(--td)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--bd);border-radius:12px;overflow:hidden;font-size:15px}
+th,td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{background:var(--tl);color:var(--td)}
+.scroll{overflow-x:auto;border-radius:12px}
+h2{margin:18px 0 8px;font-size:20px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:14px}
+.pill.o{background:#e6f6ec;color:var(--ok)}.pill.c{background:#eee;color:#555}
+.note{color:var(--mu);font-size:15px;margin-top:10px}
+</style>
+</head>
+<body>
+
+<section id="vLogin" class="login">
+  <form class="card" id="fLogin" autocomplete="on">
+    <div class="brand"><b>قشطة</b><span>نقطة البيع | تسجيل الدخول</span></div>
+    <label for="em">الإيميل</label>
+    <input id="em" name="email" type="email" inputmode="email" autocomplete="username" dir="ltr" required>
+    <label for="pw">كلمة السر</label>
+    <input id="pw" name="password" type="password" autocomplete="current-password" dir="ltr" required>
+    <div id="lerr" class="err hide"></div>
+    <button class="btn" id="bLogin" type="submit">دخول</button>
+    <div class="note">الدخول للمستخدمين المسجلين بس. لو نسيت كلمة السر كلم المدير.</div>
+  </form>
+</section>
+
+<section id="vApp" class="hide">
+  <div class="top">
+    <b>قشطة</b>
+    <div class="who"><div id="whoName"></div><div id="whoRole" style="opacity:.8"></div></div>
+    <button id="bOut" type="button">خروج</button>
+  </div>
+  <div class="wrap" id="main"></div>
+</section>
+
+<script>
+(function(){
+'use strict';
+var URL_='https://ndcgsiafpgpzilpvtvbi.supabase.co';
+var KEY='sb_publishable_8ye8GRgK9sMKGNZLlX0lsA_k2qHsvjO';
+var SK='qeshta.pos.session.v1';
+var ROLE_AR={owner:'مدير',admin:'إداري',cashier:'كاشير',callcenter:'كول سنتر'};
+var S={sess:null,prof:null,tab:'shift',pick:'صباحي'};
+var $=function(i){return document.getElementById(i)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var nf=function(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})};
+var money=function(n){return nf(n)+' ج.م'};
+var tm=function(t){if(!t)return '—';var d=new Date(t);return d.toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
+
+function load(){try{return JSON.parse(localStorage.getItem(SK)||'null')}catch(e){return null}}
+function save(s){S.sess=s;if(s)localStorage.setItem(SK,JSON.stringify(s));else localStorage.removeItem(SK)}
+function toSess(j){return {access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Math.floor(Date.now()/1000)+(j.expires_in||3600)-30,uid:j.user&&j.user.id}}
+
+function raw(path,opt){
+  opt=opt||{};
+  var h={apikey:KEY,'Content-Type':'application/json'};
+  if(opt.token)h.Authorization='Bearer '+opt.token;
+  if(opt.prefer)h.Prefer=opt.prefer;
+  return fetch(URL_+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined}).then(function(r){
+    return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}
+      if(!r.ok){var e=new Error((j&&(j.message||j.msg||j.error_description||j.error))||('HTTP '+r.status));e.status=r.status;e.body=j;throw e}
+      return j})});
+}
+function token(){
+  var s=S.sess;if(!s)return Promise.reject(new Error('no session'));
+  if(Date.now()/1000<s.expires_at)return Promise.resolve(s.access_token);
+  return raw('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:s.refresh_token}}).then(function(j){save(toSess(j));return S.sess.access_token});
+}
+function api(path,opt){
+  opt=opt||{};
+  return token().then(function(t){opt.token=t;return raw(path,opt)});
+}
+function arErr(e){
+  var m=(e&&e.message)||'';
+  if(/Invalid login credentials/i.test(m))return 'الإيميل أو كلمة السر غلط';
+  if(/Failed to fetch|NetworkError|network/i.test(m))return 'مفيش اتصال بالإنترنت، جرب تاني';
+  return m||'حصلت مشكلة، جرب تاني';
+}
+
+/* ---------- login ---------- */
+$('fLogin').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var b=$('bLogin'),er=$('lerr');er.classList.add('hide');b.disabled=true;b.textContent='جاري الدخول...';
+  raw('/auth/v1/token?grant_type=password',{method:'POST',body:{email:$('em').value.trim(),password:$('pw').value}})
+   .then(function(j){save(toSess(j));return start()})
+   .catch(function(e){er.textContent=arErr(e);er.classList.remove('hide')})
+   .then(function(){b.disabled=false;b.textContent='دخول';$('pw').value=''});
+});
+$('bOut').addEventListener('click',function(){
+  var t=S.sess&&S.sess.access_token;
+  if(t)raw('/auth/v1/logout',{method:'POST',token:t}).catch(function(){});
+  save(null);S.prof=null;show(false);
+});
+function show(app){$('vLogin').classList.toggle('hide',app);$('vApp').classList.toggle('hide',!app)}
+
+/* ---------- start ---------- */
+function start(){
+  return api('/rest/v1/profiles?id=eq.'+S.sess.uid+'&select=id,username,full_name,role,active,branch_id,branches(name_ar)').then(function(r){
+    var p=r&&r[0];
+    if(!p||!p.active){save(null);throw new Error('الحساب ده مش مفعّل. كلم المدير.')}
+    S.prof=p;
+    $('whoName').textContent=p.full_name||p.username;
+    $('whoRole').textContent=(ROLE_AR[p.role]||p.role)+(p.branches?' | '+p.branches.name_ar:'');
+    S.tab=(p.role==='owner'||p.role==='admin')?'reports':'shift';
+    show(true);render();
+  });
+}
+function isMgr(){return S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')}
+
+function render(){
+  var p=S.prof,h='';
+  var tabs=[];
+  if(p.role==='cashier')tabs.push(['shift','الشيفت']);
+  if(isMgr()){tabs.push(['reports','التقارير']);}
+  if(tabs.length>1){h+='<div class="tabs">'+tabs.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div>'}
+  h+='<div id="body"><div class="note">جاري التحميل...</div></div>';
+  $('main').innerHTML=h;
+  Array.prototype.forEach.call($('main').querySelectorAll('[data-tab]'),function(b){b.onclick=function(){S.tab=b.getAttribute('data-tab');render()}});
+  if(S.tab==='shift')viewShift();
+  else if(S.tab==='reports')viewReports();
+  else $('body').innerHTML='<div class="msg">الحساب ده مفيهوش شاشات لسه.</div>';
+}
+function body(h){var b=$('body');if(b)b.innerHTML=h}
+function fail(e){body('<div class="err">'+esc(arErr(e))+'</div>')}
+
+/* ---------- shift (cashier) ---------- */
+function viewShift(){
+  if(!S.prof.branch_id){body('<div class="err">الكاشير ده مش مربوط بفرع. كلم المدير.</div>');return}
+  api('/rest/v1/shift_summary?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=*').then(function(r){
+    var s=r&&r[0];
+    if(!s){
+      var h='<div class="card" style="max-width:520px;margin:0 auto"><h2 style="margin-top:0">افتح شيفت جديد</h2>'+
+        '<div class="note">الفرع: '+esc(S.prof.branches?S.prof.branches.name_ar:'')+'</div>'+
+        '<label>اختار الشيفت</label><div class="seg" id="seg"><button data-n="صباحي" class="'+(S.pick==='صباحي'?'on':'')+'">صباحي</button><button data-n="مسائي" class="'+(S.pick==='مسائي'?'on':'')+'">مسائي</button></div>'+
+        '<label for="oc">كاش بداية الدرج (اختياري)</label><input id="oc" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" dir="ltr">'+
+        '<div id="serr" class="err hide"></div><button class="btn" id="bOpen">افتح الشيفت</button>'+
+        '<div class="note">وقت الفتح بيتسجل تلقائي.</div></div>';
+      body(h);
+      Array.prototype.forEach.call(document.querySelectorAll('#seg button'),function(b){b.onclick=function(){S.pick=b.getAttribute('data-n');viewShift()}});
+      $('bOpen').onclick=function(){
+        var b=this;b.disabled=true;
+        api('/rest/v1/rpc/open_shift',{method:'POST',body:{p_shift_name:S.pick,p_opening_cash:parseFloat($('oc').value)||0}})
+          .then(function(){viewShift()})
+          .catch(function(e){b.disabled=false;var x=$('serr');x.textContent=arErr(e);x.classList.remove('hide')});
+      };
+      return;
+    }
+    var h='<div class="card" style="max-width:640px;margin:0 auto"><h2 style="margin-top:0">الشيفت ال'+esc(s.shift_name)+' <span class="pill o">مفتوح</span></h2>'+
+      '<div class="note">اتفتح: '+esc(tm(s.opened_at))+' | كاش البداية: '+esc(money(s.opening_cash))+'</div>'+
+      '<div class="grid"><div class="kpi"><small>الطلبات</small><b>'+nf(s.orders_count)+'</b></div>'+
+      '<div class="kpi"><small>إجمالي المبيعات</small><b>'+money(s.total_sales)+'</b></div>'+
+      '<div class="kpi"><small>كاش</small><b>'+money(s.cash_sales)+'</b></div>'+
+      '<div class="kpi"><small>المتوقع في الدرج</small><b>'+money(Number(s.opening_cash)+Number(s.cash_sales))+'</b></div></div>'+
+      '<label for="cc">الكاش اللي عديته في الدرج (اختياري)</label><input id="cc" type="number" inputmode="decimal" min="0" step="0.5" dir="ltr">'+
+      '<label for="cn">ملاحظات (اختياري)</label><input id="cn" type="text">'+
+      '<div id="serr" class="err hide"></div><button class="btn red" id="bClose">اقفل الشيفت</button></div>';
+    body(h);
+    $('bClose').onclick=function(){
+      if(!confirm('تقفل الشيفت دلوقتي؟ بعد القفل مش هيتعدل.'))return;
+      var b=this;b.disabled=true;var v=$('cc').value;
+      api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:s.shift_id,p_closing_cash:v===''?null:parseFloat(v),p_notes:$('cn').value||null}})
+        .then(function(r){
+          var d=r&&r.closing_cash!=null?('<br>الفرق: '+money(r.cash_difference)):'';
+          body('<div class="card" style="max-width:520px;margin:0 auto"><div class="msg">الشيفت اتقفل. إجمالي المبيعات '+money(s.total_sales)+d+'</div><button class="btn" id="bNew">رجوع</button></div>');
+          $('bNew').onclick=viewShift;
+        })
+        .catch(function(e){b.disabled=false;var x=$('serr');x.textContent=arErr(e);x.classList.remove('hide')});
+    };
+  }).catch(fail);
+}
+
+/* ---------- reports (owner/admin) ---------- */
+function viewReports(){
+  Promise.all([
+    api('/rest/v1/shift_summary?select=*&order=opened_at.desc&limit=60'),
+    api('/rest/v1/branch_daily?select=*&order=day.desc&limit=60')
+  ]).then(function(rs){
+    var sh=rs[0]||[],dy=rs[1]||[];
+    var tot=sh.reduce(function(a,x){return a+Number(x.total_sales||0)},0);
+    var open=sh.filter(function(x){return x.status==='open'}).length;
+    var h='<div class="grid"><div class="kpi"><small>شيفتات مفتوحة</small><b>'+open+'</b></div>'+
+      '<div class="kpi"><small>مبيعات آخر '+sh.length+' شيفت</small><b>'+money(tot)+'</b></div></div>';
+    h+='<h2>تقرير الشيفتات</h2>';
+    if(!sh.length)h+='<div class="msg">لسه مفيش شيفتات. أول ما كاشير يفتح شيفت هيظهر هنا.</div>';
+    else{
+      h+='<div class="scroll"><table><tr><th>الفرع</th><th>الكاشير</th><th>الشيفت</th><th>الحالة</th><th>فتح</th><th>قفل</th><th>الطلبات</th><th>الإجمالي</th><th>كاش</th><th>كارت</th><th>محفظة</th><th>خصومات</th><th>الفرق</th></tr>';
+      sh.forEach(function(x){
+        h+='<tr><td>'+esc(x.branch)+'</td><td>'+esc(x.cashier)+'</td><td>'+esc(x.shift_name)+'</td><td><span class="pill '+(x.status==='open'?'o':'c')+'">'+(x.status==='open'?'مفتوح':'مقفول')+'</span></td><td>'+esc(tm(x.opened_at))+'</td><td>'+esc(tm(x.closed_at))+'</td><td>'+nf(x.orders_count)+'</td><td>'+money(x.total_sales)+'</td><td>'+money(x.cash_sales)+'</td><td>'+money(x.card_sales)+'</td><td>'+money(x.wallet_sales)+'</td><td>'+money(x.discounts)+'</td><td>'+(x.closing_cash!=null?money(x.cash_difference):'—')+'</td></tr>';
+      });
+      h+='</table></div>';
+    }
+    h+='<h2>التقرير اليومي لكل فرع</h2>';
+    if(!dy.length)h+='<div class="msg">لسه مفيش مبيعات مسجلة.</div>';
+    else{
+      h+='<div class="scroll"><table><tr><th>اليوم</th><th>الفرع</th><th>الطلبات</th><th>الإجمالي</th><th>كاش</th><th>كارت</th><th>محفظة</th><th>خصومات</th></tr>';
+      dy.forEach(function(x){h+='<tr><td>'+esc(x.day)+'</td><td>'+esc(x.branch)+'</td><td>'+nf(x.orders_count)+'</td><td>'+money(x.total_sales)+'</td><td>'+money(x.cash_sales)+'</td><td>'+money(x.card_sales)+'</td><td>'+money(x.wallet_sales)+'</td><td>'+money(x.discounts)+'</td></tr>'});
+      h+='</table></div>';
+    }
+    body(h);
+  }).catch(fail);
+}
+
+/* ---------- boot ---------- */
+var s0=load();
+if(s0&&s0.uid){S.sess=s0;start().catch(function(){save(null);show(false)})}
+else show(false);
+})();
+</script>
+</body>
+</html>
