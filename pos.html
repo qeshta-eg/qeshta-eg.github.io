@@ -219,6 +219,7 @@ h1,h2,h3,h4{margin:0;line-height:1.25}
 @media (max-width:980px){.pos{grid-template-columns:minmax(0,1fr)}.rail{position:static;flex-direction:row;max-height:none;overflow-x:auto;overflow-y:hidden;padding-bottom:6px}.rail .chip{width:auto;height:36px;white-space:nowrap}}
 .item .bdg ~ .nm{padding-inline-start:26px}
 .demo-bar{display:flex;align-items:center;gap:8px;background:#fff4e5;color:#8a5410;border:1px solid #f0d3a8;border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:700;margin:-6px 0 12px}
+.soon{padding:26px 14px;text-align:center;border:1px dashed var(--line);border-radius:16px;background:#fff;color:var(--ink2);font-size:13px;font-weight:700}
 </style>
 </head>
 <body>
@@ -242,6 +243,14 @@ const BRANCHES=[
  {id:'haram',n:'الهرم',a:'شارع عثمـــان محــرم - الطالبية - هـرم'},
  {id:'faisal',n:'فيصل',a:'شارع الوفاء والامل فيصل'},
  {id:'nahya',n:'ناهيا بولاق الدكرور',a:'٢ شارع عبدالرازق خطاب أمام محل العفاريت'}
+];
+const CATS=[
+ {id:'east',n:'شرقي',secs:['konafa','gelash','zyout','nawaem','basbousa','dala','mishkal']},
+ {id:'west',n:'غربي',secs:['gateau','torta-order','torta','afrah']},
+ {id:'dairy',n:'البان',secs:['eshta','sahaba']},
+ {id:'bakery',n:'مخبوزات',secs:[]},
+ {id:'choco',n:'شيكولاته',secs:[]},
+ {id:'cafe',n:'كافيه',secs:[]}
 ];
 const bname=id=>{const b=BRANCHES.find(x=>x.id===id);return b?b.n:'—'};
 
@@ -496,7 +505,7 @@ function viewTerm(){
  const cust='<div class="custbox" id="custbox">'+custFields()+'</div>';
  return topbar({back:'#/branch/'+S.role,logo:1,title:b.n,sub:isCall?'كول سنتر · الطلب يتبعت للفرع':'كاشير الفرع',right})+
  '<div class="pos">'+
-  '<div class="rail" id="rail">'+MENU.sections.map((s,i)=>'<button class="chip'+(i?'':' on')+'" data-act="chip" data-id="'+s.id+'">'+esc(s.title)+'</button>').join('')+'</div>'+
+  '<div class="rail" id="rail">'+CATS.map(c=>'<button class="chip'+(S.cat===c.id?' on':'')+'" data-act="chip" data-id="'+c.id+'">'+esc(c.n)+'</button>').join('')+'</div>'+
   '<div class="main">'+
    '<div class="tools"><input id="q" class="search" placeholder="دور على صنف بالاسم..." autocomplete="off"></div>'+
    '<div id="items"></div>'+
@@ -530,12 +539,15 @@ function paintItems(){
  const box=$('#items');if(!box)return;
  const q=S.q.trim().toLowerCase();
  let html='';
- MENU.groups.forEach(g=>{
+ const cats=q?CATS:CATS.filter(c=>c.id===S.cat);
+ cats.forEach(cat=>{
   let inner='';
-  MENU.sections.filter(s=>s.g===g.id).forEach(sec=>{
+  cat.secs.forEach(id=>{
+   const sec=MENU.sections.find(s=>s.id===id);
+   if(!sec)return;
    const its=sec.items.filter(it=>!q||it.n.toLowerCase().indexOf(q)>-1);
    if(!its.length)return;
-   inner+='<div class="shead" id="sec-'+sec.id+'" style="scroll-margin-top:132px">'+esc(sec.title)+'</div><div class="items">'+
+   inner+='<div class="shead">'+esc(sec.title)+'</div><div class="items">'+
     its.map(it=>{
      const key=sec.id+':'+it.i;
      const sized=it.p.length>1;
@@ -546,7 +558,8 @@ function paintItems(){
       '<span class="nm">'+esc(it.n)+'</span><span class="pr">'+price+' <i>ج.م</i></span></button>';
     }).join('')+'</div>';
   });
-  if(inner)html+='<div class="ghead"><b>'+esc(g.title)+'</b></div>'+inner;
+  if(inner)html+='<div class="ghead"><b>'+esc(cat.n)+'</b></div>'+inner;
+  else if(!q)html+='<div class="ghead"><b>'+esc(cat.n)+'</b></div><div class="soon">قريباً — أصناف القسم ده جاية من زيزو</div>';
  });
  box.innerHTML=html||'<div class="empty">مفيش صنف بالاسم ده</div>';
 }
@@ -813,8 +826,7 @@ document.addEventListener('click',e=>{
  if(a==='orders'){sheetOrders();return}
  if(a==='settings'){sheetSettings();return}
  if(a==='toggle-cfg'){CFG.autoPrint=!CFG.autoPrint;LS.set(K.cfg,CFG);sheetSettings();toast(CFG.autoPrint?'الطباعة التلقائية اتفتحت':'الطباعة التلقائية اتقفلت');return}
- if(a==='chip'){S.chip=t.dataset.id;$$('#chips .chip').forEach(c=>c.classList.toggle('on',c.dataset.id===S.chip));
-  const el=$('#sec-'+S.chip);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(a==='chip'){S.cat=t.dataset.id;$$('#rail .chip').forEach(x=>x.classList.toggle('on',x.dataset.id===S.cat));paintItems();return}
  if(a==='otype'){S.type=t.dataset.v;LS.set('qpos.type',S.type);
   $$('.otype .chip').forEach(x=>x.classList.toggle('on',x.dataset.v===S.type));repaintCust();return}
  if(a==='pm'){PAY.method=t.dataset.v;PAY.received=cartTotal();repaintPay();return}
@@ -862,6 +874,7 @@ document.addEventListener('change',e=>{
 
 /* ---------- boot ---------- */
 S.type=LS.get('qpos.type','dine');
+S.cat=LS.get('qpos.cat','east');
 seedDemo();
 S.cust=LS.get('qpos.cust',{name:'',phone:'',addr:'',table:''});
 S.dismissed=null;
