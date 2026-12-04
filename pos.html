@@ -559,11 +559,12 @@ function repaintCust(){const c=$('#custbox');if(c)c.innerHTML=custFields()}
 function itemBtn(sec,it){
  const key=sec.id+':'+it.i;
  const sized=it.p.length>1;
- const price=sized?'من '+fmtN(Math.min.apply(null,it.p)):fmtN(it.p[0]);
+ const wt=sec.id==='mishkal'||(sec.units&&sec.units.length&&sec.units[sec.units.length-1]==='كيلو'&&it.p.length===sec.units.length);
+ const price=wt?fmtN(it.p[it.p.length-1]):(sized?'من '+fmtN(Math.min.apply(null,it.p)):fmtN(it.p[0]));
  const inCart=S.cart.some(l=>l.k.indexOf(key+':')===0);
  const qn=S.cart.filter(l=>l.k.indexOf(key+':')===0).reduce((s,l)=>s+l.q,0);
  return '<button class="item'+(inCart?' in':'')+'" data-act="add" data-k="'+key+'">'+(qn?'<span class="bdg">'+qn+'</span>':'')+
-  '<span class="nm">'+esc(it.n)+'</span><span class="pr">'+price+' <i>ج.م</i></span></button>';
+  '<span class="nm">'+esc(it.n)+'</span><span class="pr">'+price+' <i>'+(wt?'ج.م / كيلو':'ج.م')+'</i></span></button>';
 }
 function paintItems(){
  const box=$('#items');if(!box)return;
@@ -794,7 +795,7 @@ function openItem(key){
  if(!sec)return;
  const it=sec.items.find(x=>String(x.i)===parts[1]);
  if(!it)return;
- if(sec.units&&sec.units.length&&sec.units[sec.units.length-1]==='كيلو'&&it.p.length===sec.units.length)return sheetWeight(sec,it);
+ if(sec.id==='mishkal'||(sec.units&&sec.units.length&&sec.units[sec.units.length-1]==='كيلو'&&it.p.length===sec.units.length))return sheetWeight(sec,it);
  if(it.p.length>1)return sheetSizes(sec,it);
  addLine(key,it.n,'',it.p[0]);
 }
