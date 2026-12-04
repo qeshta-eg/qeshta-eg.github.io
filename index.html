@@ -143,6 +143,23 @@ const NZ=s=>String(s).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/�
   document.getElementById('empty').style.display=shown?'none':'block';
 });
 </script>
+<!--CAFE-START: link to the standalone drinks menu. Delete everything from this line to CAFE-END to remove it.-->
+<style>
+.cafe-link{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:22px 0 0;padding:16px 20px;border-radius:20px;text-decoration:none;color:#f4e0b0;background:linear-gradient(165deg,#0b6a70,#074a50);border:1.5px solid #d8b26a;box-shadow:0 18px 40px -26px rgba(7,74,80,.7);font-family:inherit}
+.cafe-link b{display:block;font-size:clamp(19px,4.6vw,24px);font-weight:900;color:#fff;line-height:1.3}
+.cafe-link small{display:block;font-size:13.5px;font-weight:600;color:#f4e0b0;opacity:.92;margin-top:2px}
+.cafe-link i{font-style:normal;flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:#d8b26a;color:#074a50;font-size:20px;font-weight:900}
+.chip.cafe{background:#074a50;color:#f4e0b0;border-color:#d8b26a;text-decoration:none;display:inline-flex;align-items:center}
+</style>
+<script>
+(function(){
+ var U='https://qeshta-eg.github.io/qeshta-drinks/';
+ var m=document.getElementById('main'),c=document.getElementById('chips');
+ if(m){var a=document.createElement('a');a.className='cafe-link';a.href=U;a.innerHTML='<span><b>كافيه قشطة</b><small>منيو المشروبات</small></span><i>\u2190</i>';m.insertBefore(a,m.firstChild)}
+ if(c){var b=document.createElement('a');b.className='chip cafe';b.href=U;b.textContent='كافيه';c.insertBefore(b,c.firstChild)}
+})();
+</script>
+<!--CAFE-END-->
 <!--XMAS-START: seasonal layer. Delete everything from this line to XMAS-END to remove it.-->
 <style>
 #xm-bar{position:relative;z-index:30;display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vw,34px);direction:ltr;text-align:center;font-family:'Cairo',system-ui,sans-serif;font-weight:700;font-size:14px;line-height:1.2;padding:6px 12px 5px;--xm-t:#1fa3a8;--xm-s:#c8252b;color:#f4e0b0;background:var(--xm-bg,#074a50);border-bottom:1px solid rgba(216,178,106,.55);letter-spacing:.02em}
