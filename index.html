@@ -107,6 +107,15 @@ footer b{color:var(--blue);font-weight:900}
 <nav class="chips" id="chips"></nav>
 <main class="wrap"><div id="main"></div><div class="addr"><h3>فروعنا</h3><ol><li><span class="n">1</span><span><b>البراجيل (فرع المدينة)</b><br>شارع أحمد عـرابي بجـوار البنك الأهلي</span></li><li><span class="n">2</span><span><b>كوبري صفط</b><br>شارع ترعه عبد العال 1 كوبري صفط</span></li><li><span class="n">3</span><span><b>العشرين</b><br>شارع التحرير أمام شارع العشرين صفط اللبن</span></li><li><span class="n">4</span><span><b>البراجيل</b><br>امتداد عرابى عزية خيزة البراجيل</span></li><li><span class="n">5</span><span><b>الهرم</b><br>شارع عثمـــان محــرم - الطالبية - هـرم</span></li><li><span class="n">6</span><span><b>فيصل</b><br>شارع الوفاء والامل فيصل</span></li><li><span class="n">7</span><span><b>ناهيا بولاق الدكرور</b><br>٢ شارع عبدالرازق خطاب أمام محل العفاريت</span></li></ol></div></main>
 <footer><b>قشطة</b> · حلي يومك</footer>
+
+<style>
+.row .ph{flex:none;width:96px;height:96px;border-radius:14px;object-fit:cover;background:var(--sky);opacity:0;transition:opacity .25s;cursor:zoom-in}
+@media(max-width:520px){.row .ph{width:72px;height:72px;border-radius:12px}}
+</style>
+<script>
+var SUPA="https://llpvfjpnrcyklgtdobwi.supabase.co";
+var KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxscHZmanBucmN5a2xndGRvYndpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0ODczMjksImV4cCI6MjExMjA2MzMyOX0.Qb3sUDUh2sZZ2t6LbtgouIAE83ViPwKVoLFLNt50de4";
+</script>
 <script>
 const DATA = {"sections": [{"id": "konafa", "title": "الكنافة", "g": "k", "t": "cols", "h": ["ربع", "نصف", "كيلو"], "rows": [["كنافة سادة", 50, 100, 200], ["كنافة قشطة", 45, 90, 180], ["كنافة عسلية", 55, 110, 220], ["كنافة نوتيلا", 55, 110, 220], ["كنافة مدلعة", 55, 110, 220], ["كنافة بلح", 55, 110, 220], ["كنافة كريموة", 60, 120, 240], ["كنافة مانجا", 60, 120, 240], ["كنافة أساور", 60, 120, 240], ["كنافة لوتس", 60, 120, 240], ["كنافة بلورية", 60, 120, 240], ["كنافة بورمة", 75, 150, 300], ["كنافة مكسرات", 80, 160, 320]], "note": null}, {"id": "gelash", "title": "الجلاش", "g": "k", "t": "cols", "h": ["ربع", "نصف", "كيلو"], "rows": [["جلاش كريمة", 45, 90, 180], ["جلاش سادة حجاب", 50, 100, 200], ["جلاش زنود", 50, 100, 200], ["بقلاوه نمورة", 55, 110, 220], ["بقلاوه تركى", 75, 150, 300]], "note": null}, {"id": "zyout", "title": "الزيوت", "g": "k", "t": "cols", "h": ["ربع", "نصف", "كيلو"], "rows": [["صوابع زينب", 37, 75, 150], ["زلابية", 37, 75, 150], ["مشبك", 37, 75, 150], ["بلح الشام", 40, 80, 160], ["بلح قشطة", 55, 110, 220]], "note": null}, {"id": "nawaem", "title": "نواعم", "g": "k", "t": "list", "rows": [["كعك سادة", 180], ["كعك ملبن", 180], ["كعك عجوه", 180], ["كعك عين جمل", 240], ["بسكويت نشادر", 180], ["بسكويت برتقال", 180], ["بسكويت شيكولاته", 180], ["بيتى فور", 240], ["غريبه", 220], ["منين (سادة - عجوه - ملبن)", 160], ["كوكيز", 240], ["سابلية", 240], ["مكس مشكل", 200]], "note": null}, {"id": "basbousa", "title": "البسبوسة", "g": "k", "t": "cols", "h": ["ربع", "نصف", "كيلو"], "rows": [["بسبوسة سادة", 45, 85, 180], ["بسبوسة شوكولاتة", 55, 110, 220], ["بسبوسة قشطة", 55, 110, 220], ["بسبوسة تركى", 55, 110, 220], ["بسبوسة لوتس", 60, 120, 240], ["بسبوسة بندق", 65, 130, 260], ["بسبوسة بستاشيو", 70, 140, 280], ["هريسة", 45, 90, 180], ["بسيمة", 55, 110, 220]], "note": null}, {"id": "dala", "title": "الدلع", "g": "k", "t": "cols", "h": ["ربع", "نصف", "كيلو"], "rows": [["عزيزية", 45, 90, 180], ["رموش سادة", 50, 100, 200], ["لينزا", 50, 100, 200], ["روانى", 50, 100, 200], ["مادلين", 55, 110, 220]], "note": null}, {"id": "mishkal", "title": "المشكل", "g": "k", "t": "list", "rows": [["كيلو المشكل الساده", 180], ["كيلو المشكل ميكس", 220], ["كيلو المشكل اللوكس", 260]], "note": null}, {"id": "gateau", "title": "الجاتوه", "g": "g", "t": "list", "rows": [["قطعة جاتوه لوكس", 27], ["قطعة جاتوه سوبر لوكس", 30], ["قطعة جاتوه اسبشيال", 35], ["قطعة جاتوه ملفيه", 30], ["دستة جاتوه لوكس", 324], ["دستة جاتوه سوبر لوكس", 360], ["دستة جاتوه اسبشيال", 420]], "note": null}, {"id": "torta-order", "title": "تورت الحجز", "g": "g", "t": "list", "rows": [["تورتة 30×30", 650], ["تورتة 40×30", 800], ["تورتة 40×40", 900], ["تورتة 60×40", 1500], ["تورتة ثلاث ادوار", 1450], ["اضافه صوره", 120]], "note": null}, {"id": "torta", "title": "التورت", "g": "g", "t": "list", "rows": [["تورتة مدينى", 140], ["تورتة قلب ص", 275], ["تورتة قلب ك", 375], ["تورتة مقاس 20", 270], ["تورتة مقاس 24", 370], ["تورتة مقاس 26", 410], ["تورتة مقاس 20×20", 450], ["تورتة مقاس 25×25", 550], ["تورتة لوكاكو صغيره", 110], ["تورتة لوكاكو كبيره", 250]], "note": null}, {"id": "afrah", "title": "علبة افراح", "g": "g", "t": "list", "rows": [["علبة افراح", 35, "قطعة جاتوه - ميني باتيه - 2 بتون ساليه - معلقة - منديل"], ["قطعة جاتوه افراح", 20]], "note": null}, {"id": "eshta", "title": "قشطة", "g": "a", "t": "list", "rows": [["جاتوه سواريه", 50], ["مدلعة", 90], ["الهبه", 135], ["دسباسيتو نوتيلا", 90], ["دسباسيتو لوتس", 95], ["الفزعه شوكلت", 140], ["بظابيظو مانجا", 115], ["بظابيظو فراوله", 115], ["متكندره", 125], ["سنكوريتا", 125], ["خالتي ماتيلدا", 110], ["قشطوطه سادة", 65], ["قشطوطه Flavor", 85], ["كشرى Flavor", 85], ["طاجن ام علي", 45], ["طاجن نوتيلا", 55], ["طاجن لوتس", 65], ["ارز بلبن سادة", 30], ["ارز بلبن Flavor", 55], ["كب كنافة صغير", 40], ["كب كنافة كبير", 80], ["كب موس شوكلت", 50], ["كب ترايفل", 10], ["مولتن كيك", 85]], "note": null}, {"id": "sahaba", "title": "السحابه", "g": "a", "t": "list", "rows": [["كيكه السحابه", 100], ["تورتة السحابه", 250], ["مدلعة السحابه", 120]], "note": null}], "groups": [["k", "بالوزن"], ["g", "الجاتوه والتورت"], ["a", "قشطة والسحابه"]]};
 const main=document.getElementById('main'), chips=document.getElementById('chips');
@@ -114,34 +123,115 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const nm=s=>esc(s).replace(/(\d+×\d+)/g,'<bdi dir="ltr">$1</bdi>');
 function card(s){
   let head='', rows='';
+  const phOf=i=>{const id=(s.ids||[])[i];return id&&PHOTO[id]?`<img class="ph" data-ph="${esc(id)}" alt="">`:''};
   if(s.t==='cols'){
     head=`<small>${s.h.map(h=>`<b>${h}</b>`).join('')}</small>`;
-    rows=s.rows.map(r=>{const nums=r.slice(1).filter(x=>typeof x==='number');const note=r.slice(1).find(x=>typeof x==='string');
-      return `<div class="row" data-name="${esc(r[0])}"><span class="n">${nm(r[0])}${note?`<em>${esc(note)}</em>`:''}</span>${nums.map(n=>`<span class="p">${n}</span>`).join('')}</div>`}).join('');
+    rows=s.rows.map((r,i)=>{const nums=r.slice(1).filter(x=>typeof x==='number');const note=r.slice(1).find(x=>typeof x==='string');
+      return `<div class="row" data-name="${esc(r[0])}">${phOf(i)}<span class="n">${nm(r[0])}${note?`<em>${esc(note)}</em>`:''}</span>${nums.map(n=>`<span class="p">${n}</span>`).join('')}</div>`}).join('');
   } else {
-    rows=s.rows.map(r=>`<div class="row one" data-name="${esc(r[0])}"><span class="n">${nm(r[0])}${r[2]?`<em>${esc(r[2])}</em>`:''}</span><span class="p">${typeof r[1]==='number'?r[1]+'<i>ج.م</i>':r[1]}</span></div>`).join('');
+    rows=s.rows.map((r,i)=>`<div class="row one" data-name="${esc(r[0])}">${phOf(i)}<span class="n">${nm(r[0])}${r[2]?`<em>${esc(r[2])}</em>`:''}</span><span class="p">${typeof r[1]==='number'?r[1]+'<i>ج.م</i>':r[1]}</span></div>`).join('');
   }
   return `<section class="card" id="${s.id}" data-g="${s.g}"><h2><span>${s.title}</span>${head}</h2>${rows}</section>`;
 }
-let html='';
-DATA.groups.forEach(([g,t])=>{
-  html+=`<div class="gh" data-gh="${g}">${t}</div><div class="grid" data-grid="${g}">${DATA.sections.filter(s=>s.g===g).map(card).join('')}</div>`;
-});
-main.innerHTML=html+'<div class="empty" id="empty">مفيش صنف بالاسم ده</div>';
-chips.innerHTML=DATA.sections.map((s,i)=>`<button class="chip${i?'':' on'}" data-t="${s.id}">${s.title}</button>`).join('');
-const cs=[...chips.children];
-cs.forEach(c=>c.onclick=()=>{const el=document.getElementById(c.dataset.t);window.scrollTo({top:el.getBoundingClientRect().top+scrollY-62,behavior:'smooth'})});
-const cards=[...document.querySelectorAll('.card')];
-addEventListener('scroll',()=>{const y=scrollY+100;let cur=cards[0];cards.forEach(c=>{if(c.offsetTop<=y||c.getBoundingClientRect().top+scrollY<=y)cur=c});
- cs.forEach(c=>c.classList.toggle('on',c.dataset.t===cur.id));},{passive:true});
-const NZ=s=>String(s).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\u064B-\u0652\u0640]/g,'').toLowerCase(); document.getElementById('q').addEventListener('input',e=>{
-  const v=e.target.value.trim();let shown=0;
-  cards.forEach(c=>{const titleHit=v&&NZ(c.querySelector('h2 span').textContent).includes(NZ(v));let any=false;
-    c.querySelectorAll('.row').forEach(r=>{const h=!v||titleHit||NZ(r.dataset.name).includes(NZ(v));r.style.display=h?'':'none';if(h)any=true});
-    c.style.display=any?'':'none';if(any)shown++});
-  document.querySelectorAll('.grid').forEach(g=>{const vis=[...g.children].some(c=>c.style.display!=='none');g.style.display=vis?'':'none';g.previousElementSibling.style.display=vis?'':'none'});
-  document.getElementById('empty').style.display=shown?'none':'block';
-});
+const PHOTO={};      // item id -> true when that item has a photo
+const PHCACHE={};    // item id -> data URL already downloaded
+let CURRENT='';
+let WIRED=false;
+const NZ=s=>String(s).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\u064B-\u0652\u0640]/g,'').toLowerCase();
+
+function centerChip(box, chip){
+  if(!box||!chip) return;
+  var br=box.getBoundingClientRect(), cr=chip.getBoundingClientRect();
+  var d=(cr.left+cr.width/2)-(br.left+br.width/2);
+  if(Math.abs(d)>2) box.scrollLeft += d;
+}
+let lastChip=null;
+function renderMenu(D){
+  let html='';
+  D.groups.forEach(([g,t])=>{
+    html+=`<div class="gh" data-gh="${g}">${t}</div><div class="grid" data-grid="${g}">${D.sections.filter(s=>s.g===g).map(card).join('')}</div>`;
+  });
+  main.innerHTML=html+'<div class="empty" id="empty">مفيش صنف بالاسم ده</div>';
+  chips.innerHTML=D.sections.map((s,i)=>`<button class="chip${i?'':' on'}" data-t="${s.id}">${s.title}</button>`).join('');
+  const cs=[...chips.children];
+  cs.forEach(c=>c.onclick=()=>{centerChip(chips,c);const el=document.getElementById(c.dataset.t);if(el)window.scrollTo({top:el.getBoundingClientRect().top+scrollY-62,behavior:'smooth'})});
+  const cards=[...document.querySelectorAll('.card')];
+  if(!WIRED){
+    WIRED=true;
+    addEventListener('scroll',()=>{const y=scrollY+100;let cur=cards[0];cards.forEach(c=>{if(c.offsetTop<=y||c.getBoundingClientRect().top+scrollY<=y)cur=c});
+     [...chips.children].forEach(c=>c.classList.toggle('on',c.dataset.t===cur.id));
+     if(cur&&cur.id!==lastChip){lastChip=cur.id;const on=chips.querySelector('.chip.on');if(on)centerChip(chips,on);}},{passive:true});
+    document.getElementById('q').addEventListener('input',e=>{
+      const v=e.target.value.trim();let shown=0;
+      document.querySelectorAll('.card').forEach(c=>{const titleHit=v&&NZ(c.querySelector('h2 span').textContent).includes(NZ(v));let any=false;
+        c.querySelectorAll('.row').forEach(r=>{const h=!v||titleHit||NZ(r.dataset.name).includes(NZ(v));r.style.display=h?'':'none';if(h)any=true});
+        c.style.display=any?'':'none';if(any)shown++});
+      document.querySelectorAll('.grid').forEach(g=>{const vis=[...g.children].some(c=>c.style.display!=='none');g.style.display=vis?'':'none';g.previousElementSibling.style.display=vis?'':'none'});
+      document.getElementById('empty').style.display=shown?'none':'block';
+    });
+  }
+  loadPhotos();
+}
+let PHQ=0;const PHWAIT=[];
+function loadPhotos(){
+  const imgs=[...document.querySelectorAll('img[data-ph]')];
+  if(!imgs.length) return;
+  if(!('IntersectionObserver' in window)){imgs.forEach(fetchPh);return}
+  const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);fetchPh(e.target)}})},{rootMargin:'400px'});
+  imgs.forEach(i=>io.observe(i));
+}
+function fetchPh(img){
+  const id=img.dataset.ph; if(!id) return;
+  if(PHCACHE[id]){img.src=PHCACHE[id];img.style.opacity=1;return}
+  PHWAIT.push(img); pumpPh();
+}
+function pumpPh(){
+  while(PHQ<4&&PHWAIT.length){
+    const img=PHWAIT.shift(), id=img.dataset.ph; PHQ++;
+    fetch(SUPA+'/rest/v1/rpc/qs_photo_get',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({p_item:id})})
+      .then(r=>r.ok?r.json():null)
+      .then(d=>{if(d&&d.b64){const u='data:'+(d.mime||'image/webp')+';base64,'+d.b64;PHCACHE[id]=u;img.src=u;img.style.opacity=1}else{img.remove()}})
+      .catch(()=>{img.remove()})
+      .finally(()=>{PHQ--;pumpPh()});
+  }
+}
+function toMenu(m){
+  const ids=m.photos||{};
+  const sections=(m.sections||[]).map(s=>{
+    const rows=[],rowIds=[];
+    (s.rows||[]).forEach(r=>{
+      const arr=[r.name].concat(r.p||[]);
+      if(r.note) arr.push(r.note);
+      rows.push(arr);rowIds.push(r.id);
+      if(ids[r.id]) PHOTO[r.id]=1;
+    });
+    return {id:s.id,title:s.title,g:s.g,t:s.t,h:s.h||null,rows:rows,ids:rowIds};
+  });
+  return {groups:(m.groups||[]).map(g=>[g[0],g[1]]),sections:sections};
+}
+function showMenu(D){
+  const sig=JSON.stringify(D);
+  if(sig===CURRENT) return;
+  CURRENT=sig;
+  renderMenu(D);
+}
+showMenu(DATA);
+(async()=>{
+  try{
+    const c=localStorage.getItem('qsmenu1');
+    if(c){const o=JSON.parse(c);if(o&&o.d&&o.t&&Date.now()-o.t<864e5) showMenu(toMenu(o.d))}
+  }catch(e){}
+  try{
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),4000);
+    const r=await fetch(SUPA+'/rest/v1/rpc/qs_menu',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:'{}',signal:ctl.signal});
+    clearTimeout(tm);
+    if(!r.ok) return;
+    const d=await r.json();
+    if(!d||!d.sections||!d.sections.length) return;
+    try{localStorage.setItem('qsmenu1',JSON.stringify({t:Date.now(),d:d}))}catch(e){}
+    showMenu(toMenu(d));
+  }catch(e){}
+})();
 </script>
 <!--CAFE-START: link to the standalone drinks menu. Delete everything from this line to CAFE-END to remove it.-->
 <style>
@@ -201,5 +291,7 @@ const NZ=s=>String(s).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/�
 
 
 
+<script src="photo-kit.js"></script>
+<script>PhotoKit.init({supa:SUPA,key:KEY,prefix:"qs_"});PhotoKit.wireViewer("section.card");</script>
 </body>
 </html>
