@@ -1,5 +1,5 @@
 // Cache version changes with every publish (BUILD is the hash of index.html).
-const BUILD='6c9153f453'  ;
+const BUILD='75dea7ec17'  ;
 const CACHE='menu-'+BUILD;
 const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{
@@ -18,7 +18,7 @@ self.addEventListener('fetch',e=>{
     e.respondWith((async()=>{
       const c=await caches.open(CACHE);
       try{
-        const res=await Promise.race([fetch(r),timeout(4000)]);
+        const res=await Promise.race([fetch(r,{cache:'no-store'}),timeout(4000)]);
         if(res&&res.ok) c.put('index.html',res.clone());
         return res;
       }catch(_){
