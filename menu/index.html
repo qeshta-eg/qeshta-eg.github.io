@@ -256,12 +256,15 @@ showMenu(DATA);
 .chip.cafe{background:#074a50;color:#f4e0b0;border-color:#d8b26a;text-decoration:none;display:inline-flex;align-items:center}
 </style>
 <script>
-(function(){
+function __cafeInject(){
  var U='https://qeshta-eg.github.io/qeshta-drinks/';
  var m=document.getElementById('main'),c=document.getElementById('chips');
- if(m){var a=document.createElement('a');a.className='cafe-link';a.href=U;a.innerHTML='<span><b>كافيه قشطة</b><small>منيو المشروبات</small></span><i>\u2190</i>';m.insertBefore(a,m.firstChild)}
- if(c){var b=document.createElement('a');b.className='chip cafe';b.href=U;b.textContent='كافيه';c.insertBefore(b,c.firstChild)}
-})();
+ if(m && !m.querySelector('.cafe-link')){var a=document.createElement('a');a.className='cafe-link';a.href=U;a.innerHTML='<span><b>\u0643\u0627\u0641\u064a\u0647 \u0642\u0634\u0637\u0629</b><small>\u0645\u0646\u064a\u0648 \u0627\u0644\u0645\u0634\u0631\u0648\u0628\u0627\u062a</small></span><i>\u2190</i>';m.insertBefore(a,m.firstChild)}
+ if(c && !c.querySelector('.chip.cafe')){var b=document.createElement('a');b.className='chip cafe';b.href=U;b.textContent='\u0643\u0627\u0641\u064a\u0647';c.insertBefore(b,c.firstChild)}
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',__cafeInject)}else{__cafeInject()}
+window.addEventListener('load',__cafeInject);
+setTimeout(__cafeInject,500);setTimeout(__cafeInject,1500);setTimeout(__cafeInject,3000);
 </script>
 <!--CAFE-END-->
 <!--XMAS-START: seasonal layer. Delete everything from this line to XMAS-END to remove it.-->
