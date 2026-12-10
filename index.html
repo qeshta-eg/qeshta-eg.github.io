@@ -468,7 +468,7 @@ async function phUpload(id,file){
   var st=document.getElementById('upst-'+id);if(st)st.textContent='بيرفع…';
   var ext=(String(file.name).split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,4)||'jpg';
   var path='b/'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12)+'.'+ext;
-  var base=String(window.ORD.api||'').replace('/rest/v1/qsh_orders','');
+  var base=String(window.ORD.api||'').replace(/\/rest\/v1\/.*$/,'');
   try{
     var r=await fetch(base+'/storage/v1/object/booking-photos/'+path,{method:'POST',headers:{'apikey':window.ORD.key,'Authorization':'Bearer '+window.ORD.key,'Content-Type':file.type||'image/jpeg','cache-control':'3600','x-upsert':'false'},body:file});
     if(!r.ok)throw new Error('up');
