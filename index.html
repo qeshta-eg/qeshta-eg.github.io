@@ -57,6 +57,8 @@
 .cafe-tx i{font-style:normal;font-size:12.5px;font-weight:600;color:#6a5316}
 .cafe-ar{flex:0 0 auto;opacity:.6}
 .bkonly{margin-top:8px;font-size:12.5px;font-weight:600;color:var(--teal2);line-height:1.6}
+.bksoon{display:none;margin:10px 0 0;padding:10px 12px;border-radius:14px;background:#fff6e6;border:1px solid #e8cf9a;color:#5b4517;font-size:12.5px;font-weight:600;line-height:1.7}
+.bksoon-tel{display:inline-block;margin-inline-start:6px;color:#0d6f74;font-weight:800;text-decoration:none}
 </style>
 <script>
 (function(){
@@ -930,6 +932,7 @@ function waText(num){
  if(S.note)lines.push('ملاحظات: '+S.note);
  return lines.join('\n');
 }
+function bkSoonMsg(){try{var p=(BRANCH&&BRANCH.phones&&BRANCH.phones[0]&&(BRANCH.phones[0].num||BRANCH.phones[0].show))||'';var ph=String(p).replace(/[^0-9+]/g,'');var el=document.getElementById('bksoon');if(!el){el=document.createElement('div');el.id='bksoon';el.className='bksoon';var host=document.querySelector('#p-cart .bk')||document.querySelector('#p-cart .card.mode');if(host)host.appendChild(el);}if(!el)return;el.innerHTML='برجاء التواصل مع الفرع لإمكانية الحجز نظرًا لأن الوقت أقل من 24 ساعة'+(ph?'<a class="bksoon-tel" href="tel:'+ph+'"><span dir="ltr">'+esc(p)+'</span></a>':'');el.style.display='block';}catch(e){}}
 function bkInCart(){try{return Object.keys(S.cart||{}).some(function(k){const it=ITEMS[k]||ITEMS[moShort(k)];return !!(it&&it.bk)})}catch(e){return false}}
 function modeCard(){ if(bkInCart()&&S.mode!=='booking'){S.mode='booking'}
  const bkOnly=bkInCart(),m=S.mode,dep=depInfo();let bk='';
@@ -1014,7 +1017,7 @@ function cart(){
   if(isBooking()){
    const w=bkWhen();
    if(!w){toast('اختار يوم وساعة الحجز');return}
-   if(w.getTime()<Date.now()+24*3600*1000){toast('اختار ميعاد أبعد من كده شوية');return}
+   if(w.getTime()<Date.now()+24*3600*1000){bkSoonMsg();return}
   }
   const ph=normPhone(S.phone);
   if(!ph){toast('اكتب رقم موبايلك عشان الفرع يتواصل معاك');const f=$('#fp');if(f)f.focus();return}
@@ -1028,7 +1031,7 @@ function cart(){
   if(res.ok===false&&res.error==='locked'){toast('الطلب اتقبل في الفرع خلاص — مش هينفع يتعدل');go('order');return}
   if(res.ok===false&&res.error==='offline'){toast('مش قادر أتأكد من حالة الطلب — جرب تاني');go('order');return}
   if(res.ok===false&&(res.error==='bad_items'||res.error==='bad_total'||res.error==='bad_phone')){toast('في حاجة في السلة محتاجة تتظبط، جرب تاني');return}
-  if(res.ok===false&&res.error==='too_soon'){toast('اختار ميعاد أبعد من كده شوية');return}
+  if(res.ok===false&&res.error==='too_soon'){bkSoonMsg();return}
   if(res.ok===false&&res.error==='bad_sched'){toast('اختار يوم وساعة الحجز');return}
   const num=res.ok&&res.order?ordNum(res.order):'';
   const txt=waText(num);
