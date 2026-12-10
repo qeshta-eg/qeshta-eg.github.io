@@ -56,6 +56,7 @@
 .cafe-tx b{font-size:15px;font-weight:800;color:#443308}
 .cafe-tx i{font-style:normal;font-size:12.5px;font-weight:600;color:#6a5316}
 .cafe-ar{flex:0 0 auto;opacity:.6}
+.bkonly{margin-top:8px;font-size:12.5px;font-weight:600;color:var(--teal2);line-height:1.6}
 </style>
 <script>
 (function(){
@@ -446,7 +447,7 @@ function moApply(d){
  const secs=[];
  d.sections.forEach(function(sec){
   const rows=sec.rows||[];if(!rows.length)return;
-  secs.push({id:sec.id,title:sec.title,items:rows.map(function(r){return [r.name,(r.p&&r.p.length)?+r.p[0]:0,!!r.soon]}),wt:WSEC.indexOf(moShort(sec.id))>-1});
+  secs.push({id:sec.id,title:sec.title,items:rows.map(function(r){return [r.name,(r.p&&r.p.length)?+r.p[0]:0,!!r.soon,!!r.bk]}),wt:WSEC.indexOf(moShort(sec.id))>-1});
  });
  if(!secs.length)return false;
  SECTIONS=secs;
@@ -456,7 +457,7 @@ function moApply(d){
   if(d.branch.phones&&d.branch.phones.length)BRANCH.phones=d.branch.phones;
  }
  ITEMS={};
- SECTIONS.forEach(function(s){s.items.forEach(function(it,i){ITEMS[s.id+'-'+i]={id:s.id+'-'+i,name:it[0],price:it[1],soon:!!it[2],sec:s.title,wt:s.wt}})});
+ SECTIONS.forEach(function(s){s.items.forEach(function(it,i){ITEMS[s.id+'-'+i]={id:s.id+'-'+i,name:it[0],price:it[1],soon:!!it[2],bk:!!it[3],sec:s.title,wt:s.wt}})});
  FEAT=(d.featured||[]).map(function(f){return {id:f.id,name:f.name,price:+f.price,soon:!!f.soon,sec:'جديد في قشطة',wt:false}});FEAT.forEach(function(f){ITEMS[f.id]=f});
  Object.keys(S.cart||{}).forEach(function(k){var ci=LK(k);if(ci&&ci.soon){delete S.cart[k]}});
  PHOTOS=d.photos||{};MOLIVE=true;
@@ -929,8 +930,9 @@ function waText(num){
  if(S.note)lines.push('ملاحظات: '+S.note);
  return lines.join('\n');
 }
-function modeCard(){
- const m=S.mode,dep=depInfo();let bk='';
+function bkInCart(){try{return Object.keys(S.cart||{}).some(function(k){const it=ITEMS[k]||ITEMS[moShort(k)];return !!(it&&it.bk)})}catch(e){return false}}
+function modeCard(){ if(bkInCart()&&S.mode!=='booking'){S.mode='booking'}
+ const bkOnly=bkInCart(),m=S.mode,dep=depInfo();let bk='';
  if(m==='booking'){
   bk='<div class="bk">'+
     '<div class="bkrow"><label><span>يوم الحجز</span><input type="date" id="bd" min="'+bkMinDate()+'" value="'+esc(S.bdate||'')+'"></label>'+
@@ -944,9 +946,8 @@ function modeCard(){
    '</div>';
  }
  return '<div class="card mode"><div class="mt">طريقة الطلب</div><div class="mchips">'+
-  '<button type="button" class="mchip '+(m==='pickup'?'on':'')+'" data-mode="pickup">استلام الآن<small>من الفرع</small></button>'+
-  '<button type="button" class="mchip '+(m==='delivery'?'on':'')+'" data-mode="delivery">توصيل الآن<small>لعنوانك</small></button>'+
-  '<button type="button" class="mchip '+(m==='booking'?'on':'')+'" data-mode="booking">حجز لوقت قادم<small>عربون + 24 ساعة</small></button>'+
+  (bkOnly?'':'<button type="button" class="mchip '+(m==='pickup'?'on':'')+'" data-mode="pickup">استلام الآن<small>من الفرع</small></button>'+'<button type="button" class="mchip '+(m==='delivery'?'on':'')+'" data-mode="delivery">توصيل الآن<small>لعنوانك</small></button>')+
+  '<button type="button" class="mchip '+(m==='booking'?'on':'')+'" data-mode="booking">حجز لوقت قادم<small>عربون + 24 ساعة</small></button>'+(bkOnly?'<div class="bkonly">الأصناف اللي في السلة دي بتتحجز مسبقًا، ومش بتتطلب النهاردة — اختار يوم وساعة بعد 24 ساعة على الأقل.</div>':'')+
   '</div>'+bk+'</div>';
 }
 function totalsHTML(){
