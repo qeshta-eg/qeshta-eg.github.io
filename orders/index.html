@@ -211,8 +211,9 @@ async function signPhotos(paths){
   var need=(paths||[]).filter(function(p){return p&&!PHOTO_URLS[p]});
   if(need.length){
     try{
-      var base=String(window.ORD.api||'').replace('/rest/v1/qsh_orders','');
-      var r=await fetch(base+'/functions/v1/photo',{method:'POST',headers:{'Content-Type':'application/json','apikey':window.ORD.key,'Authorization':'Bearer '+window.ORD.key},body:JSON.stringify({token:token,brand:'qsh',paths:need})});
+      var base=String((window.ORD&&window.ORD.api)||'').replace('/rest/v1/qsh_orders','')||SB;
+      var key=(window.ORD&&window.ORD.key)||KEY;
+      var r=await fetch(base+'/functions/v1/photo',{method:'POST',headers:{'Content-Type':'application/json','apikey':key,'Authorization':'Bearer '+key},body:JSON.stringify({token:token,brand:'qsh',paths:need})});
       var j=await r.json();
       (j&&j.urls||[]).forEach(function(u){if(u&&u.path)PHOTO_URLS[u.path]=u.url});
     }catch(e){}
