@@ -204,6 +204,34 @@ body.standalone .no-standalone{display:none!important}
   table.cardify td[data-l=""]:before{display:none}
 }
 </style>
+<style id="kiosk-css">
+body.kiosk #bchips{display:none!important}
+body.kiosk #rcard,body.kiosk #rlog,body.kiosk #todrv{display:none!important}
+body.kiosk .foot{display:none!important}
+body.kiosk .wrap{max-width:980px}
+body.kiosk .kioskcard{border-width:2px;padding:16px 16px 14px;font-size:16px}
+body.kiosk .kioskcard .r1 b{font-size:19px}
+body.kiosk .kioskcard .st{font-size:12.5px;padding:4px 10px}
+body.kiosk .kioskcard .who{font-size:17px}
+body.kiosk .kioskcard .addr{font-size:14.5px}
+body.kiosk .kioskcard ul.items{font-size:15.5px}
+body.kiosk .kioskcard .tot{font-size:18px}
+body.kiosk .kacts{display:flex;gap:12px;margin-top:16px}
+body.kiosk .kacts button{flex:1;min-height:64px;border-radius:16px;font-family:inherit;font-weight:800;font-size:19px;border:0;cursor:pointer}
+body.kiosk .kacc{background:linear-gradient(180deg,#9eeef1,#65d8dd);color:#082a2b}
+body.kiosk .krej{background:#fff;border:2px solid #b3261e!important;color:#b3261e}
+#rejm{position:fixed;inset:0;background:rgba(4,20,22,.62);z-index:300;display:flex;align-items:center;justify-content:center;padding:18px}
+#rejm .bx{background:#fff;border-radius:20px;padding:18px;width:100%;max-width:560px}
+#rejm h3{margin:0 0 4px;font-size:19px;font-weight:800;color:#093d3f}
+#rejm .sub{font-size:13px;opacity:.68;margin-bottom:12px}
+#rejm .chips2{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+#rejm .chips2 button{border:1.5px solid #cfe3e3;background:#f6fbfb;border-radius:999px;padding:10px 14px;font:inherit;font-size:14px;font-weight:700;color:#0b4a4f}
+#rejm textarea{width:100%;font-family:inherit;font-size:17px;padding:12px;border-radius:12px;border:1.5px solid #cfe3e3;box-sizing:border-box}
+#rejm .row{display:flex;gap:10px;margin-top:12px}
+#rejm .row button{flex:1;min-height:56px;border-radius:14px;font:inherit;font-weight:800;font-size:17px;border:0}
+#rejm .ok{background:#b3261e;color:#fff}
+#rejm .no{background:#fff;border:1.5px solid #cfe3e3!important;color:#0b4a4f}
+</style>
 </head>
 <body>
 
@@ -356,7 +384,7 @@ async function boot(){
     const r=await rpc('qsh_branch_list',{p_token:token});
     if(!r||!r.ok){token='';localStorage.removeItem('qs-live');showLogin('الجلسة خلصت، ادخل تاني.');return}
     branches=r.branches||[];
-    role=r.role||role;localStorage.setItem('qs-live-role',role);
+    role=r.role||role;localStorage.setItem('qs-live-role',role);KIOSK=(role!=='owner');document.body.classList.toggle('kiosk',KIOSK);
   }catch(e){
     if(e.status===400||e.status===401){token='';localStorage.removeItem('qs-live');showLogin('الجلسة خلصت، ادخل تاني.');return}
     $('#upd').textContent='مش قادر أوصل للسيرفر';
@@ -511,6 +539,7 @@ function bkBar(){
 function render(done){
   const g=s=>orders.filter(o=>o.status===s);
   const isBk=o=>o.kind==='booking';
+  if(KIOSK){var kp=orders.filter(function(o){return o.status==='pending'}).sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at)});$('#board').innerHTML=kp.length?kp.map(kioskCard).join(''):'<div class="empty" style="padding:48px 16px;font-size:17px;line-height:2">مفيش طلبات جديدة دلوقتي<br><span style="font-size:13px;opacity:.6">الشاشة بتتحدث لوحدها كل شوية</span></div>';paintAlert([]);return;}
   paintAlert(g('pending').filter(o=>!isBk(o)));
   $('#board').innerHTML=
     bkBar()+
@@ -579,6 +608,11 @@ document.addEventListener('click',async function(ev){
       if(!confirm('إلغاء الطلب '+o+'؟'))return;
       const r=await rpc('qsh_order_cancel',{p_token:token,p_order:o});
       if(!r||!r.ok)$('#upd').textContent='مش قادر يلغي الطلب';
+    }else if(a==='reject'){
+      const reason=await askReason();
+      if(reason===null)return;
+      const r=await rpc('qsh_order_reject',{p_token:token,p_order:o,p_reason:reason});
+      if(!r||!r.ok)$('#upd').textContent='مش قادر يرفض الطلب — جرب تاني';
     }else if(a==='assign'){
       const sel=document.querySelector('[data-s="'+o+'"]');
       const id=sel?Number(sel.value):0;
@@ -784,5 +818,44 @@ setInterval(tick,1500);
 <!--PUSH-END-->
 
 <script>addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','');if(h.indexOf('b=')===0){var k=h.slice(2);if(k&&k!==branch){branch=k;localStorage.setItem('qs-live-branch',branch);paintChips();loadDrivers();load()}}});</script>
+
+<script id="kiosk-js">
+let KIOSK=false;
+function kioskCard(o){
+  const bk=(o.kind==='booking');
+  const items=Array.isArray(o.items)?o.items:[];
+  const lines=items.length?items.map(it=>'<li><span class="n">'+esc(it.qty||1)+'</span><span>'+esc(it.name||'')+'</span><span class="p">'+money((Number(it.price)||0)*(Number(it.qty)||1))+'</span></li>').join(''):('<li><span>'+esc(o.items_text||'')+'</span></li>');
+  return '<div class="o pending kioskcard">'+
+    '<div class="r1"><b>#'+esc(String(o.order_id).slice(-5))+'</b>'+
+      (bk?'<span class="st bk">حجز</span>':'<span class="st pending">طلب</span>')+
+      '<span class="t">'+hm(o.created_at)+' · '+ago(o.created_at)+'</span></div>'+
+    (bk?'<div class="bkline">'+esc(schedTxt(o.sched_at))+' · '+(o.pickup?'استلام من الفرع':'توصيل')+'<br>العربون: '+(o.dep_amount!=null?money(o.dep_amount)+' ج.م':'بيتحدد من الفرع')+'</div>':'')+
+    '<div class="who">'+esc(o.name||'بدون اسم')+' · <a href="tel:'+esc(o.phone||'')+'">'+esc(o.phone||'')+'</a></div>'+
+    (o.addr?'<div class="addr">'+esc(o.addr)+'</div>':'')+
+    '<ul class="items">'+lines+'</ul>'+
+    '<div class="tot">'+money(o.total)+' ج.م</div>'+
+    (o.note?'<div class="note">'+esc(o.note)+'</div>':'')+
+    '<div class="kacts">'+
+      '<button class="kacc" data-a="'+(bk?'depconfirm':'accept')+'" data-o="'+esc(o.order_id)+'">قبول</button>'+
+      '<button class="krej" data-a="reject" data-o="'+esc(o.order_id)+'">رفض</button>'+
+    '</div></div>';
+}
+function askReason(){
+  return new Promise(function(res){
+    var m=document.createElement('div');m.id='rejm';
+    m.innerHTML='<div class="bx"><h3>سبب الرفض</h3><div class="sub">السبب هيظهر للمالك في لوحة التحكم.</div>'+
+      '<div class="chips2"><button data-r="الوقت مش متاح">الوقت مش متاح</button><button data-r="الطلب مش متاح النهاردة">الطلب مش متاح النهاردة</button><button data-r="مفيش عربون">مفيش عربون</button><button data-r="تفاصيل الطلب ناقصة">تفاصيل ناقصة</button></div>'+
+      '<textarea id="rejt" rows="3" placeholder="اكتب السبب…"></textarea>'+
+      '<div class="row"><button class="ok" id="rejok">رفض الطلب</button><button class="no" id="rejno">رجوع</button></div></div>';
+    document.body.appendChild(m);
+    var t=m.querySelector('#rejt');t.focus();
+    m.querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){t.value=b.getAttribute('data-r')}});
+    m.querySelector('#rejno').onclick=function(){m.remove();res(null)};
+    m.querySelector('#rejok').onclick=function(){var v=(t.value||'').trim();m.remove();res(v||'بدون سبب مكتوب')};
+    m.addEventListener('click',function(e){if(e.target===m){m.remove();res(null)}});
+  });
+}
+</script>
+
 </body>
 </html>

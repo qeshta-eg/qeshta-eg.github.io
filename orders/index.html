@@ -1343,6 +1343,7 @@ async function load(){
       throw new Error(r.error);
     }
     render(r);
+  loadRej();
   }catch(e){
     $('#upd').textContent='مش قادر يجيب البيانات — هنجرب تاني لوحده';
   }
@@ -1774,6 +1775,36 @@ setInterval(tick,1500);
 })();
 </script>
 <!--PUSH-END-->
+
+
+<script id="rej-js">
+async function loadRej(){
+  if(!token)return;
+  try{
+    const r=await rpc('qsh_rejections',{p_token:token,p_days:7});
+    if(!r||!r.ok)return;
+    const rows=r.rows||[];
+    let box=document.getElementById('rejbox');
+    if(!box){
+      const host=document.querySelector('#app .wrap')||document.querySelector('#app');
+      if(!host)return;
+      box=document.createElement('div');box.id='rejbox';host.insertBefore(box,host.firstChild);
+    }
+    if(!rows.length){box.innerHTML='';return}
+    box.innerHTML='<div style="border:1.5px solid #f0c9c4;background:#fff7f6;border-radius:16px;padding:12px 14px;margin:0 0 12px">'+
+      '<div style="font-weight:800;font-size:14px;color:#a3261e;margin-bottom:6px">رفض من الفرع — آخر ٧ أيام ('+rows.length+')</div>'+
+      rows.map(function(x){
+        var d='';try{d=new Date(x.rejected_at).toLocaleString('ar-EG',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}catch(e){d=x.rejected_at}
+        return '<div style="border-top:1px dashed #f0c9c4;padding:9px 0;font-size:12.5px;line-height:1.75">'+
+          '<b>#'+String(x.order_id).slice(-5)+'</b> · '+esc(x.name||'بدون اسم')+' · '+fmt(x.total)+' ج.م'+(x.kind==='booking'?' · <b>حجز</b>':'')+
+          '<div>الفرع: <b>'+esc(x.branch_key||'')+'</b> · '+esc(d)+'</div>'+
+          '<div>السبب: <b style="color:#a3261e">'+esc(x.reason||'')+'</b></div>'+
+          (x.phone?'<div><a href="tel:'+esc(x.phone)+'" style="color:#0e8a90">'+esc(x.phone)+'</a></div>':'')+
+        '</div>';
+      }).join('')+'</div>';
+  }catch(e){}
+}
+</script>
 
 </body>
 </html>
