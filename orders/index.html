@@ -384,7 +384,7 @@ async function ratingsPanel(){
   renderRatings(el,ds);
 }
 function waDrv(name,phone,user,pw){
-  const txt='أهلاً '+name+'، دي بيانات الدخول لصفحة الطيارين بتاعة قشطة:\nhttps://qeshta-eg.github.io/app/driver/\nاسم المستخدم: '+user+'\nالباسورد: '+pw;
+  const txt='أهلاً '+name+'، دي بيانات الدخول لصفحة الطيارين بتاعة قشطة:\nhttps://qeshta-eg.github.io/driver/\nاسم المستخدم: '+user+'\nالباسورد: '+pw;
   const d=String(phone||'').replace(/[^0-9]/g,'');
   let intl='';
   if(/^01[0-9]{9}$/.test(d))intl='20'+d.slice(1);

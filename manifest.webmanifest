@@ -1,15 +1,15 @@
 {
  "id": "./",
- "name": "قشطة | قائمة الأسعار",
+ "name": "قشطة | اطلب أونلاين",
  "short_name": "قشطة",
- "description": "قائمة أسعار قشطة",
+ "description": "قشطة | اطلب أونلاين",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
  "lang": "ar",
  "dir": "rtl",
- "background_color": "#0e8a90",
+ "background_color": "#eefbfb",
  "theme_color": "#0e8a90",
  "icons": [
   {
@@ -19,13 +19,13 @@
    "purpose": "any"
   },
   {
-   "src": "icon-512.png",
+   "src": "https://qeshta-eg.github.io/icon-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "icon-maskable-512.png",
+   "src": "https://qeshta-eg.github.io/icon-maskable-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"

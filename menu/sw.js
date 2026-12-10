@@ -1,12 +1,12 @@
 // Cache version changes with every publish (BUILD is the hash of index.html).
-const BUILD='d63c0f17ba';
-const CACHE='qsapp-'+BUILD;
-const CORE=['./','index.html','manifest.webmanifest'];
+const BUILD='75dea7ec17'  ;
+const CACHE='menu-'+BUILD;
+const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'}))))).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',e=>{
-  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('qsapp-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
 function timeout(ms){return new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))}
 self.addEventListener('fetch',e=>{
@@ -18,11 +18,10 @@ self.addEventListener('fetch',e=>{
     e.respondWith((async()=>{
       const c=await caches.open(CACHE);
       try{
-        const res=await Promise.race([fetch(r,{cache:'no-store'}),timeout(8000)]);
+        const res=await Promise.race([fetch(r,{cache:'no-store'}),timeout(4000)]);
         if(res&&res.ok) c.put('index.html',res.clone());
         return res;
       }catch(_){
-        fetch(r,{cache:'reload'}).then(res=>{if(res&&res.ok)c.put('index.html',res.clone())}).catch(()=>{});
         return (await c.match('index.html'))||(await c.match('./'))||Response.error();
       }
     })());
