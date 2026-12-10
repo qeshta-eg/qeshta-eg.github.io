@@ -696,6 +696,37 @@ td b{font-weight:800}
 .rem{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:#267175;margin:2px 0 12px;cursor:pointer;user-select:none}
 .rem input{width:19px;height:19px;accent-color:#0c5e62;margin:0}
 </style>
+
+<style id="ipad-layer">
+/* ===== iPad / tablet layer ===== */
+html{-webkit-text-size-adjust:100%}
+body.standalone .no-standalone{display:none!important}
+@media (min-width:768px) and (max-width:1100px){
+  .wrap,.in{max-width:none!important;padding-left:18px!important;padding-right:18px!important}
+  button,.x,.chips button,.dl,.btn,a.btn{min-height:48px;font-size:16.5px;padding:12px 18px;border-radius:14px}
+  .chips{gap:10px;flex-wrap:wrap}
+  .stats{grid-template-columns:repeat(3,1fr)!important;gap:14px}
+  .kpis{grid-template-columns:repeat(4,1fr)!important}
+  .two{grid-template-columns:1fr 1fr!important}
+  .stat .v,.kpi .v{font-size:28px}
+  table{font-size:15.5px}
+  th,td{padding:14px 12px}
+  input,select,textarea{font-size:17px!important;min-height:48px}
+  h1{font-size:26px}
+  h2.h{font-size:20px;margin:22px 0 12px}
+}
+/* tables become cards on narrow screens */
+@media (max-width:820px){
+  table.cardify{display:block!important;width:100%!important;border:0!important;background:transparent!important}
+  table.cardify thead{display:none!important}
+  table.cardify tbody{display:block!important}
+  table.cardify tr{display:block!important;background:var(--card,#fff)!important;border:1px solid var(--line,#c5ecee)!important;border-radius:14px!important;margin:0 0 12px!important;padding:6px 12px!important;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  table.cardify td{display:flex!important;justify-content:space-between;align-items:center;gap:14px;padding:10px 2px!important;border:0!important;border-bottom:1px dashed rgba(0,0,0,.10)!important;text-align:start!important;width:auto!important}
+  table.cardify tr td:last-child{border-bottom:0!important}
+  table.cardify td:before{content:attr(data-l);font-weight:700;opacity:.62;font-size:13px;flex:0 0 auto}
+  table.cardify td[data-l=""]:before{display:none}
+}
+</style>
 </head>
 <body>
 
@@ -1641,5 +1672,36 @@ document.getElementById('maddsec').addEventListener('click',async function(){
 .pzovg .pzgh{grid-column:1/-1;font-size:12px;font-weight:800;color:var(--ink);margin:6px 0 2px}
 </style>
 <div class="cred" style="text-align:center;font-size:12px;color:#9a7288;padding:22px 0 30px">by creative · <a href="https://wa.me/201027526300" target="_blank" rel="noopener" style="color:inherit">01027526300</a></div>
+
+<script id="ipad-js">
+(function(){
+  try{if(matchMedia('(display-mode:standalone)').matches||navigator.standalone)document.body.classList.add('standalone')}catch(e){}
+  /* remember-me on by default so the tablet stays signed in */
+  function rem(){var c=document.querySelector('#rem,#remember,input[type=checkbox]');
+    if(c&&!c.dataset.done){c.dataset.done='1';try{if(!localStorage.getItem('ipad-logged-out'))c.checked=true}catch(e){}}}
+  /* accidental exit guard */
+  document.addEventListener('click',function(e){
+    var t=e.target.closest&&e.target.closest('#out,#logout,.logout');
+    if(!t)return;
+    if(!confirm('تأكيد الخروج من اللوحة؟')){e.preventDefault();e.stopPropagation();}
+  },true);
+  /* tables -> cards (re-runs as content is re-rendered) */
+  function cards(){
+    var ts=document.querySelectorAll('table:not(.cardify)');
+    for(var k=0;k<ts.length;k++){var t=ts[k];
+      var hs=[].map.call(t.querySelectorAll('thead th'),function(h){return (h.textContent||'').trim()});
+      if(!hs.length)continue;
+      t.classList.add('cardify');
+      [].forEach.call(t.querySelectorAll('tbody tr'),function(tr){
+        for(var i=0;i<tr.children.length;i++){if(!tr.children[i].hasAttribute('data-l'))tr.children[i].setAttribute('data-l',hs[i]||'');}
+      });
+    }
+  }
+  function all(){rem();cards()}
+  document.addEventListener('DOMContentLoaded',all);
+  addEventListener('load',all);
+  setInterval(all,900);
+})();
+</script>
 </body>
 </html>
