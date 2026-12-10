@@ -939,7 +939,7 @@ function modeCard(){ if(bkInCart()&&S.mode!=='booking'){S.mode='booking'}
     '<label><span>الساعة</span><input type="time" id="bt" value="'+esc(S.btime||'')+'"></label></div>'+
     '<div class="bkhow"><button type="button" data-how="pickup" class="'+(S.how==='pickup'?'on':'')+'">استلام من الفرع</button>'+
     '<button type="button" data-how="delivery" class="'+(S.how!=='pickup'?'on':'')+'">توصيل</button></div>'+
-    '<div class="bknote">الحجز لازم يكون قبل الميعاد بـ24 ساعة على الأقل. وكل حجز محتاج عربون قبل ما يتأكد.</div>'+
+    '<div class="bknote">الحجز بيتحدد ليوم وساعة قبل الميعاد. وكل حجز محتاج عربون قبل ما يتأكد.</div>'+
     '<div class="dep">العربون: '+(dep.pct!=null&&dep.amt!=null?'<b><span class="num">'+fmt(dep.amt)+'</span> ج.م</b> ('+dep.pct+'% من قيمة الطلب)':'<b>بيتحدد من الفرع</b>')+
      '<br>'+(dep.vcash?'حوّله على فودافون كاش: <b><span class="num">'+esc(dep.vcash)+'</span></b>':'الفرع هيبعتلك رقم فودافون كاش على واتساب')+
      '<br>بعد التحويل ابعت صورة التحويل على واتساب الفرع، والفرع يأكد الحجز.'+(dep.pct!=null?'':'')+'</div>'+
@@ -947,7 +947,7 @@ function modeCard(){ if(bkInCart()&&S.mode!=='booking'){S.mode='booking'}
  }
  return '<div class="card mode"><div class="mt">طريقة الطلب</div><div class="mchips">'+
   (bkOnly?'':'<button type="button" class="mchip '+(m==='pickup'?'on':'')+'" data-mode="pickup">استلام الآن<small>من الفرع</small></button>'+'<button type="button" class="mchip '+(m==='delivery'?'on':'')+'" data-mode="delivery">توصيل الآن<small>لعنوانك</small></button>')+
-  '<button type="button" class="mchip '+(m==='booking'?'on':'')+'" data-mode="booking">حجز لوقت قادم<small>عربون + 24 ساعة</small></button>'+(bkOnly?'<div class="bkonly">الأصناف اللي في السلة دي بتتحجز مسبقًا، ومش بتتطلب النهاردة — اختار يوم وساعة بعد 24 ساعة على الأقل.</div>':'')+
+  '<button type="button" class="mchip '+(m==='booking'?'on':'')+'" data-mode="booking">حجز لوقت قادم<small>عربون مقدم</small></button>'+(bkOnly?'<div class="bkonly">الأصناف اللي في السلة دي بتتحجز مسبقًا، ومش بتتطلب النهاردة — اختار يوم وساعة للحجز.</div>':'')+
   '</div>'+bk+'</div>';
 }
 function totalsHTML(){
@@ -1014,7 +1014,7 @@ function cart(){
   if(isBooking()){
    const w=bkWhen();
    if(!w){toast('اختار يوم وساعة الحجز');return}
-   if(w.getTime()<Date.now()+24*3600*1000){toast('الحجز لازم يكون قبل الميعاد بـ24 ساعة على الأقل');return}
+   if(w.getTime()<Date.now()+24*3600*1000){toast('اختار ميعاد أبعد من كده شوية');return}
   }
   const ph=normPhone(S.phone);
   if(!ph){toast('اكتب رقم موبايلك عشان الفرع يتواصل معاك');const f=$('#fp');if(f)f.focus();return}
@@ -1028,7 +1028,7 @@ function cart(){
   if(res.ok===false&&res.error==='locked'){toast('الطلب اتقبل في الفرع خلاص — مش هينفع يتعدل');go('order');return}
   if(res.ok===false&&res.error==='offline'){toast('مش قادر أتأكد من حالة الطلب — جرب تاني');go('order');return}
   if(res.ok===false&&(res.error==='bad_items'||res.error==='bad_total'||res.error==='bad_phone')){toast('في حاجة في السلة محتاجة تتظبط، جرب تاني');return}
-  if(res.ok===false&&res.error==='too_soon'){toast('الحجز لازم يكون قبل الميعاد بـ24 ساعة على الأقل');return}
+  if(res.ok===false&&res.error==='too_soon'){toast('اختار ميعاد أبعد من كده شوية');return}
   if(res.ok===false&&res.error==='bad_sched'){toast('اختار يوم وساعة الحجز');return}
   const num=res.ok&&res.order?ordNum(res.order):'';
   const txt=waText(num);
