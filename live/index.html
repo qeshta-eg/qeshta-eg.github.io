@@ -364,6 +364,7 @@ async function boot(){
   }
   if(!branches.length){$('#upd').textContent='مفيش فروع متسجلة';return}
   if(role!=='owner'){branch=branches[0].key;localStorage.setItem('qs-live-branch',branch);}
+  try{var __h=(location.hash||'').replace('#','');if(__h.indexOf('b=')===0){var __hk=__h.slice(2);if(branches.some(function(x){return x.key===__hk}))branch=__hk;}}catch(e){}/*hash-route*/
   if(!branch||!branches.some(b=>b.key===branch))branch=branches[0].key;
   paintChips();
   paintMute();
@@ -380,7 +381,7 @@ function paintChips(){
 }
 $('#bchips').onclick=function(ev){
   const b=ev.target.closest('[data-b]');if(!b)return;
-  branch=b.getAttribute('data-b');localStorage.setItem('qs-live-branch',branch);
+  branch=b.getAttribute('data-b');localStorage.setItem('qs-live-branch',branch);try{if(history.replaceState)history.replaceState(null,'','#b='+branch)}catch(e){}
   paintChips();lastPending=-1;loadDrivers();load();
 };
 
@@ -710,5 +711,78 @@ boot();
   setInterval(all,900);
 })();
 </script>
+
+<!--PUSH-START: Web Push (إشعارات النظام) -->
+<script id="push-js">
+(function(){
+var BRAND='qeshta', KIND='branch', VAPID='BESdr8BT0ei6TqWP08UBzfJzE26Cxf6cT_e6hYZAJFFb55EUZ_YNtai8mPXL0JXfvSs6YhlYrIBRfNis-I-Vd0A', SB='https://llpvfjpnrcyklgtdobwi.supabase.co', KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxscHZmanBucmN5a2xndGRvYndpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0ODczMjksImV4cCI6MjExMjA2MzMyOX0.Qb3sUDUh2sZZ2t6LbtgouIAE83ViPwKVoLFLNt50de4';
+var HDR={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'};
+function u8(b){var p='='.repeat((4-b.length%4)%4);var s=(b+p).replace(/-/g,'+').replace(/_/g,'/');var r=atob(s);var o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function standalone(){try{return (window.matchMedia&&matchMedia('(display-mode:standalone)').matches)||navigator.standalone===true}catch(e){return false}}
+function supported(){return ('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window)}
+function branchNow(){try{if(typeof branch!=='undefined'&&branch)return branch}catch(e){}try{if(typeof BR!=='undefined'&&BR)return BR}catch(e){}return ''}
+function reg(){return navigator.serviceWorker.ready}
+
+function card(){
+  var host=document.querySelector('#app .wrap')||document.querySelector('#app');
+  if(!host||document.getElementById('pushcard'))return;
+  var d=document.createElement('div');d.id='pushcard';
+  d.style.cssText='background:#fff;border:1.5px solid rgba(0,0,0,.10);border-radius:16px;padding:12px 14px;margin:10px 0 12px;font-size:13px;line-height:1.7;box-shadow:0 2px 10px rgba(0,0,0,.05)';
+  host.insertBefore(d,host.firstChild);
+  paint();
+}
+function paint(){
+  var d=document.getElementById('pushcard');if(!d)return;
+  var msg='',btn='';
+  if(!supported()){
+    msg='<b>إشعارات النظام مش متاحة هنا.</b><br>افتح اللوحة من كروم أو سفاري على الجهاز عشان تقدر تفعّل الإشعارات.';
+  }else if(isIOS()&&!standalone()){
+    msg='<b>خطوة واحدة الأول: ثبّت الداشبورد على الآيباد.</b><br>اضغط زرار المشاركة ⬆️ في سفاري ← «إضافة إلى الشاشة الرئيسية»، وبعدها افتحها من الأيقونة اللي ظهرت، وفعّل الإشعارات من هنا.';
+  }else if(Notification.permission==='denied'){
+    msg='<b>الإشعارات مرفوضة على الجهاز ده.</b><br>فعّلها من إعدادات الجهاز/المتصفح للداشبورد، وبعدها ارجع هنا.';
+  }else if(Notification.permission==='granted'){
+    msg='<b>إشعارات الجهاز مفعّلة ✓</b><br>أي طلب أو حجز جديد هيظهر كإشعار نظام بصوت فوق أي أبلكيشن تاني.';
+    btn='<button id="pushtest" style="margin-top:8px;background:#f3f7f7;border:1.5px solid rgba(0,0,0,.12);border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;min-height:48px">جرّب إشعار دلوقتي</button>';
+  }else{
+    msg='<b>فعّل إشعارات الجهاز</b><br>عشان يوصلك صوت ورسالة على الآيباد أول ما يدخل طلب أو حجز جديد، حتى لو الداشبورد مقفولة.';
+    btn='<button id="pushon" style="margin-top:8px;background:linear-gradient(180deg,#9eeef1,#65d8dd);color:#082a2b;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:800;min-height:48px">تفعيل الإشعارات</button>';
+  }
+  d.innerHTML='<div>'+msg+'</div>'+btn;
+  var on=document.getElementById('pushon');if(on)on.onclick=function(){on.disabled=true;on.textContent='بيفعّل…';enable().then(function(ok){paint()}).catch(function(e){on.disabled=false;on.textContent='تفعيل الإشعارات';alert('مش قادر أفعّل الإشعارات: '+(e&&e.message||e))})};
+  var t=document.getElementById('pushtest');if(t)t.onclick=function(){t.disabled=true;t.textContent='بيبعت…';selftest().then(function(r){t.disabled=false;t.textContent='جرّب إشعار دلوقتي';if(!r||!r.ok)alert('الإرسال رجع: '+JSON.stringify(r))}).catch(function(e){t.disabled=false;t.textContent='جرّب إشعار دلوقتي';alert('مش قادر أبعت: '+(e&&e.message||e))})};
+}
+
+async function enable(){
+  if(!supported())throw new Error('المتصفح مش بيدعم الإشعارات');
+  var perm=await Notification.requestPermission();
+  if(perm!=='granted')throw new Error('الإذن مرفوض');
+  var r=await reg();
+  var sub=await r.pushManager.getSubscription();
+  if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID)});
+  var j=sub.toJSON();
+  var row={brand:BRAND,branch:branchNow(),kind:KIND,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:(navigator.userAgent||'').slice(0,180),updated_at:new Date().toISOString()};
+  var res=await fetch(SB+'/rest/v1/push_subs?on_conflict=endpoint',{method:'POST',headers:Object.assign({},HDR,{'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify([row])});
+  if(!res.ok)throw new Error('السيرفر رفض الاشتراك ('+res.status+')');
+  return true;
+}
+async function selftest(){
+  var r=await reg();
+  var sub=await r.pushManager.getSubscription();
+  if(!sub)return {ok:false,error:'no_subscription'};
+  var j=sub.toJSON();
+  var res=await fetch(SB+'/functions/v1/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({brand:BRAND,test:true,endpoint:j.endpoint,title:'تجربة إشعار',body:'لو الإشعار ده ظهر على الآيباد بصوت، كل حاجة تمام.',tag:'test-'+Date.now(),url:'./'})});
+  return res.json();
+}
+window.__pushRefresh=paint;
+function tick(){card();var d=document.getElementById('pushcard');if(d&&!d.dataset.painted){d.dataset.painted='1'}}
+document.addEventListener('DOMContentLoaded',tick);
+addEventListener('load',tick);
+setInterval(tick,1500);
+})();
+</script>
+<!--PUSH-END-->
+
+<script>addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','');if(h.indexOf('b=')===0){var k=h.slice(2);if(k&&k!==branch){branch=k;localStorage.setItem('qs-live-branch',branch);paintChips();loadDrivers();load()}}});</script>
 </body>
 </html>

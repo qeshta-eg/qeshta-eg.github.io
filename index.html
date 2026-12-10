@@ -1060,7 +1060,7 @@ function openV(){
  renderV();
 }
 setTimeout(function(){try{moOrderVerify()}catch(e){}},1200);
-function go(p){page=p;if(p!=='sections'&&p!=='home'){}document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id==='p-'+p));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));upd();scrollTo(0,0)}
+function go(p){page=p;try{if(history.replaceState)history.replaceState(null,'','#'+p)}catch(e){}/*hash-route*/if(p!=='sections'&&p!=='home'){}document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id==='p-'+p));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));upd();scrollTo(0,0)}
 function upd(){
  const c=count();$('#badge').textContent=c?c:'';$('#hbl').textContent=BRANCH.name;
  const y=scrollY;
@@ -1389,7 +1389,8 @@ $('#pzx').onclick=pzClose;
  bd.addEventListener('pointercancel',function(){if(down){down.el.classList.remove('drag');down.el.style.transform='';down=null}clearSel();PZ.sel=-1},{passive:true});
 })();
 $('#hbranch').onclick=openB;
-go('home');
+/*hash-route*/go((function(){var h=(location.hash||'').replace('#','');return (h&&document.getElementById('p-'+h))?h:'home'})());
+addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','');if(h&&document.getElementById('p-'+h)&&h!==page)go(h)});
 </script>
 <!--VISITS-START: عداد زيارات التطبيق (Abacus). احذف هذا البلوك لإيقاف العداد.-->
 <script>

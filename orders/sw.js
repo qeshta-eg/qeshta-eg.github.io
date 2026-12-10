@@ -1,5 +1,5 @@
 // قشطة — لوحة الطلبات: عامل خدمة مستقل بنطاق /orders/ بس (مش بيلمس /app/ ولا الصفحات التانية).
-const CACHE = 'qsh-orders-v1';
+const CACHE = 'qsh-orders-v2';
 const SHELL = ['/orders/', '/orders/index.html', '/orders/manifest.webmanifest'];
 
 self.addEventListener('install', e => {
@@ -21,4 +21,21 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(caches.match(r).then(hit => hit || fetch(r)));
+});
+
+/* ---- Web Push: إشعارات النظام ---- */
+self.addEventListener('push',function(e){
+  var d={};
+  try{d=e.data?e.data.json():{}}catch(_){try{d={title:'طلب جديد',body:e.data.text()}}catch(__){d={}}}
+  var title=d.title||'طلب جديد';
+  var opts={body:d.body||'',icon:'./icon-192.png',badge:'./icon-192.png',tag:d.tag||'order',renotify:true,requireInteraction:true,silent:false,data:{url:d.url||'./'},vibrate:[220,120,220]};
+  e.waitUntil(self.registration.showNotification(title,opts));
+});
+self.addEventListener('notificationclick',function(e){
+  e.notification.close();
+  var u=(e.notification.data&&e.notification.data.url)||'./';
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(function(cs){
+    for(var i=0;i<cs.length;i++){try{if(cs[i].url.indexOf(self.registration.scope)===0){return cs[i].focus()}}catch(_){}}
+    return self.clients.openWindow(u);
+  }));
 });
