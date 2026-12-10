@@ -1428,6 +1428,7 @@ async function load(){
 function render(d){
   setTimeout(moPanels,0);
   setTimeout(livePanels,10);
+  setTimeout(function(){try{bkoPanel()}catch(e){}},1200);
   $('#s-count').textContent=fmt(d.count);
   $('#s-all').textContent='من إجمالي '+fmt(d.allCount)+' طلب';
   $('#s-cust').textContent=fmt(d.customers);
