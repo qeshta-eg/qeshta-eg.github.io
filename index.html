@@ -287,6 +287,16 @@ main{position:relative;z-index:1}
 #pzredeem .pzretry{margin-top:10px;border:0;border-radius:12px;padding:11px 22px;background:#093d3f;color:#aff6f8;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
 #pzredeem .pzcode{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;font-size:25px;letter-spacing:6px;color:#093d3f;background:#aff6f8;border-radius:12px;padding:12px 10px;margin:6px 0;display:inline-block}
 </style>
+<style id="ph-css">
+.item .phchk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;font-weight:800;color:#0e5f63;background:#f2fbfb;border:1px solid rgba(11,74,79,.12);border-radius:10px;padding:7px 9px;cursor:pointer}
+.item .phchk input{width:18px;height:18px;accent-color:#0e8a90;margin:0}
+.item .phchk.on{background:#e2f6f6;border-color:#0e8a90}
+.phline{border-top:1px dashed rgba(11,74,79,.14);padding:9px 2px 4px}
+.phline .pht{font-size:11.5px;font-weight:700;opacity:.8;line-height:1.6}
+.phrow{display:flex;align-items:center;gap:10px;margin-top:7px;flex-wrap:wrap}
+.upbtn{display:inline-block;background:#0e8a90;color:#fff;border-radius:10px;padding:8px 13px;font-size:12.5px;font-weight:800;cursor:pointer}
+.upst{font-size:11.5px;font-weight:700;opacity:.75}
+</style>
 </head>
 <body>
 <header class="top">
@@ -444,22 +454,47 @@ function moMigrate(){
  if(S.branch&&S.carts[S.branch])S.cart=S.carts[S.branch];
  save();
 }
+let PHOTO_PRICE=120;
+function phOn(id){return !!(S.photos&&S.photos[id])}
+function phPath(id){return (S.photos&&S.photos[id])||''}
+function phCount(){var n=0;Object.keys(S.cart||{}).forEach(function(k){var id=k.split('@')[0];if(phOn(id))n++});return n}
+function phTotal(){return phCount()*PHOTO_PRICE}
+function phOnAny(){return Object.keys(S.cart||{}).some(function(k){return phOn(k.split('@')[0])})}
+function phMissing(){var miss=[];Object.keys(S.cart||{}).forEach(function(k){var id=k.split('@')[0];if(phOn(id)&&!phPath(id)&&miss.indexOf(id)<0)miss.push(id)});return miss}
+async function phUpload(id,file){
+  if(!file)return '';
+  if(!/^image\//.test(file.type)){toast('اختار صورة (JPG أو PNG)');return ''}
+  if(file.size>5*1024*1024){toast('الصورة كبيرة — أقصى 5 ميجا');return ''}
+  var st=document.getElementById('upst-'+id);if(st)st.textContent='بيرفع…';
+  var ext=(String(file.name).split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,4)||'jpg';
+  var path='b/'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12)+'.'+ext;
+  var base=String(window.ORD.api||'').replace('/rest/v1/qsh_orders','');
+  try{
+    var r=await fetch(base+'/storage/v1/object/booking-photos/'+path,{method:'POST',headers:{'apikey':window.ORD.key,'Authorization':'Bearer '+window.ORD.key,'Content-Type':file.type||'image/jpeg','cache-control':'3600','x-upsert':'false'},body:file});
+    if(!r.ok)throw new Error('up');
+    S.photos=S.photos||{};S.photos[id]=path;save();
+    if(st)st.textContent='اترفعت ✓';
+    try{document.getElementById('upprev-'+id).innerHTML='<img src="'+URL.createObjectURL(file)+'" style="width:54px;height:54px;object-fit:cover;border-radius:10px;border:1px solid rgba(0,0,0,.1)">'}catch(e){}
+    upd();
+    return path;
+  }catch(e){if(st)st.textContent='مش قادر يرفع — جرب تاني';return ''}
+}
 function moApply(d){
  if(!d||!d.sections||!d.sections.length)return false;
  const secs=[];
  d.sections.forEach(function(sec){
   const rows=sec.rows||[];if(!rows.length)return;
-  secs.push({id:sec.id,title:sec.title,items:rows.map(function(r){return [r.name,(r.p&&r.p.length)?+r.p[0]:0,!!r.soon,!!r.bk]}),wt:WSEC.indexOf(moShort(sec.id))>-1});
+  secs.push({id:sec.id,title:sec.title,items:rows.map(function(r){return [r.name,(r.p&&r.p.length)?+r.p[0]:0,!!r.soon,!!r.bk,!!r.ph]}),wt:WSEC.indexOf(moShort(sec.id))>-1});
  });
  if(!secs.length)return false;
- SECTIONS=secs;
+ SECTIONS=secs;if(d.photo_price!=null)PHOTO_PRICE=+d.photo_price;
  if(d.branch){
   if(d.branch.zones&&d.branch.zones.length)ZONES=d.branch.zones;
   if(d.branch.freeOver!==undefined&&d.branch.freeOver!==null)FREE_OVER=d.branch.freeOver;
   if(d.branch.phones&&d.branch.phones.length)BRANCH.phones=d.branch.phones;
  }
  ITEMS={};
- SECTIONS.forEach(function(s){s.items.forEach(function(it,i){ITEMS[s.id+'-'+i]={id:s.id+'-'+i,name:it[0],price:it[1],soon:!!it[2],bk:!!it[3],sec:s.title,wt:s.wt}})});
+ SECTIONS.forEach(function(s){s.items.forEach(function(it,i){ITEMS[s.id+'-'+i]={id:s.id+'-'+i,name:it[0],price:it[1],soon:!!it[2],bk:!!it[3],ph:!!it[4],sec:s.title,wt:s.wt}})});
  FEAT=(d.featured||[]).map(function(f){return {id:f.id,name:f.name,price:+f.price,soon:!!f.soon,sec:'جديد في قشطة',wt:false}});FEAT.forEach(function(f){ITEMS[f.id]=f});
  Object.keys(S.cart||{}).forEach(function(k){var ci=LK(k);if(ci&&ci.soon){delete S.cart[k]}});
  PHOTOS=d.photos||{};MOLIVE=true;
@@ -505,14 +540,14 @@ function fmt(n){return Number.isInteger(n)?String(n):String(Math.round(n*100)/10
 function LK(k){const p=k.split('@'),b=ITEMS[p[0]];if(!b)return null;if(p.length<2)return b;const w=+p[1];return {id:k,name:b.name,label:b.name+' · '+WL[p[1]],price:b.price*w,sec:b.sec}}
 const S=(function(){try{return JSON.parse(localStorage.getItem('qs-app')||'{}')}catch(e){return {}}})();
 S.name=S.name||'';S.phone=S.phone||'';S.addr=S.addr||'';S.note=S.note||'';S.lat=(typeof S.lat==='number')?S.lat:null;S.lng=(typeof S.lng==='number')?S.lng:null;
-S.mode=(S.mode==='pickup'||S.mode==='booking')?S.mode:'delivery';S.how=(S.how==='pickup')?'pickup':'delivery';S.bdate=S.bdate||'';S.btime=S.btime||'';
+S.mode=(S.mode==='pickup'||S.mode==='booking')?S.mode:'delivery';S.photos=S.photos||{};S.how=(S.how==='pickup')?'pickup':'delivery';S.bdate=S.bdate||'';S.btime=S.btime||'';
 function save(){try{localStorage.setItem('qs-app',JSON.stringify(S))}catch(e){}}
 const $=s=>document.querySelector(s);
 const N=n=>String(n);
 function setBranch(key){
  BRANCH=BRANCHES[key]||BRANCHES.elmadina;S.branch=BRANCH.key;SECTIONS=BRANCH.sections;ZONES=BRANCH.zones;FREE_OVER=BRANCH.freeOver;
  S.carts=S.carts||{};S.cart=S.carts[BRANCH.key]=S.carts[BRANCH.key]||{};
- ITEMS={};SECTIONS.forEach(s=>s.items.forEach((it,i)=>{ITEMS[s.id+'-'+i]={id:s.id+'-'+i,name:it[0],price:it[1],sec:s.title,wt:WSEC.indexOf(s.id)>-1}}));
+ ITEMS={};SECTIONS.forEach(s=>s.items.forEach((it,i)=>{ITEMS[s.id+'-'+i]={id:s.id+'-'+i,name:it[0],price:it[1],ph:!!it[4],sec:s.title,wt:WSEC.indexOf(s.id)>-1}}));
  cur=SECTIONS[0].id;
 }
 let page='home',cur='',q='';
@@ -524,7 +559,7 @@ moMigrate();moLoad(S.branch);
 const IC_PLUS='+';
 function count(){return Object.keys(S.cart).reduce(function(a,k){var it=LK(k);return a+((it&&it.soon)?0:S.cart[k])},0)}
 function clearCart(){S.cart={};S.carts=S.carts||{};S.carts[BRANCH.key]={};save();upd();if(page==='cart')cart()}
-function sub(){return Object.entries(S.cart).reduce((a,[k,v])=>{var it=LK(k);return a+((it&&!it.soon)?it.price*v:0)},0)}
+function sub(){return Object.entries(S.cart).reduce((a,[k,v])=>{var it=LK(k);return a+((it&&!it.soon)?it.price*v:0)},0)+phTotal()}
 function cartClosedHTML(){var b=BRANCH||{};var wa=b.wa?'https://wa.me/'+b.wa:'';return '<div class="empty" style="padding:26px 16px">'+'<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="opacity:.7"><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2 3h2.2l2.4 11.2a2 2 0 0 0 2 1.6h8.3a2 2 0 0 0 2-1.5L21 7H5.2"/></svg>'+'<div style="font-weight:800;font-size:18px;margin:12px 0 6px">\u0627\u0644\u0633\u0644\u0629 \u0645\u0642\u0641\u0648\u0644\u0629 \u062f\u0644\u0648\u0642\u062a\u064a</div>'+'<div class="sub">\u0627\u0644\u062a\u0648\u0635\u064a\u0644 \u0644\u0633\u0647 \u0645\u0627 \u0627\u062a\u0641\u0639\u0651\u0644\u0634 \u0641\u064a '+(b.name||'')+'. \u0623\u0648\u0644 \u0645\u0627 \u064a\u0641\u062a\u062d \u0647\u062a\u0642\u062f\u0631 \u062a\u0637\u0644\u0628 \u0645\u0646 \u0647\u0646\u0627 \u0639\u0644\u0649 \u0637\u0648\u0644.</div>'+(wa?'<div style="margin-top:16px"><a class="btn" href="'+wa+'" target="_blank" rel="noopener">\u0627\u0637\u0644\u0628 \u0639\u0644\u0649 \u0648\u0627\u062a\u0633\u0627\u0628 \u0627\u0644\u0641\u0631\u0639</a></div>':'')+'</div>'}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
 function setQty(id,d){const ci=LK(id);if(ci&&ci.soon){toast('الصنف ده قريبًا — مش متاح للطلب لسه');return}const n=(S.cart[id]||0)+d;if(n<=0)delete S.cart[id];else S.cart[id]=n;save();upd()}
@@ -532,7 +567,7 @@ function itemHTML(it){
  if(it.wt){const ws=[['0.25','ربع'],['0.5','نص'],['1','كيلو']];return `<div class="item wt" data-img="${it.id}"><div class="top">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م / كيلو</small></span></div><div class="wrow">${ws.map(([w,l])=>{const n=S.cart[it.id+'@'+w]||0;return `<button class="wb${n?' on':''}" data-d="1" data-id="${it.id}@${w}"><b>${l}</b><span>${fmt(it.price*+w)} ج.م</span>${n?`<i>${n}</i>`:''}</button>`}).join('')}</div></div>`}
  const n=S.cart[it.id]||0;
  if(it.soon)return `<div class="item soon" data-img="${it.id}">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr"></span><span class="sbadge">قريبًا</span></div>`;
- return `<div class="item" data-img="${it.id}">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م</small></span>${n?`<div class="step"><button data-d="1" data-id="${it.id}" aria-label="زيادة">+</button><b>${n}</b><button data-d="-1" data-id="${it.id}" aria-label="تقليل">−</button></div>`:`<button class="add" data-d="1" data-id="${it.id}" aria-label="إضافة">+</button>`}</div>`}
+ return `<div class="item" data-img="${it.id}">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م</small></span>${n?`<div class="step"><button data-d="1" data-id="${it.id}" aria-label="زيادة">+</button><b>${n}</b><button data-d="-1" data-id="${it.id}" aria-label="تقليل">−</button></div>`:`<button class="add" data-d="1" data-id="${it.id}" aria-label="إضافة">+</button>`}${it.ph?`<label class="phchk${phOn(it.id)?' on':''}"><input type="checkbox" data-ph="${it.id}"${phOn(it.id)?' checked':''}> إضافة صورة <b>+${PHOTO_PRICE} ج.م</b></label>`:''}</div>`}
 function delivOn(){return S.mode==='delivery'||(S.mode==='booking'&&S.how!=='pickup')}
 function isBooking(){return S.mode==='booking'}
 function bkLocal(d){const p=function(n){return String(n).padStart(2,'0')};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
@@ -976,7 +1011,7 @@ function cart(){
  const fee=feeNow();const left=FREE_OVER===null?0:FREE_OVER-sub();const dl=ZONES.length>0;
  $('#p-cart').innerHTML=`
  ${window.CART_CLOSED?'<div class="card" style="margin-bottom:10px;font-size:12.5px;font-weight:700;line-height:1.7">خدمة التوصيل هتكون متاحة قريبًا</div>':''} ${ordStore()&&ordStore().status==='pending'?`<div class="owarn">عندك طلب مفتوح <b>${ordNum(ordStore())}</b> — أي تعديل في السلة هيتبعت كتعديل على نفس الطلب قبل ما الفرع يقبله.</div>`:''}
- <div class="card">${ids.map(k=>{const it=LK(k),n=S.cart[k];return `<div class="line">${moPhotoCell({id:k.split('@')[0]})}<span class="nm">${it.label||it.name}</span><div class="step"><button data-d="1" data-id="${k}">+</button><b>${n}</b><button data-d="-1" data-id="${k}">−</button></div><span class="pr"><bdi dir="ltr">${fmt(it.price*n)}</bdi></span></div>`}).join('')}</div>
+ <div class="card">${ids.map(k=>{const it=LK(k),n=S.cart[k];return `<div class="line">${moPhotoCell({id:k.split('@')[0]})}<span class="nm">${it.label||it.name}</span><div class="step"><button data-d="1" data-id="${k}">+</button><b>${n}</b><button data-d="-1" data-id="${k}">−</button></div><span class="pr"><bdi dir="ltr">${fmt(it.price*n)}</bdi></span></div>${it.ph?`<div class="phline"><div class="pht">صورة التورتة <b>+${PHOTO_PRICE} ج.م</b> — ارفع الصورة اللي عايزها على التورتة</div><div class="phrow"><span id="upprev-${k.split('@')[0]}">${phPath(k.split('@')[0])?'<span style="font-size:11.5px;font-weight:800;color:#0e7a80">صورة مرفوعة ✓</span>':''}</span><label class="upbtn">${phPath(k.split('@')[0])?'تغيير الصورة':'ارفع صورة'}<input type="file" accept="image/*" data-up="${k.split('@')[0]}" hidden></label><span id="upst-${k.split('@')[0]}" class="upst"></span></div></div>`:''}`}).join('')}</div>
  ${modeCard()}
  ${(dl&&delivOn())?`<button class="card zone row" id="cz"><div class="grow"><div class="lbl">منطقة التوصيل</div><div class="val">${S.zone===null?'اختار منطقتك':ZONES[S.zone][0]}</div></div>${fee===null?'<span class="link">اختار</span>':`<span class="fee">${feeTxt(fee)}</span>`}</button>
  <div class="card free">${left>0?`فاضل <b><bdi dir="ltr">${fmt(Math.round(left*100)/100)}</bdi> ج.م</b> ويبقى التوصيل مجاني (للطلبات فوق ${FREE_OVER} ج.م)`:'التوصيل مجاني على طلبك'}<div class="bar"><i style="width:${Math.min(100,Math.round(sub()/FREE_OVER*100))}%"></i></div></div>`:''}
@@ -999,6 +1034,18 @@ function cart(){
  <div class="hint">${window.CART_CLOSED?'خدمة التوصيل هتكون متاحة قريبًا — السلة شغالة عادي وأي تعديل بيتحفظ':((dl&&delivOn()&&fee===null)?'اختار منطقة التوصيل الأول':(isBooking()?'هيتفتح واتساب برسالة الحجز جاهزة — ابعتاها للفرع':'هيتفتح واتساب والطلب مكتوب جاهز'))}</div></div>`;
  if($('#cz'))$('#cz').onclick=openZ;
  wireMode();
+ $('#p-cart').querySelectorAll('[data-up]').forEach(function(inp){
+   inp.onchange=function(){var id=inp.getAttribute('data-up');phUpload(id,inp.files&&inp.files[0])};
+ });
+ $('#p-cart').querySelectorAll('[data-ph]').forEach(function(cb){
+   cb.onchange=function(){
+     var id=cb.getAttribute('data-ph');
+     S.photos=S.photos||{};
+     if(cb.checked){S.photos[id]=S.photos[id]||'';toast('اتضافت — ارفع الصورة في السلة')}
+     else{delete S.photos[id]}
+     save();upd();
+   };
+ });
  $('#fn').oninput=e=>{S.name=e.target.value;save()};$('#fp').oninput=e=>{S.phone=e.target.value;save()};$('#fa').oninput=e=>{S.addr=e.target.value;save()};
  if($('#gloc'))$('#gloc').onclick=function(){
   var st=document.getElementById('glocst');
@@ -1022,6 +1069,7 @@ function cart(){
   }
   const ph=normPhone(S.phone);
   if(!ph){toast('اكتب رقم موبايلك عشان الفرع يتواصل معاك');const f=$('#fp');if(f)f.focus();return}
+  if(phOnAny()&&phMissing().length){toast('ارفع صورة التورتة الأول عشان تكمّل');return}
   if(window.CART_CLOSED&&!isBooking())return;
  if(sending)return;
   sending=true;S.phone=ph;save();
@@ -1038,6 +1086,12 @@ function cart(){
   const num=res.ok&&res.order?ordNum(res.order):'';
   const txt=waText(num);
   if(res.ok===false)toast('مش قادر أسجل الطلب دلوقتي — جرب تاني بعد شوية');
+  if(res.ok&&res.order&&res.order.kind==='booking'&&phOnAny()){
+   try{
+     var phs=[];Object.keys(S.cart||{}).forEach(function(k){var id=k.split('@')[0];if(phOn(id)&&phPath(id)&&!phs.some(function(x){return x.item===id}))phs.push({item:id,path:phPath(id)})});
+     if(phs.length){await moRpc('qsh_order_photo',{p_order:res.order.order_id,p_token:res.order.token,p_photos:phs})}
+   }catch(e){}
+  }
   if(res.ok)clearCart();
   if(res.ok&&res.order&&res.order.kind==='booking'){go('order');return}
   setTimeout(()=>{location.href='https://wa.me/'+BRANCH.wa+'?text='+encodeURIComponent(txt)},res.ok?300:900);

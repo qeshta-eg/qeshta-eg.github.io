@@ -232,6 +232,12 @@ body.kiosk .krej{background:#fff;border:2px solid #b3261e!important;color:#b3261
 #rejm .ok{background:#b3261e;color:#fff}
 #rejm .no{background:#fff;border:1.5px solid #cfe3e3!important;color:#0b4a4f}
 </style>
+<style id="ph-css2">
+.kph{width:104px;height:104px;border-radius:12px;overflow:hidden;background:#eef6f6;display:flex;align-items:center;justify-content:center;font-size:11px;color:#5b7376}
+.kph img{width:100%;height:100%;object-fit:cover;display:block}
+.kphotos{display:flex;gap:10px;margin:10px 0 4px;flex-wrap:wrap}
+.kph .phwait{font-size:10.5px;text-align:center;padding:4px}
+</style>
 </head>
 <body>
 
@@ -539,7 +545,7 @@ function bkBar(){
 function render(done){
   const g=s=>orders.filter(o=>o.status===s);
   const isBk=o=>o.kind==='booking';
-  if(KIOSK){var kp=orders.filter(function(o){return o.status==='pending'}).sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at)});$('#board').innerHTML=kp.length?kp.map(kioskCard).join(''):'<div class="empty" style="padding:48px 16px;font-size:17px;line-height:2">مفيش طلبات جديدة دلوقتي<br><span style="font-size:13px;opacity:.6">الشاشة بتتحدث لوحدها كل شوية</span></div>';paintAlert([]);return;}
+  if(KIOSK){var kp=orders.filter(function(o){return o.status==='pending'}).sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at)});$('#board').innerHTML=kp.length?kp.map(kioskCard).join(''):'<div class="empty" style="padding:48px 16px;font-size:17px;line-height:2">مفيش طلبات جديدة دلوقتي<br><span style="font-size:13px;opacity:.6">الشاشة بتتحدث لوحدها كل شوية</span></div>';paintAlert([]);paintPhotos($('#board'));return;}
   paintAlert(g('pending').filter(o=>!isBk(o)));
   $('#board').innerHTML=
     bkBar()+
@@ -820,6 +826,37 @@ setInterval(tick,1500);
 <script>addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','');if(h.indexOf('b=')===0){var k=h.slice(2);if(k&&k!==branch){branch=k;localStorage.setItem('qs-live-branch',branch);paintChips();loadDrivers();load()}}});</script>
 
 <script id="kiosk-js">
+let PHOTO_URLS={};
+async function signPhotos(paths){
+  var need=(paths||[]).filter(function(p){return p&&!PHOTO_URLS[p]});
+  if(need.length){
+    try{
+      var base=String(window.ORD.api||'').replace('/rest/v1/qsh_orders','');
+      var r=await fetch(base+'/functions/v1/photo',{method:'POST',headers:{'Content-Type':'application/json','apikey':window.ORD.key,'Authorization':'Bearer '+window.ORD.key},body:JSON.stringify({token:token,brand:'qsh',paths:need})});
+      var j=await r.json();
+      (j&&j.urls||[]).forEach(function(u){if(u&&u.path)PHOTO_URLS[u.path]=u.url});
+    }catch(e){}
+  }
+  return (paths||[]).map(function(p){return PHOTO_URLS[p]||''});
+}
+function phPaths(o){
+  var a=(o&&o.photos)||[];
+  if(!Array.isArray(a))return [];
+  return a.map(function(x){return (typeof x==='string')?x:(x&&x.path)||''}).filter(Boolean);
+}
+async function paintPhotos(root){
+  var els=(root||document).querySelectorAll('[data-photo]');
+  if(!els.length)return;
+  var all=[];
+  els.forEach(function(e){var p=e.getAttribute('data-photo');if(p)all.push(p)});
+  await signPhotos(all);
+  els.forEach(function(e){
+    var p=e.getAttribute('data-photo'),u=PHOTO_URLS[p];
+    if(u){e.innerHTML='<a href="'+u+'" target="_blank" rel="noopener"><img src="'+u+'" alt="صورة التورتة"></a>';e.classList.add('ready')}
+    else{e.innerHTML='<span class="phwait">الصورة مش متاحة دلوقتي</span>'}
+  });
+}
+
 let KIOSK=false;
 function kioskCard(o){
   const bk=(o.kind==='booking');
@@ -835,6 +872,7 @@ function kioskCard(o){
     '<ul class="items">'+lines+'</ul>'+
     '<div class="tot">'+money(o.total)+' ج.م</div>'+
     (o.note?'<div class="note">'+esc(o.note)+'</div>':'')+
+    (phPaths(o).length?'<div class="kphotos">'+phPaths(o).map(function(pp){return '<div class="kph" data-photo="'+esc(pp)+'">…</div>'}).join('')+'</div>':'')+
     '<div class="kacts">'+
       '<button class="kacc" data-a="'+(bk?'depconfirm':'accept')+'" data-o="'+esc(o.order_id)+'">قبول</button>'+
       '<button class="krej" data-a="reject" data-o="'+esc(o.order_id)+'">رفض</button>'+

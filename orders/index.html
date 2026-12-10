@@ -206,6 +206,37 @@ function moRpc(fn,args){
    .then(r=>r.text().then(t=>{if(!r.ok){throw new Error(t)}return t?JSON.parse(t):null}));
 }
 
+let PHOTO_URLS={};
+async function signPhotos(paths){
+  var need=(paths||[]).filter(function(p){return p&&!PHOTO_URLS[p]});
+  if(need.length){
+    try{
+      var base=String(window.ORD.api||'').replace('/rest/v1/qsh_orders','');
+      var r=await fetch(base+'/functions/v1/photo',{method:'POST',headers:{'Content-Type':'application/json','apikey':window.ORD.key,'Authorization':'Bearer '+window.ORD.key},body:JSON.stringify({token:token,brand:'qsh',paths:need})});
+      var j=await r.json();
+      (j&&j.urls||[]).forEach(function(u){if(u&&u.path)PHOTO_URLS[u.path]=u.url});
+    }catch(e){}
+  }
+  return (paths||[]).map(function(p){return PHOTO_URLS[p]||''});
+}
+function phPaths(o){
+  var a=(o&&o.photos)||[];
+  if(!Array.isArray(a))return [];
+  return a.map(function(x){return (typeof x==='string')?x:(x&&x.path)||''}).filter(Boolean);
+}
+async function paintPhotos(root){
+  var els=(root||document).querySelectorAll('[data-photo]');
+  if(!els.length)return;
+  var all=[];
+  els.forEach(function(e){var p=e.getAttribute('data-photo');if(p)all.push(p)});
+  await signPhotos(all);
+  els.forEach(function(e){
+    var p=e.getAttribute('data-photo'),u=PHOTO_URLS[p];
+    if(u){e.innerHTML='<a href="'+u+'" target="_blank" rel="noopener"><img src="'+u+'" alt="صورة التورتة"></a>';e.classList.add('ready')}
+    else{e.innerHTML='<span class="phwait">الصورة مش متاحة دلوقتي</span>'}
+  });
+}
+
 async function bkoPanel(){
   const c=$('#bko-card'); if(!c||!token)return;
   try{
@@ -229,10 +260,11 @@ async function bkoPanel(){
           '<div class="bkmeta">'+esc(when)+' · '+(x.pickup?'استلام من الفرع':'توصيل')+'</div>'+
           '<div class="bkmeta">'+esc(x.name||'')+' · <a href="tel:'+esc(x.phone||'')+'">'+esc(x.phone||'')+'</a></div>'+
           '<div class="bkitems">'+esc(items)+'</div>'+
-          '<div class="bkmeta">الإجمالي <b>'+fmt(x.total)+' ج.م</b> · العربون <b>'+fmt(x.dep_amount)+' ج.م</b> '+(x.dep_state==='paid'?'(وصل ✓)':'(لسه)')+'</div>'+rej+'</div>';
+          '<div class="bkmeta">الإجمالي <b>'+fmt(x.total)+' ج.م</b> · العربون <b>'+fmt(x.dep_amount)+' ج.م</b> '+(x.dep_state==='paid'?'(وصل ✓)':'(لسه)')+'</div>'+
+          (phPaths(x).length?'<div class="bkphotos">'+phPaths(x).map(function(pp){return '<div class="bkph" data-photo="'+esc(pp)+'">…</div>'}).join('')+'</div>':'')+rej+'</div>';
       }).join('');
     }
-    c.innerHTML=h;
+    c.innerHTML=h;paintPhotos(c);
   }catch(e){c.innerHTML='<div class="empty">مش قادر أجيب الحجوزات</div>'}
 }
 
@@ -800,6 +832,11 @@ body.standalone .no-standalone{display:none!important}
 #bkset-card .bsws{display:flex;gap:16px;flex-wrap:wrap;margin:0 0 9px}
 #bkset-card .bsw{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;cursor:pointer}
 #bkset-card .bsw input{width:19px;height:19px;accent-color:#0e8a90;margin:0}
+</style>
+<style id="ph-css2">
+.bkphotos{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.bkph{width:86px;height:86px;border-radius:10px;overflow:hidden;background:#eef6f6;display:flex;align-items:center;justify-content:center;font-size:10.5px;color:#5b7376}
+.bkph img{width:100%;height:100%;object-fit:cover;display:block}
 </style>
 </head>
 <body>
