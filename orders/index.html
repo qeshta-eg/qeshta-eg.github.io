@@ -149,13 +149,13 @@ async function cartPanel(){
     const open=!b.closed;
     return '<div class="cartrow" data-k="'+esc(b.key)+'" data-open="'+(open?'1':'0')+'" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-top:1px solid #eee">'
       +'<div><div style="font-weight:800">'+esc(b.name||b.key)+'</div>'
-      +'<div style="font-size:12px;color:#8a6a8a">'+(open?'السلة مفتوحة':'السلة مقفولة')+'</div></div>'
+      +'<div style="font-size:12px;color:#8a6a8a">'+(open?'التوصيل مفتوح':'التوصيل مقفول')+'</div></div>'
       +'<button class="btnp" data-b="1">'+(open?'اقفلها':'افتحها')+'</button></div>';
   }).join('');
   const bopen=!d.brand_closed;
   c.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 10px">'
     +'<div><div style="font-weight:800">كل الفروع</div>'
-    +'<div style="font-size:12px;color:#8a6a8a">'+(bopen?'السلة مفتوحة للبراند':'السلة مقفولة للبراند كله')+'</div></div>'
+    +'<div style="font-size:12px;color:#8a6a8a">'+(bopen?'التوصيل مفتوح للبراند':'التوصيل مقفول للبراند كله')+'</div></div>'
     +'<button class="btnp" id="cart-brand" data-b="1">'+(bopen?'اقفلها للكل':'افتحها للكل')+'</button></div>'+rows;
   const bb=c.querySelector('#cart-brand');
   if(bb) bb.onclick=function(){ cartToggle('', bopen); };
