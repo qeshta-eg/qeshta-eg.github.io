@@ -539,7 +539,7 @@ function bkLocal(d){const p=function(n){return String(n).padStart(2,'0')};return
 function bkMinDate(){return bkLocal(new Date(Date.now()+24*3600*1000))}
 function bkWhen(){if(!S.bdate||!S.btime)return null;const d=new Date(S.bdate+'T'+S.btime);return isNaN(d.getTime())?null:d}
 function bkWhenTxt(d){try{return d.toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}catch(e){return d.toISOString()}}
-function depInfo(){const pct=(BRANCH&&BRANCH.dep_pct!=null)?+BRANCH.dep_pct:null;const amt=(pct&&pct>0)?Math.round(sub()*pct)/100:null;return {pct:pct,amt:amt,vcash:(BRANCH&&BRANCH.vcash)?String(BRANCH.vcash):null}}
+function depInfo(){const pct=(BRANCH&&BRANCH.dep_pct!=null)?+BRANCH.dep_pct:null;const amt=(pct&&pct>0)?Math.round(sub()*pct)/100:null;const vc=(BRANCH&&BRANCH.vcash_on&&BRANCH.vcash)?String(BRANCH.vcash):null;const ip=(BRANCH&&BRANCH.instapay_on&&BRANCH.instapay)?String(BRANCH.instapay):null;let m='';if(vc)m+='<div>حوّله على <b>فودافون كاش</b>: <b><span class="num">'+esc(vc)+'</span></b></div>';if(ip)m+='<div>أو <b>إنستاباي</b>: <b><span class="num">'+esc(ip)+'</span></b></div>';if(m)m+='<div style="margin-top:6px">بعد التحويل ابعت صورة التحويل على واتساب الفرع، والفرع يأكد الحجز.</div>';const bp=(BRANCH&&BRANCH.phones&&BRANCH.phones[0]&&(BRANCH.phones[0].num||BRANCH.phones[0].show))||'';return {pct:pct,amt:amt,vcash:vc,instapay:ip,methods:m,bphone:String(bp).replace(/[^0-9+]/g,'')}}
 function feeNow(){if(!delivOn())return 0;return S.zone===null?null:(FREE_OVER!==null&&sub()>FREE_OVER?0:ZONES[S.zone][1])}
 function feeTxt(f){return f===0?'مجاني':`<bdi dir="ltr">${f}</bdi> ج.م`}
 function zoneLine(){return S.zone===null?'':`${ZONES[S.zone][0]} · <bdi dir="ltr">${ZONES[S.zone][1]}</bdi> ج.م`}
@@ -627,12 +627,13 @@ function moBrApply(list){
   if(b.zones&&b.zones.length)t.zones=b.zones;
   if(b.free_over!==null&&b.free_over!==undefined)t.freeOver=Number(b.free_over);
   t.vcash=(b.vcash===undefined?null:b.vcash);
+  t.vcash_on=!!b.vcash_on;t.instapay=(b.instapay===undefined?null:b.instapay);t.instapay_on=!!b.instapay_on;
   t.dep_pct=(b.dep_pct===null||b.dep_pct===undefined)?null:Number(b.dep_pct);
  });
  var me=BRANCHES[BRANCH.key];
  if(me){
   BRANCH.wa=me.wa;BRANCH.sub=me.sub;BRANCH.phones=me.phones;
-  BRANCH.zones=me.zones;BRANCH.freeOver=me.freeOver;BRANCH.vcash=me.vcash;BRANCH.dep_pct=me.dep_pct;
+  BRANCH.zones=me.zones;BRANCH.freeOver=me.freeOver;BRANCH.vcash=me.vcash;BRANCH.dep_pct=me.dep_pct;BRANCH.vcash_on=me.vcash_on;BRANCH.instapay=me.instapay;BRANCH.instapay_on=me.instapay_on;
   try{ZONES=BRANCH.zones||[];FREE_OVER=BRANCH.freeOver===undefined?null:BRANCH.freeOver}catch(e){}
  }
  return any;
@@ -667,7 +668,7 @@ function moBranchLive(){
      var list=(j&&j.branches)||[];
      if(!list.length)return;
      try{localStorage.setItem('qs-br',JSON.stringify(list.map(function(b){
-       return {key:b.key,wa:b.wa,sub:b.sub,phones:b.phones,zones:b.zones,free_over:b.free_over,vcash:b.vcash,dep_pct:b.dep_pct};
+       return {key:b.key,wa:b.wa,sub:b.sub,phones:b.phones,zones:b.zones,free_over:b.free_over,vcash:b.vcash,vcash_on:b.vcash_on,instapay:b.instapay,instapay_on:b.instapay_on,dep_pct:b.dep_pct};
      })))}catch(e){}
      if(moBrApply(list))moBrRepaint();
      done();
@@ -751,10 +752,10 @@ function ensureOrder(ph){
   return createOrder(ph,payload,sig);
  }).catch(function(){return {ok:false,error:'offline',order:cur}});
 }
-function createOrder(ph,payload,sig){ if(window.CART_CLOSED)return Promise.resolve({ok:false,error:'cart_closed'});
+function createOrder(ph,payload,sig){ if(window.CART_CLOSED&&!isBooking())return Promise.resolve({ok:false,error:'cart_closed'});
  return moRpc('qsh_order_create',{p_branch:BRANCH.key,p_name:(S.name||'').trim(),p_phone:ph,p_addr:payload.addr,p_note:payload.note,p_items:payload.items,p_total:payload.total,p_items_text:payload.items_text,p_lat:payload.lat,p_lng:payload.lng,p_kind:payload.kind,p_pickup:payload.pickup,p_sched_at:payload.sched_at})
   .then(function(r){
-   if(!r||!r.ok)return {ok:false,error:(r&&r.error)||'net',min_hours:(r&&r.min_hours)||null};
+   if(!r||!r.ok)return {ok:false,error:(r&&r.error)||'net',min_hours:(r&&r.min_hours)||null,branch_phone:(r&&r.branch_phone)||null};
    var o={order_id:r.order_id,token:r.token,status:'pending',sig:sig,branch:BRANCH.key,total:payload.total,items:payload.items,created_at:new Date().toISOString(),kind:r.kind||payload.kind,pickup:!!payload.pickup,sched_at:r.sched_at||payload.sched_at,dep_state:r.dep_state||'none',dep_amount:(r.dep_amount==null?null:r.dep_amount),dep_pct:(r.dep_pct==null?null:r.dep_pct),vcash:r.vcash||null};
    ordSave(o);return {ok:true,order:o,created:true};
   });
@@ -926,13 +927,14 @@ function waText(num){
  if(ZONES.length){const z=ZONES[S.zone];const f=feeNow();lines.push('','المجموع: '+fmt(sub())+' ج.م','التوصيل ('+z[0]+'): '+(f===0?'مجاني':f+' ج.م'),'الإجمالي: '+fmt(sub()+f)+' ج.م','')}
  else lines.push('','المجموع: '+fmt(sub())+' ج.م','التوصيل: بيتأكد مع الفرع على واتساب','');
  if(S.name)lines.push('الاسم: '+S.name);
- if(isBooking()){var dp=depInfo();lines.push('العربون: '+(dp.amt!=null?fmt(dp.amt)+' ج.م ('+dp.pct+'%)':'بيتحدد من الفرع')+(dp.vcash?' — فودافون كاش '+dp.vcash:''))}
+ if(isBooking()){var dp=depInfo();lines.push('العربون: '+(dp.amt!=null?fmt(dp.amt)+' ج.م ('+dp.pct+'%)':'بيتحدد من الفرع')+(dp.vcash?' — فودافون كاش '+dp.vcash:'')+(dp.instapay?' / إنستاباي '+dp.instapay:''))}
  if(S.phone)lines.push('الموبايل: '+S.phone);
  if(S.addr)lines.push('العنوان: '+S.addr);
  if(S.note)lines.push('ملاحظات: '+S.note);
  return lines.join('\n');
 }
 function bkSoonMsg(){try{var p=(BRANCH&&BRANCH.phones&&BRANCH.phones[0]&&(BRANCH.phones[0].num||BRANCH.phones[0].show))||'';var ph=String(p).replace(/[^0-9+]/g,'');var el=document.getElementById('bksoon');if(!el){el=document.createElement('div');el.id='bksoon';el.className='bksoon';var host=document.querySelector('#p-cart .bk')||document.querySelector('#p-cart .card.mode');if(host)host.appendChild(el);}if(!el)return;el.innerHTML='برجاء التواصل مع الفرع لإمكانية الحجز نظرًا لأن الوقت أقل من 24 ساعة';el.style.display='block';}catch(e){}}
+function bkNoPayMsg(ph){try{var p=ph||((BRANCH&&BRANCH.phones&&BRANCH.phones[0]&&(BRANCH.phones[0].num||BRANCH.phones[0].show))||'');var tel=String(p).replace(/[^0-9+]/g,'');var el=document.getElementById('bksoon');if(!el){el=document.createElement('div');el.id='bksoon';el.className='bksoon';var host=document.querySelector('#p-cart .bk')||document.querySelector('#p-cart .card.mode');if(host)host.appendChild(el);}if(!el)return;el.innerHTML='برجاء التواصل مع الفرع لإمكانية الحجز'+(tel?' <a href="tel:'+tel+'">'+tel+'</a>':'');el.style.display='block';}catch(e){}}
 function bkInCart(){try{return Object.keys(S.cart||{}).some(function(k){const it=ITEMS[k]||ITEMS[moShort(k)];return !!(it&&it.bk)})}catch(e){return false}}
 function modeCard(){ if(bkInCart()&&S.mode!=='booking'){S.mode='booking'}
  const bkOnly=bkInCart(),m=S.mode,dep=depInfo();let bk='';
@@ -944,8 +946,7 @@ function modeCard(){ if(bkInCart()&&S.mode!=='booking'){S.mode='booking'}
     '<button type="button" data-how="delivery" class="'+(S.how!=='pickup'?'on':'')+'">توصيل</button></div>'+
     '<div class="bknote">الحجز بيتحدد ليوم وساعة قبل الميعاد. وكل حجز محتاج عربون قبل ما يتأكد.</div>'+
     '<div class="dep">العربون: '+(dep.pct!=null&&dep.amt!=null?'<b><span class="num">'+fmt(dep.amt)+'</span> ج.م</b> ('+dep.pct+'% من قيمة الطلب)':'<b>بيتحدد من الفرع</b>')+
-     '<br>'+(dep.vcash?'حوّله على فودافون كاش: <b><span class="num">'+esc(dep.vcash)+'</span></b>':'الفرع هيبعتلك رقم فودافون كاش على واتساب')+
-     '<br>بعد التحويل ابعت صورة التحويل على واتساب الفرع، والفرع يأكد الحجز.'+(dep.pct!=null?'':'')+'</div>'+
+     '<br>'+(dep.methods?dep.methods:('الحجز أونلاين مقفول دلوقتي — <a href="tel:'+esc(dep.bphone)+'">كلّم الفرع على '+esc(dep.bphone)+'</a> لإتمام الحجز.'))+
    '</div>';
  }
  return '<div class="card mode"><div class="mt">طريقة الطلب</div><div class="mchips">'+
@@ -1032,6 +1033,7 @@ function cart(){
   if(res.ok===false&&res.error==='offline'){toast('مش قادر أتأكد من حالة الطلب — جرب تاني');go('order');return}
   if(res.ok===false&&(res.error==='bad_items'||res.error==='bad_total'||res.error==='bad_phone')){toast('في حاجة في السلة محتاجة تتظبط، جرب تاني');return}
   if(res.ok===false&&res.error==='too_soon'){bkSoonMsg();return}
+  if(res.ok===false&&res.error==='no_pay'){bkNoPayMsg(res.branch_phone);return}
   if(res.ok===false&&res.error==='bad_sched'){toast('اختار يوم وساعة الحجز');return}
   const num=res.ok&&res.order?ordNum(res.order):'';
   const txt=waText(num);

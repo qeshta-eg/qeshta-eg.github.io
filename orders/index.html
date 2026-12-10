@@ -78,7 +78,10 @@ async function branchPanel(){
     '<div class="bacc"><div class="bacc-t">حساب الكاشير (دخول شاشة الطلبات)</div>'+
       '<label class="bf">اسم المستخدم<input dir="ltr" data-su="'+esc(b.key)+'" value="'+esc(stOf(b.key).username||'')+'" placeholder="elmadina"></label>'+
       '<label class="bf">الباسورد<input dir="ltr" type="text" data-sp="'+esc(b.key)+'" value="" placeholder="اكتب باسورد جديد" autocomplete="new-password"></label>'+
-      '<div class="bs"><button data-sacct="'+esc(b.key)+'">حفظ الحساب</button><button class="mini-b" data-sreset="'+esc(b.key)+'">باسورد جديد</button><span class="bok" id="bok2-'+esc(b.key)+'"></span></div>'+
+      '<div class="bs"><button data-sacct="'+esc(b.key)+'">حفظ الحساب</button><button class="mini-b" data-sreset="'+esc(b.key)+'">باسورد جديد</button>'+
+      (stOf(b.key).staff_id?'<button class="mini-b" data-sdis="'+esc(b.key)+'" data-sid="'+esc(String(stOf(b.key).staff_id))+'" data-on="'+(stOf(b.key).active?1:0)+'">'+(stOf(b.key).active?'إيقاف الحساب':'تشغيل الحساب')+'</button>':'')+
+      '<span class="bok" id="bok2-'+esc(b.key)+'"></span></div>'+
+      (stOf(b.key).staff_id?'<div class="bnote">'+(stOf(b.key).active?'الحساب شغال — الكاشير بيدخل دلوقتي.':'الحساب موقوف — مش بيدخل.')+'</div>':'')+
       '<div class="bacc-out" id="sout-'+esc(b.key)+'"></div>'+
     '</div>'+
   '</div>').join('');
@@ -101,6 +104,19 @@ async function branchPanel(){
             : 'مش قادر أحفظ';
         }
       }catch(e){ok.style.color='#a12b2b';ok.textContent='مش قادر أوصل للسيرفر'}
+      btn.disabled=false;
+    };
+  });
+  el.querySelectorAll('[data-sdis]').forEach(btn=>{
+    btn.onclick=async()=>{
+      const sid=Number(btn.getAttribute('data-sid')), on=btn.getAttribute('data-on')==='1';
+      if(!confirm(on?'تقفل حساب الكاشير بتاع الفرع ده؟ مش هيقدر يدخل بعدها.':'تشغّل حساب الكاشير تاني؟'))return;
+      btn.disabled=true;
+      try{
+        const r=await moRpc('qsh_staff_active',{p_token:token,p_id:sid,p_active:!on});
+        if(r&&r.ok){await branchPanel();return}
+        alert('مش قادر أنفذ');
+      }catch(e){alert('مش قادر أوصل للسيرفر')}
       btn.disabled=false;
     };
   });
@@ -189,6 +205,37 @@ function moRpc(fn,args){
   return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:HDR,body:JSON.stringify(args||{}),cache:'no-store'})
    .then(r=>r.text().then(t=>{if(!r.ok){throw new Error(t)}return t?JSON.parse(t):null}));
 }
+
+async function bkoPanel(){
+  const c=$('#bko-card'); if(!c||!token)return;
+  try{
+    const r=await moRpc('qsh_bookings',{p_token:token,p_days:60});
+    if(!r||!r.ok){c.innerHTML='<div class="empty">مش قادر أجيب الحجوزات</div>';return}
+    const rows=r.rows||[], by=r.by_branch||[];
+    let h='<div class="bkot">حجوزات آخر ٦٠ يوم — عدد لكل فرع</div>';
+    if(!by.length){h+='<div class="empty">مفيش حجوزات لسه</div>'}
+    else h+='<div class="bkgrid">'+by.map(function(b){
+      return '<div class="bkcell"><b>'+esc(b.branch_name||b.branch_key)+'</b><span>'+b.total+' حجز</span>'+
+        '<i>مستني '+b.pending+' · مؤكد '+b.booked+' · مرفوض '+b.rejected+'</i></div>';
+    }).join('')+'</div>';
+    if(rows.length){
+      h+='<div class="bkot" style="margin-top:14px">تفاصيل</div>';
+      h+=rows.map(function(x){
+        var when='';try{when=new Date(x.sched_at).toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}catch(e){when=String(x.sched_at||'')}
+        var items=(x.items||[]).map(function(it){return (it.qty||1)+'× '+(it.name||'')}).join(' · ')||esc(String(x.items_text||'').replace(/\n+/g,' · '));
+        var st=x.status==='cancelled'?'<span class="bst bad">مرفوض من الفرع</span>':x.status==='booked'?'<span class="bst ok">مؤكد ✓</span>':x.status==='pending'?'<span class="bst wait">مستني رد الفرع</span>':'<span class="bst">'+esc(x.status||'')+'</span>';
+        var rej=x.reject_reason?('<div class="bkrej">سبب الرفض: <b>'+esc(x.reject_reason)+'</b>'+(x.rejected_at?' · '+esc(String(x.rejected_at).slice(0,16).replace('T',' ')):'')+'</div>'):'';
+        return '<div class="bkrow2"><div class="bkhead">#'+esc(String(x.order_id).slice(-5))+' '+st+'<span class="bkbr">'+esc(x.branch_name||x.branch_key)+'</span></div>'+
+          '<div class="bkmeta">'+esc(when)+' · '+(x.pickup?'استلام من الفرع':'توصيل')+'</div>'+
+          '<div class="bkmeta">'+esc(x.name||'')+' · <a href="tel:'+esc(x.phone||'')+'">'+esc(x.phone||'')+'</a></div>'+
+          '<div class="bkitems">'+esc(items)+'</div>'+
+          '<div class="bkmeta">الإجمالي <b>'+fmt(x.total)+' ج.م</b> · العربون <b>'+fmt(x.dep_amount)+' ج.م</b> '+(x.dep_state==='paid'?'(وصل ✓)':'(لسه)')+'</div>'+rej+'</div>';
+      }).join('');
+    }
+    c.innerHTML=h;
+  }catch(e){c.innerHTML='<div class="empty">مش قادر أجيب الحجوزات</div>'}
+}
+
 async function bkSettings(){
   const c=$('#bkset-card');if(!c||!token)return;
   let list=[];
@@ -197,18 +244,23 @@ async function bkSettings(){
   c.innerHTML=list.map(b=>'<div class="bkset" data-k="'+esc(b.key)+'">'+
     '<div class="bn">'+esc(b.name||b.key)+'</div>'+
     '<div class="bf"><label>رقم فودافون كاش<input class="vc" type="tel" inputmode="numeric" dir="ltr" placeholder="010xxxxxxxx" value="'+esc(b.vcash||'')+'"></label>'+
+    '<label>رقم إنستاباي<input class="ip" type="tel" inputmode="numeric" dir="ltr" placeholder="010xxxxxxxx" value="'+esc(b.instapay||'')+'"></label>'+
     '<label>نسبة العربون %<input class="pc" type="number" min="0" max="100" step="1" placeholder="—" value="'+(b.dep_pct==null?'':b.dep_pct)+'"></label></div>'+
-    '<button class="mini-b sv">حفظ</button></div>').join('');
+    '<div class="bsws"><label class="bsw"><input type="checkbox" class="vcon"'+(b.vcash_on?' checked':'')+'> فودافون كاش مفتوح</label>'+
+    '<label class="bsw"><input type="checkbox" class="ipon"'+(b.instapay_on?' checked':'')+'> إنستاباي مفتوح</label></div>'+
+    '<button class="mini-b sv">حفظ</button><span class="bsv"></span></div>').join('');
   c.querySelectorAll('.bkset').forEach(row=>{
     const k=row.getAttribute('data-k');
     const btn=row.querySelector('.sv');
     btn.onclick=async()=>{
       const vc=row.querySelector('.vc').value.trim();
+      const ip=row.querySelector('.ip').value.trim();
       const pcr=row.querySelector('.pc').value.trim();
       const pct=pcr===''?null:Number(pcr);
+      const vcon=row.querySelector('.vcon').checked, ipon=row.querySelector('.ipon').checked;
       btn.disabled=true;
       try{
-        const r=await moRpc('qsh_branch_booking_save',{p_token:token,p_key:k,p_vcash:(vc===''?null:vc),p_pct:pct});
+        const r=await moRpc('qsh_pay_save',{p_token:token,p_branch:k,p_vcash:vc,p_vcash_on:vcon,p_instapay:ip,p_instapay_on:ipon,p_dep_pct:pct});
         if(r&&r.ok){toastM('اتحفظ');await bkSettings();return}
         const e2=(r&&r.error)||'';
         toastM(e2==='bad_pct'?'النسبة لازم تكون بين 0 و100':e2==='bad_vcash'?'رقم فودافون كاش مش صحيح':'مش قادر أحفظ، جرب تاني');
@@ -281,6 +333,7 @@ async function livePanels(){
   ratingsPanel();
   pzPanel();
   bkPanels();
+  bkoPanel();
   bkSettings();
   cartPanel();
   if($('#rep-go'))$('#rep-go').onclick=repLoad;
@@ -727,6 +780,27 @@ body.standalone .no-standalone{display:none!important}
   table.cardify td[data-l=""]:before{display:none}
 }
 </style>
+<style id="bko-css">
+#bko-card .bkot{font-weight:800;font-size:13px;margin:0 0 9px}
+#bko-card .bkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+#bko-card .bkcell{background:#f4fbfb;border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:12.5px;line-height:1.7}
+#bko-card .bkcell b{display:block;font-size:13px}
+#bko-card .bkcell span{color:#0e8a90;font-weight:800}
+#bko-card .bkcell i{display:block;font-style:normal;opacity:.7;font-size:11.5px}
+#bko-card .bkrow2{border-top:1px dashed var(--line);padding:10px 0;font-size:12.5px;line-height:1.75}
+#bko-card .bkhead{display:flex;gap:8px;align-items:center;font-weight:800}
+#bko-card .bkbr{margin-inline-start:auto;font-weight:700;opacity:.75}
+#bko-card .bkmeta{opacity:.86}
+#bko-card .bkitems{font-weight:700;margin:2px 0}
+#bko-card .bkrej{background:#fff3f2;border:1px solid #f0c9c4;border-radius:10px;padding:6px 9px;margin-top:6px;color:#8f2018}
+#bko-card .bst{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#eef2f3;color:#42585c}
+#bko-card .bst.ok{background:#e3f4f4;color:#0e7b80}
+#bko-card .bst.wait{background:#fdf1e3;color:#a4540f}
+#bko-card .bst.bad{background:#fdeceb;color:#a12b2b}
+#bkset-card .bsws{display:flex;gap:16px;flex-wrap:wrap;margin:0 0 9px}
+#bkset-card .bsw{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;cursor:pointer}
+#bkset-card .bsw input{width:19px;height:19px;accent-color:#0e8a90;margin:0}
+</style>
 </head>
 <body>
 
@@ -820,6 +894,7 @@ body.standalone .no-standalone{display:none!important}
 
     <h2 class="h">الحجوزات القادمة</h2>
     <div class="card" id="bk-card"><div class="empty">—</div></div>
+    <div class="card" id="bko-card"><div class="empty">—</div></div>
 
     <h2 class="h">إعدادات الحجز</h2>
     <div class="card" id="bkset-card"><div class="empty">—</div></div>
