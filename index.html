@@ -50,11 +50,11 @@
 #p-cart{padding-bottom:118px}
 
 /* cafe entry card */
-.cafe{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;border-radius:20px;background:#dff6f8;border:1px solid #9fdde1;text-decoration:none;color:var(--ink)}
-.cafe-ic{flex:0 0 auto;width:46px;height:46px;border-radius:50%;background:#fff;border:1px solid #b7e8ea;display:grid;place-items:center}
+.cafe{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;border-radius:20px;background:#f0d38f;border:1px solid #d3ab54;text-decoration:none;color:var(--ink)}
+.cafe-ic{flex:0 0 auto;width:46px;height:46px;border-radius:50%;background:#fffdf5;border:1px solid #dcb866;display:grid;place-items:center}
 .cafe-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
-.cafe-tx b{font-size:15px;font-weight:800;color:var(--teal)}
-.cafe-tx i{font-style:normal;font-size:12.5px;font-weight:600;color:var(--teal2)}
+.cafe-tx b{font-size:15px;font-weight:800;color:#443308}
+.cafe-tx i{font-style:normal;font-size:12.5px;font-weight:600;color:#6a5316}
 .cafe-ar{flex:0 0 auto;opacity:.6}
 </style>
 <script>
@@ -550,7 +550,7 @@ function home(){
  const ostrip=aolive?`<button class="ostrip" data-go="order"><div><b>طلبك ${ordNum(ao)}</b><span>${(OST[ao.status]||OST.pending)[0]}</span></div><em>تابع</em></button>`:'';
  $('#p-home').innerHTML=ostrip+featHTML()+`
  <div class="card row"><div class="grow"><div class="lbl">الفرع الحالي</div><div class="val">${BRANCH.name}</div><div class="sub">${BRANCH.sub}</div></div><button class="chg" id="chg">تغيير</button></div>
- <div id="codecard" class="hide"></div><a class="cafe" href="https://qeshta-eg.github.io/qeshta-drinks/"><span class="cafe-ic"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#0d6f74" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5h12v4.2a4.2 4.2 0 0 1-4.2 4.2H8.7a4.2 4.2 0 0 1-4.2-4.2z"/><path d="M16.5 11.6h1.4a2.2 2.2 0 0 1 0 4.4h-1.4"/><path d="M8 6.6c.6-.7.6-1.4 0-2.1"/><path d="M11.6 6.6c.6-.7.6-1.4 0-2.1"/></svg></span><span class="cafe-tx"><b>كافيه قشطة</b><i>منيو المشروبات</i></span><svg class="cafe-ar" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0d6f74" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+ <div id="codecard" class="hide"></div><a class="cafe" href="https://qeshta-eg.github.io/qeshta-drinks/"><span class="cafe-ic"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#7d5f18" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5h12v4.2a4.2 4.2 0 0 1-4.2 4.2H8.7a4.2 4.2 0 0 1-4.2-4.2z"/><path d="M16.5 11.6h1.4a2.2 2.2 0 0 1 0 4.4h-1.4"/><path d="M8 6.6c.6-.7.6-1.4 0-2.1"/><path d="M11.6 6.6c.6-.7.6-1.4 0-2.1"/></svg></span><span class="cafe-tx"><b>كافيه قشطة</b><i>منيو المشروبات</i></span><svg class="cafe-ar" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7d5f18" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#40adb3" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="hq" type="search" placeholder="دوّر على صنف…" autocomplete="off"></label>
  ${ZONES.length?`<button class="card zone row" id="hz"><div class="grow"><div class="lbl">التوصيل لمنطقة</div><div class="val">${S.zone===null?'اختار منطقتك':ZONES[S.zone][0]}</div></div>${S.zone===null?'<span class="link">عرض الأسعار</span>':`<span class="fee"><bdi dir="ltr">${ZONES[S.zone][1]}</bdi> ج.م</span>`}</button>`:`<div class="card" style="margin-top:12px"><div class="lbl">التوصيل</div><div class="sub" style="font-size:13.5px">مناطق وأسعار التوصيل بتتأكد مع الفرع على واتساب</div></div>`}
  ${BRANCH.printed?`<button class="card zone row" id="hp"><div class="grow"><div class="val" style="font-size:15px">المنيو المطبوع</div><div class="sub">شوف صور المنيو كاملة</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10797e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-8 8"/></svg></button>`:''}
