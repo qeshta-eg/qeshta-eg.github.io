@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#094d51">
+<title>قشطة | طلبات الطيار</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="طيارين قشطة">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="طلبات الطيار">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--ink:#094043;--teal:#094d51;--teal2:#10797e;--gold:#3ac3c8;--cream:#ebf9fa;--muted:#37a2a8;--line:#c5ecee;--dark:#04282a;--gold2:#9eeef1;--red:#c0392b;--green:#1f878c}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Cairo',system-ui,sans-serif;background:var(--cream);color:var(--ink);-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.hide{display:none!important}
+.wrap{max-width:680px;margin:0 auto;padding:14px 14px 40px}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--dark);padding:20px}
+#login .box{background:var(--teal);border:1.5px solid rgba(216,178,106,.55);border-radius:22px;padding:28px 24px;width:100%;max-width:360px;box-shadow:0 14px 40px rgba(0,0,0,.4);text-align:center}
+#login img{height:62px;width:62px;border-radius:16px;border:1.5px solid rgba(216,178,106,.6);margin-bottom:12px}
+#login h1{font-size:19px;font-weight:800;color:var(--gold2);margin:0 0 4px}
+#login .sub{font-size:12.5px;color:#c7eff1;opacity:.85;margin:0 0 20px}
+#login label{display:block;text-align:right;font-size:12px;font-weight:700;color:#c7eff1;margin:0 0 12px}
+#login input,#login select{display:block;width:100%;margin-top:6px;padding:11px 12px;border-radius:12px;border:1.5px solid rgba(216,178,106,.35);background:#f2fcfc;color:#094043;font-size:15px;font-weight:600}
+#login button{width:100%;margin-top:6px;background:linear-gradient(180deg,var(--gold2),#65d8dd);color:#082a2b;font-weight:800;font-size:15px;padding:12px;border-radius:13px}
+#login button:disabled{opacity:.6}
+#login .err{min-height:18px;font-size:12.5px;font-weight:700;color:#ffb4a8;margin:12px 0 0}
+.bar{background:var(--dark);color:#e7f8f9;position:sticky;top:0;z-index:20;border-bottom:1.5px solid rgba(216,178,106,.45)}
+.bar .in{max-width:680px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.bar img{height:34px;width:34px;border-radius:9px;border:1.5px solid rgba(216,178,106,.55)}
+.bar .t{flex:1;min-width:0;line-height:1.25}
+.bar .t b{display:block;font-size:14.5px;font-weight:800;color:var(--gold2)}
+.bar .t span{display:block;font-size:11.5px;color:#97dee1}
+.bar .x{background:rgba(255,255,255,.1);color:#e7f8f9;font-size:12.5px;font-weight:700;padding:7px 11px;border-radius:10px;white-space:nowrap}
+h2.h{font-size:14px;font-weight:800;color:var(--teal);margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+h2.h em{font-style:normal;background:var(--gold);color:#062324;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:20px}
+.empty{background:#fff;border:1.5px dashed var(--line);border-radius:14px;padding:16px;text-align:center;font-size:12.5px;color:var(--muted)}
+.o{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px 13px;margin-bottom:10px;box-shadow:0 2px 10px rgba(11,61,65,.05)}
+.o.on_way{border-color:#9ae1e5}
+.o .r1{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.o .r1 b{font-size:13.5px;font-weight:800;color:var(--teal)}
+.o .r1 .t{font-size:11.5px;color:var(--muted);margin-inline-start:auto}
+.o .st{font-size:11px;font-weight:800;padding:2px 8px;border-radius:20px;background:#d5f3f5;color:#167074}
+.o .st.on_way{background:#d2f2f4;color:#167074}
+.o .who{font-size:14px;font-weight:700}
+.o .who a{color:var(--teal2);text-decoration:none;font-weight:700;direction:ltr;display:inline-block}
+.o .addr{font-size:12.5px;color:var(--muted);margin-top:3px}
+.o ul.items{margin:8px 0 0;padding:0;list-style:none;border-top:1px dashed var(--line);padding-top:7px}
+.o ul.items li{font-size:12.5px;display:flex;gap:6px;padding:2px 0}
+.o ul.items li span.n{color:var(--gold);font-weight:800;min-width:18px}
+.o .tot{margin-top:7px;font-size:13.5px;font-weight:800;color:var(--teal)}
+.o .note{background:#eafcfd;border:1px solid #aeeef0;border-radius:10px;padding:6px 9px;font-size:12px;margin-top:8px;color:#13676a}
+.o .go{width:100%;margin-top:10px;padding:13px;border-radius:13px;font-weight:800;font-size:14.5px;background:var(--teal);color:#fff}
+.o .go.next{background:linear-gradient(180deg,#25abb2,#1f878c)}
+.o .go:disabled{opacity:.55}
+.foot{font-size:12px;color:var(--muted);text-align:center;margin:18px 0 0}
+.foot b{color:var(--teal)}
+.credit{text-align:center;font-size:11.5px;color:#7ecfd3;margin:22px 0 0}
+.credit a{color:var(--gold);text-decoration:none;font-weight:700}
+.geo{display:inline-block;margin-top:7px;font-size:12px;font-weight:800;color:var(--teal,#0c5e62);text-decoration:none;border:1.5px solid rgba(11,74,79,.18);border-radius:999px;padding:5px 11px;background:#fff}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form class="box" id="lform" autocomplete="on">
+    <img src="icon-192.png" alt="قشطة">
+    <h1>طلبات الطيار</h1>
+    <p class="sub">دخول باسم المستخدم والباسورد اللي أداهم لك الكاشير</p>
+    <label>اسم المستخدم<input id="u" name="username" autocomplete="username" dir="ltr"></label>
+    <label>الباسورد<input id="p" name="password" type="password" autocomplete="current-password" dir="ltr"></label>
+    <label id="bwrap" class="hide">الفرع<select id="br"></select></label>
+    <button id="go" type="submit">دخول</button>
+    <p class="err" id="err"></p>
+  </form>
+</div>
+
+<div id="app" class="hide">
+  <header class="bar"><div class="in">
+    <img src="icon-192.png" alt="">
+    <div class="t"><b id="dname">—</b><span id="upd">—</span></div>
+    <button class="x" id="out">خروج</button>
+  </div></header>
+  <div class="wrap">
+    <div id="board"></div>
+    <p class="foot">طلبات اتسلّمت النهارده <b id="done">0</b></p>
+    <p class="credit">by creative · <a href="https://wa.me/201027526300" target="_blank" rel="noopener">01027526300</a></p>
+  </div>
+</div>
+
+<script>
+const SB='https://llpvfjpnrcyklgtdobwi.supabase.co';
+const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxscHZmanBucmN5a2xndGRvYndpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0ODczMjksImV4cCI6MjExMjA2MzMyOX0.Qb3sUDUh2sZZ2t6LbtgouIAE83ViPwKVoLFLNt50de4';
+const HDR={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'};
+const $=s=>document.querySelector(s);
+let token=localStorage.getItem('qs-drv')||'';
+let me=null,orders=[],timer=null,busy=false,lastIds='',branchReq=null;
+
+function rpc(fn,args){
+  return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:HDR,body:JSON.stringify(args||{}),cache:'no-store'})
+    .then(r=>r.text().then(t=>{
+      if(!r.ok){var m=t;try{var j=JSON.parse(t);m=j.message||j.hint||j.error||t}catch(_){}
+        var e=new Error(m);e.status=r.status;throw e}
+      if(!t)return null;
+      var j=JSON.parse(t);
+      if(j&&typeof j==='object'&&!Array.isArray(j)&&(j.ok!==undefined||j.error))return j;
+      return j;
+    }));
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function money(n){return (Math.round((Number(n)||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2})}
+function hm(t){return new Date(t).toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit'})}
+function ago(t){
+  const m=Math.max(0,Math.round((Date.now()-new Date(t).getTime())/60000));
+  if(m<1)return 'دلوقتي';
+  if(m<60)return 'من '+m+' دقيقة';
+  return 'من '+Math.floor(m/60)+' ساعة';
+}
+let actx=null;
+function beep(){
+  try{
+    if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
+    const t0=actx.currentTime;
+    [0,0.22].forEach(function(off,i){
+      const o=actx.createOscillator(),g=actx.createGain();
+      o.type='sine';o.frequency.value=i?1046:784;
+      g.gain.setValueAtTime(0.0001,t0+off);
+      g.gain.exponentialRampToValueAtTime(0.22,t0+off+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+off+0.18);
+      o.connect(g);g.connect(actx.destination);o.start(t0+off);o.stop(t0+off+0.2);
+    });
+  }catch(e){}
+}
+
+function showLogin(msg){
+  if(timer){clearInterval(timer);timer=null}
+  $('#app').classList.add('hide');$('#login').classList.remove('hide');
+  $('#err').textContent=msg||'';
+}
+$('#lform').addEventListener('submit',async function(ev){
+  ev.preventDefault();
+  const u=$('#u').value.trim(),p=$('#p').value;
+  if(!u||!p){$('#err').textContent='اكتب اسم المستخدم والباسورد';return}
+  $('#go').disabled=true;$('#go').textContent='بيدخل…';$('#err').textContent='';
+  try{
+    const args={p_user:u,p_pw:p};
+    if(branchReq&&$('#br').value)args.p_branch=$('#br').value;
+    const r=await rpc('qsh_driver_login',args);
+    if(!r||!r.ok){
+      if(r&&r.error==='branch_required'){
+        branchReq=r.branches||[];
+        $('#br').innerHTML=branchReq.map(b=>'<option value="'+esc(b.key)+'">'+esc(b.name)+'</option>').join('');
+        $('#bwrap').classList.remove('hide');
+        $('#err').textContent='اسم المستخدم موجود في أكتر من فرع، اختار فرعك';
+        return;
+      }
+      $('#err').textContent='اسم المستخدم أو الباسورد غلط';
+      return;
+    }
+    token=r.token;localStorage.setItem('qs-drv',token);me=r.driver||null;
+    $('#p').value='';beep();
+    await boot();
+  }catch(e){
+    $('#err').textContent='مش قادر أوصل للسيرفر. اتأكد من النت وجرب تاني.';
+  }finally{
+    $('#go').disabled=false;$('#go').textContent='دخول';
+  }
+});
+$('#out').onclick=function(){token='';localStorage.removeItem('qs-drv');showLogin('')};
+
+async function boot(){
+  if(!token){showLogin();return}
+  $('#login').classList.add('hide');$('#app').classList.remove('hide');
+  try{
+    const r=await rpc('qsh_driver_me',{p_token:token});
+    if(!r||!r.ok){token='';localStorage.removeItem('qs-drv');showLogin('ادخل تاني من فضلك');return}
+    me=r.driver;
+  }catch(e){
+    if(e.status===400){token='';localStorage.removeItem('qs-drv');showLogin('ادخل تاني من فضلك');return}
+    $('#upd').textContent='مش قادر أوصل للسيرفر';return;
+  }
+  $('#dname').textContent=me.name+' · '+(me.branch||'');
+  await load();
+  if(!timer)timer=setInterval(load,15000);
+}
+async function load(){
+  if(!token)return;
+  try{
+    const r=await rpc('qsh_driver_orders',{p_token:token});
+    if(!r||!r.ok){token='';localStorage.removeItem('qs-drv');showLogin('ادخل تاني من فضلك');return}
+    orders=r.orders||[];
+    const ids=orders.map(o=>o.order_id).join(',');
+    if(lastIds&&ids&&ids!==lastIds&&orders.length>lastIds.split(',').filter(Boolean).length)beep();
+    lastIds=ids;
+    render();
+    $('#upd').textContent='آخر تحديث '+hm(new Date().toISOString());
+  }catch(e){
+    if(e.status===400){token='';localStorage.removeItem('qs-drv');showLogin('ادخل تاني من فضلك');return}
+    $('#upd').textContent='النت وقع — بنجرب تاني';
+  }
+}
+function card(o){
+  const items=Array.isArray(o.items)?o.items:[];
+  const lines=items.length?items.map(it=>'<li><span class="n">'+esc(it.qty||1)+'</span><span>'+esc(it.name||'')+'</span></li>').join(''):('<li><span>'+esc(o.items_text||'')+'</span></li>');
+  const onway=o.status==='on_way';
+  return '<div class="o '+(onway?'on_way':'')+'">'+
+    '<div class="r1"><b>#'+esc(String(o.order_id).slice(-5))+'</b><span class="st '+(onway?'on_way':'')+'">'+(onway?'في الطريق':'معاك')+'</span><span class="t">'+hm(o.created_at)+' · '+ago(o.created_at)+'</span></div>'+
+    '<div class="who">'+esc(o.name||'بدون اسم')+' · <a href="tel:'+esc(o.phone||'')+'">'+esc(o.phone||'')+'</a></div>'+
+    (o.addr?'<div class="addr">'+esc(o.addr)+'</div>':'')+(o.lat!=null&&o.lng!=null?'<a class="geo" href="https://maps.google.com/?q='+o.lat+','+o.lng+'" target="_blank" rel="noopener">📍 موقع العميل</a>':'')+
+    '<ul class="items">'+lines+'</ul>'+
+    '<div class="tot">'+money(o.total)+' ج.م</div>'+
+    (o.note?'<div class="note">'+esc(o.note)+'</div>':'')+
+    '<button class="go'+(onway?' next':'')+'" data-a="adv" data-o="'+esc(o.order_id)+'" data-to="'+(onway?'delivered':'on_way')+'">'+(onway?'تم التسليم':'بدأت التوصيل')+'</button>'+
+    '</div>';
+}
+function render(){
+  if(!orders.length){$('#board').innerHTML='<h2 class="h">طلباتك</h2><div class="empty">مفيش طلبات معاك دلوقتي</div>';return}
+  const way=orders.filter(o=>o.status==='on_way'),with_=orders.filter(o=>o.status==='assigned');
+  $('#board').innerHTML=
+    (way.length?'<h2 class="h">في الطريق <em>'+way.length+'</em></h2>'+way.map(card).join(''):'')+
+    (with_.length?'<h2 class="h">معاك <em>'+with_.length+'</em></h2>'+with_.map(card).join(''):'');
+}
+$('#board').addEventListener('click',async function(ev){
+  const b=ev.target.closest('[data-a]');if(!b)return;
+  if(busy)return;busy=true;b.disabled=true;
+  try{
+    const r=await rpc('qsh_order_advance',{p_token:token,p_order:b.getAttribute('data-o'),p_to:b.getAttribute('data-to')});
+    if(!r||!r.ok)$('#upd').textContent='ماحصلتش — جرب تاني';
+    else await load();
+  }catch(e){$('#upd').textContent='ماحصلتش — جرب تاني'}
+  finally{busy=false;b.disabled=false}
+});
+
+boot();
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(function(e){console.warn("sw",e)})}</script>
+</body>
+</html>
