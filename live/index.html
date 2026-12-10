@@ -523,6 +523,7 @@ function card(o,kind){
     '<ul class="items">'+lines+'</ul>'+
     '<div class="tot">'+money(o.total)+' ج.م <small>· '+esc(o.item_count||items.length)+' صنف</small></div>'+
     (o.note?'<div class="note">'+esc(o.note)+'</div>':'')+
+    (phPaths(o).length?'<div class="kphotos">'+phPaths(o).map(function(pp){return '<div class="kph" data-photo="'+esc(pp)+'">…</div>'}).join('')+'</div>':'')+
     (o.driver_name&&(kind==='assigned'||kind==='on_way')?'<div class="drv">الطيار <b>'+esc(o.driver_name)+'</b><a href="tel:'+esc(o.driver_phone||'')+'">'+esc(o.driver_phone||'')+'</a></div>':'')+
     acts+'</div>';
 }
@@ -556,6 +557,7 @@ function render(done){
     sect('مع الطيار',g('assigned'),'assigned',true)+
     sect('في الطريق',g('on_way'),'on_way',true);
   $('#done').textContent=money(done);
+  paintPhotos($('#board'));
 }
 
 /* ---------- new-order alert bar ---------- */
