@@ -909,6 +909,7 @@ function paintOrder(o){
   '<div class="card"><div class="num">'+ordNum(o)+'</div><div class="stt">'+st[0]+'</div>'+
    (st[1]>=0?'<div class="steps pzs" data-i="'+st[1]+'">'+steps+SCOOT_SVG+'</div><div class="sl"><b>اتسجل</b><span>تحت التجهيز</span><span>في الطريق</span><span>وصل</span></div>':'')+
    (o.driver?'<div class="sub" style="margin-top:6px">الطيار: '+o.driver+'</div>':'')+
+   ((o.pickup&&!bk)?'<div class="sub" style="margin-top:6px;font-weight:800;color:#0b5f63">استلام من الفرع'+(typeof BRANCH!=="undefined"&&BRANCH&&BRANCH.name?' — '+esc(BRANCH.name):'')+'</div>':'')+
   '</div>'+
   '<div class="card" style="margin-top:12px">'+list+'<div class="tot big"><span>الإجمالي</span><b><bdi dir="ltr">'+fmt(o.total||0)+'</bdi> ج.م</b></div></div>'+
   bkCard+
@@ -1603,4 +1604,4 @@ function __ccHdr(){return {'apikey':window.ORD.key,'Authorization':'Bearer '+win
 })();
 </script>
 </body>
-                                     </html>
+                                  </html>
