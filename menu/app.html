@@ -475,7 +475,7 @@ function viewUsers(){
     h+='<div class="card" style="max-width:560px;margin:18px auto 0"><h2 style="margin-top:0">'+(e?'تعديل: '+esc(e.full_name||e.username):'إضافة مستخدم جديد')+'</h2>'+
       '<label>الاسم</label><input id="uN" value="'+esc(e?e.full_name:'')+'">'+
       '<label>اسم المستخدم</label><input id="uE" type="text" dir="ltr" autocapitalize="none" spellcheck="false" value="'+esc(e?(e.username||e.email):'')+'">'+
-      '<label>'+(e?'كلمة سر جديدة (سيبها فاضية لو مش هتغيرها)':'كلمة السر (8 حروف على الأقل)')+'</label><input id="uP" type="text" dir="ltr" autocomplete="off">'+
+      '<label>'+(e?'كلمة سر جديدة (سيبها فاضية لو مش هتغيرها)':'كلمة السر (8 حروف على الأقل)')+'</label><div style="display:flex;gap:8px;align-items:center"><input id="uP" type="password" dir="ltr" autocomplete="new-password" style="flex:1"><button type="button" class="mini" id="uPeye" style="white-space:nowrap">إظهار</button></div>'+
       '<label>الدور</label><select id="uR">'+ro(e?e.role:'cashier')+'</select>'+
       '<label>الفرع</label><select id="uB">'+bo(e?e.branch_id:'')+'</select>'+
       (e?'<label>الحالة</label><select id="uA"><option value="true"'+(e.active?' selected':'')+'>شغال</option><option value="false"'+(!e.active?' selected':'')+'>موقوف</option></select>':'')+
@@ -483,6 +483,7 @@ function viewUsers(){
     body(h);
     Array.prototype.forEach.call(document.querySelectorAll('[data-ed]'),function(b){b.onclick=function(){UF.edit=b.getAttribute('data-ed');viewUsers();window.scrollTo(0,document.body.scrollHeight)}});
     if($('uCancel'))$('uCancel').onclick=function(){UF.edit=null;viewUsers()};
+    if($('uPeye'))$('uPeye').onclick=function(){var i=$('uP'),s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'إخفاء':'إظهار'};
     $('uSave').onclick=function(){
       var b=this;b.disabled=true;var x=$('serr');x.classList.add('hide');
       var br=$('uB').value||null,p=$('uP').value;
