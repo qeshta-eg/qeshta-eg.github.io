@@ -907,7 +907,7 @@ function paintOrder(o){
   '</div>'):'';
  $('#p-order').innerHTML=
   '<div class="card"><div class="num">'+ordNum(o)+'</div><div class="stt">'+st[0]+'</div>'+
-   (st[1]>=0?'<div class="steps pzs" data-i="'+st[1]+'">'+steps+SCOOT_SVG+'</div><div class="sl"><b>اتسجل</b><span>تحت التجهيز</span><span>في الطريق</span><span>وصل</span></div>':'')+
+   (st[1]>=0?'<div class="steps pzs" data-i="'+st[1]+'">'+steps+SCOOT_SVG+'</div><div class="sl"><b>اتسجل</b><span>تحت التجهيز</span>'+(o.pickup?'<span>جاهز للاستلام</span><span>اتسلّم</span>':'<span>في الطريق</span><span>وصل</span>')+'</div>':'')+
    (o.driver?'<div class="sub" style="margin-top:6px">الطيار: '+o.driver+'</div>':'')+
    ((o.pickup&&!bk)?'<div class="sub" style="margin-top:6px;font-weight:800;color:#0b5f63">استلام من الفرع'+(typeof BRANCH!=="undefined"&&BRANCH&&BRANCH.name?' — '+esc(BRANCH.name):'')+'</div>':'')+
   '</div>'+
