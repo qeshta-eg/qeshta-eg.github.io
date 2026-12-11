@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#094d51">
 <title>قشطة | شاشة الطلبات</title>
@@ -176,6 +176,14 @@ h2.h.quiet{color:var(--muted)}
 #rcpt{display:none}
 .o .bkline.pk{background:#e6fbf3;border-color:#9fe3c6;color:#0d6b4f}
 .st.pk{background:#e6fbf3;color:#0d6b4f}
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+#topnotif{position:fixed;top:0;left:0;right:0;z-index:99999;transform:translateY(-160%);transition:transform .28s cubic-bezier(.2,.9,.3,1);background:linear-gradient(180deg,#0b5f63,#0e7c7b);color:#fff;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top));border-radius:0 0 20px 20px;box-shadow:0 10px 28px rgba(0,0,0,.28);display:flex;align-items:center;gap:10px;font-family:inherit}
+#topnotif.on{transform:translateY(0)}
+#topnotif .tn-t{font-weight:800;font-size:17px}
+#topnotif .tn-s{font-size:13px;opacity:.92;margin-top:2px}
+#topnotif .tn-o,#topnotif .tn-x{border:0;font-family:inherit;font-weight:800;border-radius:12px;padding:12px 16px;min-height:48px;cursor:pointer;font-size:15px}
+#topnotif .tn-o{background:#fff;color:#0b5f63}
+#topnotif .tn-x{background:rgba(255,255,255,.18);color:#fff;margin-inline-start:auto}
 .kacts button.kpr{background:#fff!important;color:var(--teal)!important;border:2px solid var(--teal)!important;font-weight:800;font-size:19px;padding:0 16px;border-radius:16px;min-height:64px;cursor:pointer}
 .acts button.prn{background:#fff!important;color:var(--teal)!important;border:2px solid var(--teal)!important;font-weight:800;font-size:17px;padding:0 18px;border-radius:12px;min-height:52px;cursor:pointer}
 @media print{
@@ -351,6 +359,17 @@ function dayDiff(t){const a=new Date(t),b=new Date();a.setHours(0,0,0,0);b.setHo
 
 /* ---------- sound ---------- */
 let actx=null;
+function topNotif(o){
+  var el=document.getElementById('topnotif');
+  if(!el){el=document.createElement('div');el.id='topnotif';document.body.appendChild(el)}
+  el.innerHTML='<div><div class="tn-t">طلب جديد #'+esc(String(o.order_id).slice(-5))+'</div>'+
+    '<div class="tn-s">'+esc(o.name||'بدون اسم')+' · '+money(o.total)+' ج.م · '+(o.pickup?'استلام من الفرع':'توصيل')+'</div></div>'+
+    '<button type="button" class="tn-o">عرض</button><button type="button" class="tn-x">إغلاق</button>';
+  el.querySelector('.tn-x').onclick=function(){el.classList.remove('on')};
+  el.querySelector('.tn-o').onclick=function(){el.classList.remove('on');var c=document.querySelector('.o');if(c)c.scrollIntoView({block:'center'})};
+  requestAnimationFrame(function(){el.classList.add('on')});
+  try{if(navigator.vibrate)navigator.vibrate([80,60,80])}catch(e){}
+}
 function beep(){
   if(muted)return;
   try{
@@ -494,7 +513,7 @@ async function load(){
     }
     orders=r.orders||[];
     const pend=orders.filter(o=>o.status==='pending').length;
-    if(lastPending>=0&&pend>lastPending)beep();
+    if(lastPending>=0&&pend>lastPending){beep();var _np=orders.filter(function(o){return o.status==='pending'}).sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at)})[0];if(_np)topNotif(_np);}
     lastPending=pend;
     render(r.delivered_today||0);
     $('#upd').textContent='آخر تحديث '+hm(new Date().toISOString());
@@ -962,5 +981,12 @@ function askReason(){
 }
 </script>
 
+<script id="zoomlock">
+(function(){
+  function kill(e){e.preventDefault()}
+  ['gesturestart','gesturechange','gestureend'].forEach(function(n){document.addEventListener(n,kill,{passive:false})});
+  document.addEventListener('dblclick',function(e){e.preventDefault()},{passive:false});
+})();
+</script>
 </body>
 </html>
