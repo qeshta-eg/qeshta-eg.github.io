@@ -95,8 +95,23 @@ td.dt{background:#f9fcfc;white-space:normal;line-height:1.9}
  hr{border:0;border-top:1px dashed #000}
 }
 </style>
+<style id="qs-launch-css">
+#qsLaunch{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:1;transition:opacity .34s ease;background:radial-gradient(120% 82% at 50% 34%,#ffffff 0%,#eefbfb 46%,#ddf1f2 100%)}
+#qsLaunch.qsL-out{opacity:0}
+#qsLaunch .qsL-in{display:flex;flex-direction:column;align-items:center;gap:16px;animation:qsLrise .84s cubic-bezier(.2,.7,.25,1) both}
+#qsLaunch img{width:min(44vw,176px);height:auto;display:block;filter:drop-shadow(0 10px 22px rgba(9,77,81,.15))}
+#qsLaunch .qsL-line{width:76px;height:3px;border-radius:99px;background:rgba(14,138,144,.15);overflow:hidden}
+#qsLaunch .qsL-line i{display:block;height:100%;width:100%;border-radius:99px;background:#0e8a90;animation:qsLbar .95s cubic-bezier(.4,.6,.3,1) both}
+@keyframes qsLrise{0%{opacity:0;transform:translateY(10px) scale(.945)}55%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes qsLbar{0%{transform:scaleX(.05)}100%{transform:scaleX(1)}}
+@keyframes qsLfade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#qsLaunch .qsL-in{animation:qsLfade .3s ease both}#qsLaunch .qsL-line i{animation:none;transform:none}}
+</style>
 </head>
 <body>
+<div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
+<script>(function(){var el=document.getElementById('qsLaunch');if(!el)return;var done=false;function hide(){if(done)return;done=true;el.classList.add('qsL-out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},420)}setTimeout(hide,1050);addEventListener('pagehide',hide);document.addEventListener('visibilitychange',function(){if(document.hidden)hide()})})();</script>
+
 
 <section id="vLogin" class="login">
   <form class="card" id="fLogin" autocomplete="on">
