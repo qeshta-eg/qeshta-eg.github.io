@@ -804,8 +804,14 @@ async function enable(){
   if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID)});
   var j=sub.toJSON();
   var row={brand:BRAND,branch:branchNow(),kind:KIND,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,ua:(navigator.userAgent||'').slice(0,180),updated_at:new Date().toISOString()};
-  var res=await fetch(SB+'/rest/v1/push_subs?on_conflict=endpoint',{method:'POST',headers:Object.assign({},HDR,{'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify([row])});
-  if(!res.ok)throw new Error('السيرفر رفض الاشتراك ('+res.status+')');
+  var res=await fetch(SB+'/rest/v1/push_subs',{method:'POST',headers:Object.assign({},HDR,{'Prefer':'return=minimal'}),body:JSON.stringify([row])});
+  if(!res.ok){
+    if(res.status===409||res.status===400){
+      var ep=encodeURIComponent(j.endpoint);
+      var p2=await fetch(SB+'/rest/v1/push_subs?endpoint=eq.'+ep,{method:'PATCH',headers:Object.assign({},HDR,{'Prefer':'return=minimal'}),body:JSON.stringify({brand:row.brand,branch:row.branch,kind:row.kind,p256dh:row.p256dh,auth:row.auth,ua:row.ua,updated_at:row.updated_at})});
+      if(!p2.ok&&p2.status!==404)throw new Error('السيرفر رفض الاشتراك ('+p2.status+')');
+    } else throw new Error('السيرفر رفض الاشتراك ('+res.status+')');
+  }
   return true;
 }
 async function selftest(){

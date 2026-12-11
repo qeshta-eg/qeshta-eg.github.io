@@ -566,7 +566,8 @@ function minQty(id){try{var it=ITEMS[String(id).split('@')[0]];if(!it)return 1;i
 function setQty(id,d){const ci=LK(id);if(ci&&ci.soon){toast('الصنف ده قريبًا — مش متاح للطلب لسه');return}
  const mq=minQty(id),cur=S.cart[id]||0,n=cur+d;
  if(cur===0&&d>0){S.cart[id]=mq;save();upd();if(mq>1)toast('أقل كمية '+mq+' — اتحطت '+mq);return}
- if(n<mq){toast('أقل كمية للطلب '+mq);return}
+ if(d<0&&cur<=mq){delete S.cart[id];save();upd();toast('اتشال من السلة');return}
+ if(n<mq){S.cart[id]=mq;save();upd();toast('أقل كمية للطلب '+mq);return}
  if(n<=0)delete S.cart[id];else S.cart[id]=n;save();upd()}
 function itemHTML(it){
  if(it.wt){const ws=[['0.25','ربع'],['0.5','نص'],['1','كيلو']];return `<div class="item wt" data-img="${it.id}"><div class="top">${moPhotoCell(it)}<span class="nm">${it.name}</span><span class="pr">${it.price}<small>ج.م / كيلو</small></span></div><div class="wrow">${ws.map(([w,l])=>{const n=S.cart[it.id+'@'+w]||0;return `<button class="wb${n?' on':''}" data-d="1" data-id="${it.id}@${w}"><b>${l}</b><span>${fmt(it.price*+w)} ج.م</span>${n?`<i>${n}</i>`:''}</button>`}).join('')}</div></div>`}
