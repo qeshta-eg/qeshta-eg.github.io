@@ -424,7 +424,8 @@ function rasterB64(cv){
 function eposErr(code,txt,d){var e=new Error(txt);e.code=code;e.detail=d||{};return e}
 function eposHint(code){
   if(code==='timeout')return 'الآي بي غلط، أو الطابعة مقفولة، أو على شبكة تانية غير شبكة الآيباد.';
-  if(code==='net')return 'سفاري رفض الاتصال. الخطوات: افتح https://الآي-بي في سفاري على نفس الآيباد ووافق على الشهادة، وبعدها جرب تاني. لو لسه بيفشل: الطابعة غالباً مش بتدعم ePOS-Print أو مش بتسمح للمتصفح يقرا ردها.';
+  if(code==='net')return 'سفاري رفض الاتصال أو الشهادة مش موثوقة. لازم شهادة الطابعة تتركب وتتوثق على الآيباد (الإعدادات ← عام ← حول ← إعدادات الثقة بالشهادات).';
+  if(code==='cors')return 'الاتصال بالطابعة تمام والشهادة مقبولة، بس الطابعة مش بتسمح للصفحة تقرا ردها. الحل: بريدج طباعة محلي في الفرع.';
   if(code==='http')return 'الطابعة ردت بخطأ HTTP — شوف إعدادات ePOS-Print جوه صفحة الطابعة.';
   if(code==='refused')return 'الطابعة وصلها الطلب ورفضته — الموديل غالباً مش بيدعم ePOS-Print أو فيه إعداد مقفول.';
   if(code==='notepos')return 'اللي رد مش خدمة ePOS-Print (مفيش epos-print-response). يعني المسار ده مش خدمة طباعة إبسون على الطابعة دي.';
@@ -450,7 +451,12 @@ function eposSend(ip,cv,drawer){
       if(e&&e.code)throw e;
       var ms=Date.now()-t0;
       if(e&&e.name==='AbortError')throw eposErr('timeout','مفيش رد من https://'+ip+' خلال 12 ثانية.',{url:url,ms:ms});
-      throw eposErr('net','سفاري رفض/مقدرش يتصل بـ https://'+ip+' ('+((e&&e.message)||'خطأ شبكة')+').',{url:url,ms:ms});
+      return fetch(url,{method:'POST',mode:'no-cors',body:'<probe/>'})
+        .then(function(){throw eposErr('cors','الطابعة وصلها الطلب والشهادة مقبولة، لكن المتصفح منع قراءة ردها (CORS): الطابعة مش بتسمح لصفحة من موقع تاني تقرا الرد.',{url:url,ms:Date.now()-t0})})
+        .catch(function(e2){
+          if(e2&&e2.code)throw e2;
+          throw eposErr('net','سفاري رفض/مقدرش يتصل بـ https://'+ip+' ('+((e&&e.message)||'خطأ شبكة')+').',{url:url,ms:Date.now()-t0});
+        });
     });
 }
 function receiptRows(o,lines){
