@@ -645,7 +645,7 @@ function home(){
  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#40adb3" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="hq" type="search" placeholder="دوّر على صنف…" autocomplete="off"></label>
  ${ZONES.length?`<button class="card zone row" id="hz"><div class="grow"><div class="lbl">التوصيل لمنطقة</div><div class="val">${S.zone===null?'اختار منطقتك':ZONES[S.zone][0]}</div></div>${S.zone===null?'<span class="link">عرض الأسعار</span>':`<span class="fee"><bdi dir="ltr">${ZONES[S.zone][1]}</bdi> ج.م</span>`}</button>`:`<div class="card" style="margin-top:12px"><div class="lbl">التوصيل</div><div class="sub" style="font-size:13.5px">مناطق وأسعار التوصيل بتتأكد مع الفرع على واتساب</div></div>`}
  ${BRANCH.printed?`<button class="card zone row" id="hp"><div class="grow"><div class="val" style="font-size:15px">المنيو المطبوع</div><div class="sub">شوف صور المنيو كاملة</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10797e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-8 8"/></svg></button>`:''}
- ${window.CART_CLOSED?`<div style="margin:12px 2px 2px;background:#fff;border:1px solid rgba(0,0,0,.07);border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:700;color:var(--teal);text-align:center">قريبًا: خدمة التوصيل</div>`:''}<h2 class="h">الأقسام</h2>
+ ${window.CART_CLOSED?`<div style="margin:12px 2px 2px;background:#fff;border:1px solid rgba(0,0,0,.07);border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:700;color:var(--teal);text-align:center">التوصيل هيتاح قريبًا — الطلب متاح <b>استلام من الفرع</b></div>`:''}<h2 class="h">الأقسام</h2>
  <div class="tiles">${SECTIONS.map(s=>`<button class="tile" data-sec="${s.id}"><b>${s.title}</b><span>${s.items.length} صنف</span></button>`).join('')}</div>
  <div class="cred">by creative · <a href="https://wa.me/201027526300" target="_blank" rel="noopener">01027526300</a></div>`;
  $('#hq').addEventListener('keydown',e=>{if(e.key==='Enter'){q=e.target.value.trim();go('sections')}});
@@ -833,7 +833,7 @@ function cartSig(){var ids=Object.keys(S.cart).filter(function(k){return LK(k)})
 function cartTotal(){return Math.round((sub()+(feeNow()||0))*100)/100}
 function ensureOrder(ph){
  var cur=ordStore(),sig=cartSig();
- var payload={items:cartItems(),total:cartTotal(),addr:(S.addr||'').trim(),note:(S.note||'').trim(),items_text:cartLines(),lat:S.lat,lng:S.lng,
+ var payload={items:cartItems(),total:cartTotal(),addr:(delivOn()?(S.addr||'').trim():''),note:(S.note||'').trim(),items_text:cartLines(),lat:(delivOn()?S.lat:null),lng:(delivOn()?S.lng:null),
   kind:(isBooking()?'booking':'now'),pickup:(!delivOn()),sched_at:((isBooking()&&bkWhen())?bkWhen().toISOString():null)};
  if(!cur||!cur.order_id||cur.branch!==BRANCH.key)return createOrder(ph,payload,sig);
  return moRpc('qsh_order_status',{p_order:cur.order_id,p_token:cur.token}).then(function(s){
@@ -853,7 +853,7 @@ function ensureOrder(ph){
   return createOrder(ph,payload,sig);
  }).catch(function(){return {ok:false,error:'offline',order:cur}});
 }
-function createOrder(ph,payload,sig){ if(window.CART_CLOSED&&!isBooking())return Promise.resolve({ok:false,error:'cart_closed'});
+function createOrder(ph,payload,sig){ if(window.CART_CLOSED&&!isBooking()&&delivOn())return Promise.resolve({ok:false,error:'cart_closed'});
  return moRpc('qsh_order_create',{p_branch:BRANCH.key,p_name:(S.name||'').trim(),p_phone:ph,p_addr:payload.addr,p_note:payload.note,p_items:payload.items,p_total:payload.total,p_items_text:payload.items_text,p_lat:payload.lat,p_lng:payload.lng,p_kind:payload.kind,p_pickup:payload.pickup,p_sched_at:payload.sched_at})
   .then(function(r){
    if(!r||!r.ok)return {ok:false,error:(r&&r.error)||'net',min_hours:(r&&r.min_hours)||null,branch_phone:(r&&r.branch_phone)||null};
@@ -1051,7 +1051,7 @@ function modeCard(){ if(bkInCart()&&S.mode!=='booking'){S.mode='booking'}
    '</div>';
  }
  return '<div class="card mode"><div class="mt">طريقة الطلب</div><div class="mchips">'+
-  (bkOnly?'':'<button type="button" class="mchip '+(m==='pickup'?'on':'')+'" data-mode="pickup">استلام الآن<small>من الفرع</small></button>'+'<button type="button" class="mchip '+(m==='delivery'?'on':'')+'" data-mode="delivery">توصيل الآن<small>لعنوانك</small></button>')+
+  (bkOnly?'':'<button type="button" class="mchip '+(m==='pickup'?'on':'')+'" data-mode="pickup">استلام الآن<small>من الفرع</small></button>'+'<button type="button" class="mchip '+(m==='delivery'?'on':'')+'" data-mode="delivery"'+(window.CART_CLOSED?' disabled style="opacity:.45"':'')+'>توصيل الآن<small>'+(window.CART_CLOSED?'قريبًا':'لعنوانك')+'</small></button>')+
   '<button type="button" class="mchip '+(m==='booking'?'on':'')+'" data-mode="booking">حجز لوقت قادم<small>عربون مقدم</small></button>'+(bkOnly?'<div class="bkonly">الأصناف اللي في السلة دي بتتحجز مسبقًا، ومش بتتطلب النهاردة — اختار يوم وساعة للحجز.</div>':'')+
   '</div>'+bk+'</div>';
 }
@@ -1076,7 +1076,7 @@ function cart(){
  if(!ids.length){$('#p-cart').innerHTML=`<div class="empty">السلة فاضية<br><br><button class="btn" data-go="sections">اطلب من الأقسام</button></div>`;return}
  const fee=feeNow();const left=FREE_OVER===null?0:FREE_OVER-sub();const dl=ZONES.length>0;
  $('#p-cart').innerHTML=`
- ${window.CART_CLOSED?'<div class="card" style="margin-bottom:10px;font-size:12.5px;font-weight:700;line-height:1.7">خدمة التوصيل هتكون متاحة قريبًا</div>':''} ${ordStore()&&ordStore().status==='pending'?`<div class="owarn">عندك طلب مفتوح <b>${ordNum(ordStore())}</b> — أي تعديل في السلة هيتبعت كتعديل على نفس الطلب قبل ما الفرع يقبله.</div>`:''}
+ ${(window.CART_CLOSED&&delivOn())?'<div class="card" style="margin-bottom:10px;font-size:12.5px;font-weight:700;line-height:1.7">خدمة التوصيل هتكون متاحة قريبًا — الطلب متاح استلام من الفرع</div>':''} ${ordStore()&&ordStore().status==='pending'?`<div class="owarn">عندك طلب مفتوح <b>${ordNum(ordStore())}</b> — أي تعديل في السلة هيتبعت كتعديل على نفس الطلب قبل ما الفرع يقبله.</div>`:''}
  <div class="card">${ids.map(k=>{const it=LK(k),n=S.cart[k];return `<div class="line">${moPhotoCell({id:k.split('@')[0]})}<span class="nm">${it.label||it.name}</span><div class="step"><button data-d="1" data-id="${k}">+</button><b>${n}</b><button data-d="-1" data-id="${k}">−</button></div><span class="pr"><bdi dir="ltr">${fmt(it.price*n)}</bdi></span></div>${it.ph?`<div class="phline"><div class="pht">صورة التورتة <b>+${PHOTO_PRICE} ج.م</b> — ارفع الصورة اللي عايزها على التورتة</div><div class="phrow"><span id="upprev-${k.split('@')[0]}">${phPath(k.split('@')[0])?'<span style="font-size:11.5px;font-weight:800;color:#0e7a80">صورة مرفوعة ✓</span>':''}</span><label class="upbtn">${phPath(k.split('@')[0])?'تغيير الصورة':'ارفع صورة'}<input type="file" accept="image/*" data-up="${k.split('@')[0]}" hidden></label><span id="upst-${k.split('@')[0]}" class="upst"></span></div></div>`:''}`}).join('')}</div>
  ${modeCard()}
  ${(dl&&delivOn())?`<button class="card zone row" id="cz"><div class="grow"><div class="lbl">منطقة التوصيل</div><div class="val">${S.zone===null?'اختار منطقتك':ZONES[S.zone][0]}</div></div>${fee===null?'<span class="link">اختار</span>':`<span class="fee">${feeTxt(fee)}</span>`}</button>
@@ -1084,11 +1084,11 @@ function cart(){
  <div class="card" style="margin-top:12px">
   <label class="field" style="margin-top:0"><span>الاسم</span><input id="fn" value="${S.name.replace(/"/g,'&quot;')}" autocomplete="name"></label>
   <label class="field"><span>الموبايل</span><input id="fp" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" value="${(S.phone||'').replace(/"/g,'&quot;')}" autocomplete="tel"></label>
-  <label class="field"><span>العنوان بالتفصيل</span><textarea id="fa" rows="2">${S.addr}</textarea></label>
-  <div class="field"><span>موقعك على الخريطة (اختياري)</span>
+  ${delivOn()?`<label class="field"><span>العنوان بالتفصيل</span><textarea id="fa" rows="2">${S.addr}</textarea></label>`:`<div style="margin:10px 0 4px;background:#f1fdfd;border:1.5px solid #b9e9eb;border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:700;line-height:1.75;color:#0b5f63"><b>استلام من الفرع</b><br>${BRANCH.name}${BRANCH.sub?('<br>'+BRANCH.sub):''}<br>مفيش توصيل ومفيش مصاريف توصيل — هتستلم طلبك من الفرع.</div>`}
+  ${delivOn()?`<div class="field"><span>موقعك على الخريطة (اختياري)</span>
    <button type="button" id="gloc" style="width:100%;margin-top:6px;background:#fff;color:#094d51;border:1.5px solid rgba(11,74,79,.18);border-radius:12px;padding:11px;font:inherit;font-weight:800;font-size:13.5px">📍 حدد موقعك</button>
    <div id="glocst" style="font-size:11.5px;line-height:1.6;margin-top:7px;font-weight:700;color:#40adb3">${S.lat!=null?'تم تحديد موقعك ✓ — <a href="https://maps.google.com/?q='+S.lat+','+S.lng+'" target="_blank" rel="noopener" style="color:#094d51">شوف الخريطة</a>':'لو حبيت، حدد موقعك مرة واحدة وهيوصل مع الطلب للفرع والطيار'}</div>
-  </div>
+  </div>`:''}
   <label class="field"><span>ملاحظات (اختياري)</span><input id="fo" value="${S.note.replace(/"/g,'&quot;')}"></label>
   <p style="font-size:11.5px;line-height:1.65;color:var(--muted);margin:12px 2px 0;font-weight:600">بنستخدم الاسم والموبايل عشان الفرع يجهّز طلبك ويتواصل معاك، وبيتسجلوا عندنا لمتابعة طلباتك والعروض. مش بنشاركهم مع أي حد تاني.</p>
  </div>
@@ -1096,8 +1096,8 @@ function cart(){
   <div class="tot"><span>المجموع</span><b><bdi dir="ltr">${fmt(sub())}</bdi> ج.م</b></div>
   ${totalsHTML()}
  </div>
- <div style="margin-top:14px"><button class="${(window.CART_CLOSED&&!isBooking())?'btn':'btn wa'}" id="send"${(window.CART_CLOSED&&!isBooking())?' disabled style="opacity:.55"':''}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5A11 11 0 0 0 3.2 17.2L2 22l4.9-1.3A11 11 0 1 0 20.5 3.5zm-8.5 17a9 9 0 0 1-4.6-1.3l-.3-.2-2.9.8.8-2.8-.2-.3A9 9 0 1 1 12 20.5zm5-6.7c-.3-.1-1.6-.8-1.8-.9s-.4-.1-.6.1-.7.9-.8 1.1-.3.2-.6.1a7.4 7.4 0 0 1-3.700-3.200c-.3-.5.3-.5.8-1.500.1-.2 0-.3 0-.5l-.8-1.900c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.200c0 1.300.9 2.600 1 2.800s1.800 2.800 4.500 3.900c1.700.7 2.300.8 3.200.7.5-.1 1.600-.7 1.800-1.300s.2-1.100.2-1.300-.2-.2-.5-.4z"/></svg>${window.CART_CLOSED?'قريبًا: خدمة التوصيل':'ابعت الطلب على واتساب'}</button>
- <div class="hint">${window.CART_CLOSED?'خدمة التوصيل هتكون متاحة قريبًا — السلة شغالة عادي وأي تعديل بيتحفظ':((dl&&delivOn()&&fee===null)?'اختار منطقة التوصيل الأول':(isBooking()?'هيتفتح واتساب برسالة الحجز جاهزة — ابعتاها للفرع':'هيتفتح واتساب والطلب مكتوب جاهز'))}</div></div>`;
+ <div style="margin-top:14px"><button class="${(window.CART_CLOSED&&!isBooking()&&delivOn())?'btn':'btn wa'}" id="send"${(window.CART_CLOSED&&!isBooking()&&delivOn())?' disabled style="opacity:.55"':''}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 3.5A11 11 0 0 0 3.2 17.2L2 22l4.9-1.3A11 11 0 1 0 20.5 3.5zm-8.5 17a9 9 0 0 1-4.6-1.3l-.3-.2-2.9.8.8-2.8-.2-.3A9 9 0 1 1 12 20.5zm5-6.7c-.3-.1-1.6-.8-1.8-.9s-.4-.1-.6.1-.7.9-.8 1.1-.3.2-.6.1a7.4 7.4 0 0 1-3.700-3.200c-.3-.5.3-.5.8-1.500.1-.2 0-.3 0-.5l-.8-1.900c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.200c0 1.300.9 2.600 1 2.800s1.800 2.800 4.500 3.900c1.700.7 2.300.8 3.200.7.5-.1 1.600-.7 1.800-1.300s.2-1.100.2-1.300-.2-.2-.5-.4z"/></svg>${(window.CART_CLOSED&&delivOn()&&!isBooking())?'قريبًا: خدمة التوصيل':(delivOn()?'ابعت الطلب على واتساب':'ابعت الطلب للفرع')}</button>
+ <div class="hint">${(window.CART_CLOSED&&delivOn()&&!isBooking())?'خدمة التوصيل هتكون متاحة قريبًا — اختار «استلام الآن» وتقدر تطلب من الفرع':((dl&&delivOn()&&fee===null)?'اختار منطقة التوصيل الأول':(isBooking()?'هيتفتح واتساب برسالة الحجز جاهزة — ابعتاها للفرع':(delivOn()?'هيتفتح واتساب والطلب مكتوب جاهز':'الطلب هيتسجل ويوصل لشاشة الفرع على طول — وتقدر تتابعه من «تابع طلبك»')))}</div></div>`;
  if($('#cz'))$('#cz').onclick=openZ;
  wireMode();
  $('#p-cart').querySelectorAll('[data-up]').forEach(function(inp){
@@ -1112,7 +1112,7 @@ function cart(){
      save();upd();
    };
  });
- $('#fn').oninput=e=>{S.name=e.target.value;save()};$('#fp').oninput=e=>{S.phone=e.target.value;save()};$('#fa').oninput=e=>{S.addr=e.target.value;save()};
+ $('#fn').oninput=e=>{S.name=e.target.value;save()};$('#fp').oninput=e=>{S.phone=e.target.value;save()};if($('#fa'))$('#fa').oninput=e=>{S.addr=e.target.value;save()};
  
 function geoMapUrl(lat,lng){var d=0.004;return 'https://www.openstreetmap.org/export/embed.html?bbox='+(lng-d)+','+(lat-d/2)+','+(lng+d)+','+(lat+d/2)+'&layer=mapnik&marker='+lat+','+lng}
 async function geoAddr(lat,lng){
@@ -1172,7 +1172,7 @@ if($('#gloc'))$('#gloc').onclick=async function(){
   const ph=normPhone(S.phone);
   if(!ph){toast('اكتب رقم موبايلك عشان الفرع يتواصل معاك');const f=$('#fp');if(f)f.focus();return}
   if(phOnAny()&&phMissing().length){toast('ارفع صورة التورتة الأول عشان تكمّل');return}
-  if(window.CART_CLOSED&&!isBooking())return;
+  if(window.CART_CLOSED&&!isBooking()&&delivOn())return;
  if(sending)return;
   sending=true;S.phone=ph;save();
   const btn=$('#send');if(btn){btn.disabled=true;btn.style.opacity='.7'}
@@ -1575,6 +1575,7 @@ function __ccHdr(){return {'apikey':window.ORD.key,'Authorization':'Bearer '+win
         .then(function(s){
           var was=window.CART_CLOSED;
           window.CART_CLOSED=!(s&&s.ok&&s.closed===false);
+          try{if(window.CART_CLOSED&&S&&S.mode==='delivery'&&!(typeof isBooking==='function'&&isBooking())){S.mode='pickup';save()}}catch(e){}
           if(was!==window.CART_CLOSED && typeof cart==='function'){
             var p=document.querySelector('.page.on');
             if(p&&p.id==='p-cart') cart();
