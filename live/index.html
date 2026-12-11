@@ -524,7 +524,8 @@ function card(o,kind){
          '<button class="ghost" data-a="cancel" data-o="'+esc(o.order_id)+'">إلغاء</button></div>';
   }else if(kind==='preparing'){
     if(o.pickup){
-      acts='<div class="acts"><button class="ghost" data-a="cancel" data-o="'+esc(o.order_id)+'">إلغاء</button></div>';
+      acts='<div class="acts"><button class="gold" data-a="pdone" data-o="'+esc(o.order_id)+'">تم التسليم للعميل</button>'+
+           '<button class="ghost" data-a="cancel" data-o="'+esc(o.order_id)+'">إلغاء</button></div>';
     }else{
     const opts=drivers.filter(d=>d.active).map(d=>'<option value="'+d.id+'">'+esc(d.name)+'</option>').join('');
     acts=(opts?'<div class="asg"><select data-s="'+esc(o.order_id)+'">'+opts+'</select>'+
@@ -904,8 +905,10 @@ function kioskCard(o){
     (o.note?'<div class="note">'+esc(o.note)+'</div>':'')+
     (phPaths(o).length?'<div class="kphotos">'+phPaths(o).map(function(pp){return '<div class="kph" data-photo="'+esc(pp)+'">…</div>'}).join('')+'</div>':'')+
     '<div class="kacts">'+
-      '<button class="kacc" data-a="'+(bk?'depconfirm':'accept')+'" data-o="'+esc(o.order_id)+'">قبول</button>'+
-      '<button class="krej" data-a="reject" data-o="'+esc(o.order_id)+'">رفض</button>'+
+      (o.status==='preparing'
+        ?'<button class="kacc" data-a="pdone" data-o="'+esc(o.order_id)+'">تم التسليم</button>'
+        :'<button class="kacc" data-a="'+(bk?'depconfirm':'accept')+'" data-o="'+esc(o.order_id)+'">قبول</button>'+
+         '<button class="krej" data-a="reject" data-o="'+esc(o.order_id)+'">رفض</button>')+
       '<button class="kpr" data-a="print" data-o="'+esc(o.order_id)+'">طباعة</button>'+
     '</div></div>';
 }
