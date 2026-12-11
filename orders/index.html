@@ -988,7 +988,7 @@ body.standalone .no-standalone{display:none!important}
 <script>
 /* photo-kit.js — reusable item-photo module for the brand menu apps and dashboards.
    Usage:
-     PhotoKit.init({supa:SUPA_URL, key:ANON_KEY, prefix:"qs_"});
+     PhotoKit.init({supa:SUPA_URL, key:ANON_KEY, prefix:"qsh_"});
      PhotoKit.wireViewer();                    // once per page: tap a photo to open the viewer
    Upload (dashboard):
      PhotoKit.pick() -> File|null
@@ -999,7 +999,7 @@ body.standalone .no-standalone{display:none!important}
    Server side (per brand prefix): photo_set(token,item,mime,b64,thumb,w,h), photo_get(item),
    photo_thumb(item), photo_ids(), photo_del(token,item). */
 window.PhotoKit = (function(){
-  var cfg = { supa:"", key:"", prefix:"qs_" };
+  var cfg = { supa:"", key:"", prefix:"qsh_" };
 
   function init(c){ cfg = Object.assign({}, cfg, c || {}); }
 
