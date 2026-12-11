@@ -1951,17 +1951,15 @@ async function ensure(){
 }
 async function selftest(){
   var sub=await ensure();
-  var j=sub.toJSON();
-  var call=async function(){
-    var res=await fetch(SB+'/functions/v1/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({brand:BRAND,test:true,endpoint:j.endpoint,title:'تجربة إشعار',body:'لو الإشعار ده ظهر على الموبايل بصوت، كل حاجة تمام.',tag:'test-'+Date.now(),url:'./'})});
+  var call=async function(sb){
+    var jj=sb.toJSON();
+    var res=await fetch(SB+'/functions/v1/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({brand:BRAND,branch:branchNow(),test:true,endpoint:jj.endpoint,title:'تجربة إشعار',body:'لو الإشعار ده ظهر على الموبايل بصوت، كل حاجة تمام.',tag:'test-'+Date.now(),url:'./'})});
     var t=await res.text();var o={};try{o=JSON.parse(t)}catch(e){o={ok:false,error:'bad_response',detail:t.slice(0,120)}}
     return o;
   };
-  var r=await call();
-  if(r&&r.error==='no_subscription'){
-    await saveSub(sub);
-    r=await call();
-  }
+  var r=await call(sub);
+  if(r&&r.error==='no_subscription'){await saveSub(sub);r=await call(sub)}
+  if(r&&r.removed>0){sub=await ensure();r=await call(sub)}
   if(r&&r.ok)return r;
   if(r&&r.error==='no_subscription')throw new Error('الجهاز مسجل بس السيرفر مش لاقي الاشتراك — اقفل اللوحة وافتحها تاني وجرب');
   if(r&&r.error==='forbidden')throw new Error('السيرفر رفض الإرسال — كلم الدعم');
