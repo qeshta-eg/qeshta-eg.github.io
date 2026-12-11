@@ -116,8 +116,8 @@ td.dt{background:#f9fcfc;white-space:normal;line-height:1.9}
 <section id="vLogin" class="login">
   <form class="card" id="fLogin" autocomplete="on">
     <div class="brand"><b>قشطة</b><span>نقطة البيع | تسجيل الدخول</span></div>
-    <label for="em">الإيميل</label>
-    <input id="em" name="email" type="email" inputmode="email" autocomplete="username" dir="ltr" required>
+    <label for="em">اسم المستخدم</label>
+    <input id="em" name="username" type="text" inputmode="text" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required>
     <label for="pw">كلمة السر</label>
     <input id="pw" name="password" type="password" autocomplete="current-password" dir="ltr" required>
     <div id="lerr" class="err hide"></div>
@@ -174,16 +174,18 @@ function api(path,opt){
 }
 function arErr(e){
   var m=(e&&e.message)||'';
-  if(/Invalid login credentials/i.test(m))return 'الإيميل أو كلمة السر غلط';
+  if(/Invalid login credentials/i.test(m))return 'اسم المستخدم أو كلمة السر غلط';
   if(/Failed to fetch|NetworkError|network/i.test(m))return 'مفيش اتصال بالإنترنت، جرب تاني';
   return m||'حصلت مشكلة، جرب تاني';
 }
 
 /* ---------- login ---------- */
+function toLocal(v){return (v||'').trim().toLowerCase().replace(/[^a-z0-9._-]/g,'')}
+function toLoginEmail(v){v=(v||'').trim();if(v.indexOf('@')>-1)return v.toLowerCase();return toLocal(v)+'@qeshta.local'}
 $('fLogin').addEventListener('submit',function(ev){
   ev.preventDefault();
   var b=$('bLogin'),er=$('lerr');er.classList.add('hide');b.disabled=true;b.textContent='جاري الدخول...';
-  raw('/auth/v1/token?grant_type=password',{method:'POST',body:{email:$('em').value.trim(),password:$('pw').value}})
+  raw('/auth/v1/token?grant_type=password',{method:'POST',body:{email:toLoginEmail($('em').value),password:$('pw').value}})
    .then(function(j){save(toSess(j));return start()})
    .catch(function(e){er.textContent=arErr(e);er.classList.remove('hide')})
    .then(function(){b.disabled=false;b.textContent='دخول';$('pw').value=''});
@@ -466,13 +468,13 @@ function viewUsers(){
     var bo=function(sel){return '<option value="">بدون فرع</option>'+br.map(function(b){return '<option value="'+b.id+'"'+(sel===b.id?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join('')};
     var ro=function(sel){return ['cashier','callcenter','admin','owner'].map(function(k){return '<option value="'+k+'"'+(sel===k?' selected':'')+'>'+ROLE_AR[k]+'</option>'}).join('')};
     var h=(UF.msg?'<div class="msg">'+esc(UF.msg)+'</div>':'');UF.msg='';
-    h+='<h2>المستخدمين</h2><div class="scroll"><table><tr><th>الاسم</th><th>الإيميل</th><th>الدور</th><th>الفرع</th><th>الحالة</th><th></th></tr>';
-    us.forEach(function(u){h+='<tr><td>'+esc(u.full_name||u.username)+'</td><td dir="ltr">'+esc(u.email)+'</td><td>'+esc(ROLE_AR[u.role]||u.role)+'</td><td>'+esc(u.branch||'—')+'</td><td><span class="pill '+(u.active?'o':'c')+'">'+(u.active?'شغال':'موقوف')+'</span></td><td><button class="mini" data-ed="'+u.id+'">تعديل</button></td></tr>'});
+    h+='<h2>المستخدمين</h2><div class="scroll"><table><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور</th><th>الفرع</th><th>الحالة</th><th></th></tr>';
+    us.forEach(function(u){h+='<tr><td>'+esc(u.full_name||u.username)+'</td><td dir="ltr">'+esc(u.username||u.email)+'</td><td>'+esc(ROLE_AR[u.role]||u.role)+'</td><td>'+esc(u.branch||'—')+'</td><td><span class="pill '+(u.active?'o':'c')+'">'+(u.active?'شغال':'موقوف')+'</span></td><td><button class="mini" data-ed="'+u.id+'">تعديل</button></td></tr>'});
     h+='</table></div>';
     var e=UF.edit?us.filter(function(u){return u.id===UF.edit})[0]:null;
     h+='<div class="card" style="max-width:560px;margin:18px auto 0"><h2 style="margin-top:0">'+(e?'تعديل: '+esc(e.full_name||e.username):'إضافة مستخدم جديد')+'</h2>'+
       '<label>الاسم</label><input id="uN" value="'+esc(e?e.full_name:'')+'">'+
-      '<label>الإيميل</label><input id="uE" type="email" dir="ltr" value="'+esc(e?e.email:'')+'">'+
+      '<label>اسم المستخدم</label><input id="uE" type="text" dir="ltr" autocapitalize="none" spellcheck="false" value="'+esc(e?(e.username||e.email):'')+'">'+
       '<label>'+(e?'كلمة سر جديدة (سيبها فاضية لو مش هتغيرها)':'كلمة السر (8 حروف على الأقل)')+'</label><input id="uP" type="text" dir="ltr" autocomplete="off">'+
       '<label>الدور</label><select id="uR">'+ro(e?e.role:'cashier')+'</select>'+
       '<label>الفرع</label><select id="uB">'+bo(e?e.branch_id:'')+'</select>'+
@@ -484,9 +486,9 @@ function viewUsers(){
     $('uSave').onclick=function(){
       var b=this;b.disabled=true;var x=$('serr');x.classList.add('hide');
       var br=$('uB').value||null,p=$('uP').value;
-      var call=e?api('/rest/v1/rpc/admin_update_user',{method:'POST',body:{p_user_id:e.id,p_email:$('uE').value,p_password:p||null,p_full_name:$('uN').value,p_role:$('uR').value,p_branch_id:br,p_active:$('uA').value==='true'}})
-               :api('/rest/v1/rpc/admin_create_user',{method:'POST',body:{p_email:$('uE').value,p_password:p,p_full_name:$('uN').value,p_role:$('uR').value,p_branch_id:br}});
-      call.then(function(){UF.msg=e?'اتحفظ التعديل':'اتضاف المستخدم. يدخل بالإيميل وكلمة السر اللي كتبتها.';UF.edit=null;viewUsers()})
+      var call=e?api('/rest/v1/rpc/admin_update_user',{method:'POST',body:{p_user_id:e.id,p_username:$('uE').value,p_password:p||null,p_full_name:$('uN').value,p_role:$('uR').value,p_branch_id:br,p_active:$('uA').value==='true'}})
+               :api('/rest/v1/rpc/admin_create_user',{method:'POST',body:{p_username:$('uE').value,p_password:p,p_full_name:$('uN').value,p_role:$('uR').value,p_branch_id:br}});
+      call.then(function(){UF.msg=e?'اتحفظ التعديل':'اتضاف المستخدم. يدخل باسم المستخدم وكلمة السر اللي كتبتها.';UF.edit=null;viewUsers()})
         .catch(function(er){b.disabled=false;x.textContent=arErr(er);x.classList.remove('hide')});
     };
   }).catch(fail);
