@@ -9,7 +9,7 @@ the logo inside the adaptive safe zone for the maskable and iOS icons.
 from pathlib import Path
 from PIL import Image, ImageFilter
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 TEAL = (104, 185, 190)
 
 src = Image.open(ROOT / "logo.webp").convert("RGBA")
