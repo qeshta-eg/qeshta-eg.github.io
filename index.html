@@ -1536,8 +1536,10 @@ function __ccHdr(){return {'apikey':window.ORD.key,'Authorization':'Bearer '+win
   document.querySelectorAll('#socbar a').forEach(function(a){
     a.addEventListener('click',function(){
       try{
-        var b=(typeof BRANCH!=='undefined'&&BRANCH&&BRANCH.key)?BRANCH.key:(S&&S.branch)||'';
-        fetch(SB+'/rest/v1/rpc/social_click',{method:'POST',headers:HDR,body:JSON.stringify({p_brand:BRAND,p_branch:b,p_net:a.getAttribute('data-net')}),keepalive:true});
+        var b=(typeof BRANCH!=='undefined'&&BRANCH&&BRANCH.key)?BRANCH.key:(typeof S!=='undefined'&&S?S.branch:'')||'';
+        var base=String((window.ORD&&window.ORD.api)||(typeof SB!=='undefined'?SB:'')||'').replace(/\/rest\/v1\/.*$/,'');
+        var key=(window.ORD&&window.ORD.key)||(typeof KEY!=='undefined'?KEY:'');
+        if(base&&key)fetch(base+'/rest/v1/rpc/social_click',{method:'POST',headers:{'apikey':key,'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({p_brand:BRAND,p_branch:b,p_net:a.getAttribute('data-net')}),keepalive:true});
       }catch(e){}
     });
   });
