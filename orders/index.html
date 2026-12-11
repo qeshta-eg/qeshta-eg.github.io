@@ -878,6 +878,8 @@ body.standalone .no-standalone{display:none!important}
       <div class="stat"><div class="l">عملاء مختلفين</div><div class="v" id="s-cust">—</div><div class="s">بالموبايل</div></div>
       <div class="stat"><div class="l">قيمة الطلبات</div><div class="v" id="s-val">—</div><div class="s">ج.م</div></div>
       <div class="stat"><div class="l">متوسط الطلب</div><div class="v" id="s-avg">—</div><div class="s">ج.م</div></div>
+      <div class="stat"><div class="l">ضغطات فيسبوك</div><div class="v" id="s-fb">—</div><div class="s" id="s-fb2">النهاردة</div></div>
+      <div class="stat"><div class="l">ضغطات تيك توك</div><div class="v" id="s-tt">—</div><div class="s" id="s-tt2">النهاردة</div></div>
     </div>
 
     <h2 class="h">الزيارات يوم بيوم</h2>
@@ -1335,6 +1337,16 @@ function moPanels(){
     $('#daily').innerHTML=act.length?act.slice().reverse().map(function(r){
       return '<tr><td>'+moDayLbl(r.day)+'</td><td>'+fmt(r.visits)+'</td><td>'+fmt(r.orders)+'</td><td>'+moMoney(r.sales)+'</td></tr>';
     }).join(''):'<tr><td colspan="4" class="empty">مفيش نشاط في آخر ٣٠ يوم</td></tr>';
+  }).catch(function(){});
+  rpc('social_stats',{p_token:token,p_days:30}).then(function(d){
+    if(!d||d.ok===false)return;
+    var t=d.today||{},a=d.d7||{},b=d.d30||{};
+    var f=document.getElementById('s-fb'),f2=document.getElementById('s-fb2');
+    if(f)f.textContent=fmt(t.fb||0);
+    if(f2)f2.textContent='٧ أيام: '+fmt(a.fb||0)+' · ٣٠ يوم: '+fmt(b.fb||0);
+    var q=document.getElementById('s-tt'),q2=document.getElementById('s-tt2');
+    if(q)q.textContent=fmt(t.tt||0);
+    if(q2)q2.textContent='٧ أيام: '+fmt(a.tt||0)+' · ٣٠ يوم: '+fmt(b.tt||0);
   }).catch(function(){});
 }
 function moThisMonth(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
