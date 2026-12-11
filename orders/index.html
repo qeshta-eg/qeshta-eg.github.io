@@ -1684,7 +1684,7 @@ async function mAct(el){
       if(MDATA.photos)delete MDATA.photos[id];
       mRender();toastM('الصورة اتشالت');return;
     }
-  }catch(e){toastM('حصلت مشكلة، جرب تاني')}
+  }catch(e){toastM('مشكلة: '+((e&&e.message)||'جرب تاني'))}
 }
 function toastM(t){
   var e=document.getElementById('mtoast');
