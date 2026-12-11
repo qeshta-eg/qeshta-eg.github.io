@@ -501,7 +501,7 @@ function moApply(d){
   if(d.branch.phones&&d.branch.phones.length)BRANCH.phones=d.branch.phones;
  }
  ITEMS={};
- SECTIONS.forEach(function(s){s.items.forEach(function(it,i){ITEMS[s.id+'-'+i]={id:s.id+'-'+i,name:it[0],price:it[1],soon:!!it[2],bk:!!it[3],ph:!!it[4],sec:s.title,wt:s.wt}})});
+ SECTIONS.forEach(function(s){s.items.forEach(function(it,i){ITEMS[s.id+'-'+i]={id:s.id+'-'+i,db:it.db||s.id+'-'+i,name:it[0],price:it[1],soon:!!it[2],bk:!!it[3],ph:!!it[4],sec:s.title,wt:s.wt}})});
  FEAT=(d.featured||[]).map(function(f){return {id:f.id,name:f.name,price:+f.price,soon:!!f.soon,sec:'جديد في قشطة',wt:false}});FEAT.forEach(function(f){ITEMS[f.id]=f});
  Object.keys(S.cart||{}).forEach(function(k){var ci=LK(k);if(ci&&ci.soon){delete S.cart[k]}});
  PHOTOS=d.photos||{};MOLIVE=true;
