@@ -176,7 +176,8 @@ h2.h.quiet{color:var(--muted)}
 #rcpt{display:none}
 .o .bkline.pk{background:#e6fbf3;border-color:#9fe3c6;color:#0d6b4f}
 .st.pk{background:#e6fbf3;color:#0d6b4f}
-.kpr{background:#eef7f8;color:#0b5f63;font-weight:800;font-size:12.5px;padding:9px 12px;border-radius:10px}
+.kpr{background:#fff;color:var(--teal);border:2px solid var(--teal);font-weight:800;font-size:19px;padding:0 16px;border-radius:16px;min-height:64px;cursor:pointer}
+.prn{background:#fff;color:var(--teal);border:2px solid var(--teal);font-weight:800;font-size:17px;padding:0 18px;border-radius:12px;min-height:52px;cursor:pointer}
 @media print{
  body>*:not(#rcpt){display:none!important}
  #rcpt{display:block!important;width:72mm;font-family:'Cairo',sans-serif;color:#000;direction:rtl;padding:2mm}
@@ -548,7 +549,7 @@ function card(o,kind){
     (o.note?'<div class="note">'+esc(o.note)+'</div>':'')+
     (phPaths(o).length?'<div class="kphotos">'+phPaths(o).map(function(pp){return '<div class="kph" data-photo="'+esc(pp)+'">…</div>'}).join('')+'</div>':'')+
     (o.driver_name&&(kind==='assigned'||kind==='on_way')?'<div class="drv">الطيار <b>'+esc(o.driver_name)+'</b><a href="tel:'+esc(o.driver_phone||'')+'">'+esc(o.driver_phone||'')+'</a></div>':'')+
-    acts+'<div class="acts"><button class="ghost" data-a="print" data-o="'+esc(o.order_id)+'">طباعة الفاتورة</button></div></div>';
+    acts+'<div class="acts"><button class="prn" data-a="print" data-o="'+esc(o.order_id)+'">طباعة الفاتورة</button></div></div>';
 }
 function sect(title,list,kind,quiet){
   const none=kind==='pending'?'مفيش طلبات جديدة دلوقتي':kind==='booked'?'مفيش حجوزات مؤكدة':'مفيش حاجة هنا';
@@ -569,7 +570,12 @@ function bkBar(){
 function render(done){
   const g=s=>orders.filter(o=>o.status===s);
   const isBk=o=>o.kind==='booking';
-  if(KIOSK){var kp=orders.filter(function(o){return o.status==='pending'||(o.status==='preparing'&&o.pickup)}).sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at)});$('#board').innerHTML=kp.length?kp.map(kioskCard).join(''):'<div class="empty" style="padding:48px 16px;font-size:17px;line-height:2">مفيش طلبات جديدة دلوقتي<br><span style="font-size:13px;opacity:.6">الشاشة بتتحدث لوحدها كل شوية</span></div>';paintAlert([]);paintPhotos($('#board'));return;}
+  if(KIOSK){
+    var kp=orders.filter(function(o){return o.status==='pending'||(o.status==='preparing'&&o.pickup)}).sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at)});
+    var lv=orders.filter(function(o){return o.status!=='pending'&&o.status!=='delivered'&&o.status!=='cancelled'}).sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at)});
+    var hh=kp.length?kp.map(kioskCard).join(''):'<div class="empty" style="padding:48px 16px;font-size:17px;line-height:2">مفيش طلبات جديدة دلوقتي<br><span style="font-size:13px;opacity:.6">الشاشة بتتحدث لوحدها كل شوية</span></div>';
+    if(lv.length)hh+='<h2 style="margin:22px 4px 10px;font-size:16px;font-weight:800;opacity:.75">طلبات شغالة — تقدر تطبع فاتورتها</h2>'+lv.map(printCard).join('');
+    $('#board').innerHTML=hh;paintAlert([]);paintPhotos($('#board'));return;}
   paintAlert(g('pending').filter(o=>!isBk(o)));
   $('#board').innerHTML=
     bkBar()+
@@ -888,6 +894,13 @@ async function paintPhotos(root){
 }
 
 let KIOSK=false;
+function printCard(o){
+  var st=(typeof STL!=='undefined'&&STL[o.status])||o.status||'';
+  return '<div class="o kioskcard"><div class="r1"><b>#'+esc(String(o.order_id).slice(-5))+'</b><span class="st">'+esc(st)+'</span><span class="t">'+hm(o.created_at)+'</span></div>'+
+    '<div class="who">'+esc(o.name||'بدون اسم')+' · <a href="tel:'+esc(o.phone||'')+'">'+esc(o.phone||'')+'</a></div>'+
+    '<div class="tot">'+money(o.total)+' ج.م</div>'+
+    '<div class="kacts"><button class="kpr" data-a="print" data-o="'+esc(o.order_id)+'">طباعة الفاتورة</button></div></div>';
+}
 function kioskCard(o){
   const bk=(o.kind==='booking');
   const items=Array.isArray(o.items)?o.items:[];
