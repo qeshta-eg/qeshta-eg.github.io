@@ -386,7 +386,7 @@ function printReceipt(o,lines){
     '<div class="rl big"><span>الإجمالي</span><b>'+nf(o.total)+' ج.م</b></div><div class="rs">الدفع: '+PAY_AR[o.payment_method]+'</div><hr><div class="rs">شكراً لزيارتكم</div></div>';
   r.innerHTML=h;
   var ip=S.prof.branches&&S.prof.branches.printer_ip;
-  if(ip){eposSend(ip,rcCanvas(receiptRows(o,lines)),true).catch(function(e){var n=document.createElement('div');n.className='err';n.textContent=arErr(e)+' | اتفتحت طباعة المتصفح بدل ما تضيع الفاتورة.';var c=$('cartL');if(c)c.insertBefore(n,c.firstChild);setTimeout(function(){window.print()},150)});return}
+  if(ip){eposSend(ip,rcCanvas(receiptRows(o,lines)),true).catch(function(e){var n=document.createElement('div');n.className='err';n.innerHTML='<b>الطباعة المباشرة فشلت ('+esc(e.code||'error')+')</b><br>'+esc(e.message)+'<br><small>'+esc(eposHint(e.code))+'</small><br>اتفتحت طباعة المتصفح بدل ما تضيع الفاتورة.';var c=$('cartL');if(c)c.insertBefore(n,c.firstChild);setTimeout(function(){window.print()},150)});return}
   setTimeout(function(){window.print()},150);
 }
 
@@ -421,17 +421,37 @@ function rasterB64(cv){
   var s='';for(var k=0;k<out.length;k+=8192)s+=String.fromCharCode.apply(null,out.subarray(k,k+8192));
   return btoa(s);
 }
+function eposErr(code,txt,d){var e=new Error(txt);e.code=code;e.detail=d||{};return e}
+function eposHint(code){
+  if(code==='timeout')return 'الآي بي غلط، أو الطابعة مقفولة، أو على شبكة تانية غير شبكة الآيباد.';
+  if(code==='net')return 'سفاري رفض الاتصال. الخطوات: افتح https://الآي-بي في سفاري على نفس الآيباد ووافق على الشهادة، وبعدها جرب تاني. لو لسه بيفشل: الطابعة غالباً مش بتدعم ePOS-Print أو مش بتسمح للمتصفح يقرا ردها.';
+  if(code==='http')return 'الطابعة ردت بخطأ HTTP — شوف إعدادات ePOS-Print جوه صفحة الطابعة.';
+  if(code==='refused')return 'الطابعة وصلها الطلب ورفضته — الموديل غالباً مش بيدعم ePOS-Print أو فيه إعداد مقفول.';
+  if(code==='notepos')return 'اللي رد مش خدمة ePOS-Print (مفيش epos-print-response). يعني المسار ده مش خدمة طباعة إبسون على الطابعة دي.';
+  return 'شوف إعدادات الطابعة والشبكة.';
+}
 function eposSend(ip,cv,drawer){
   var xml='<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'+
     (drawer?'<pulse drawer="drawer_1" time="pulse_100"/>':'')+
     '<image width="'+cv.width+'" height="'+cv.height+'" color="color_1" mode="mono">'+rasterB64(cv)+'</image><feed line="3"/><cut type="feed"/></epos-print></s:Body></s:Envelope>';
   var url='https://'+ip+'/cgi-bin/epos/service.cgi?devid=local_printer&timeout=10000';
-  var ctl=new AbortController(),tmo=setTimeout(function(){ctl.abort()},12000);
+  var t0=Date.now(),ctl=new AbortController(),tmo=setTimeout(function(){ctl.abort()},12000);
   return fetch(url,{method:'POST',headers:{'Content-Type':'text/xml; charset=utf-8','If-Modified-Since':'Thu, 01 Jan 1970 00:00:00 GMT'},body:xml,signal:ctl.signal})
-    .then(function(r){return r.text()}).then(function(t){clearTimeout(tmo);if(/success="false"/.test(t))throw new Error('الطابعة رفضت الطباعة')})
+    .then(function(r){clearTimeout(tmo);
+      return r.text().then(function(t){
+        var ms=Date.now()-t0;
+        if(!r.ok)throw eposErr('http','الطابعة ردت HTTP '+r.status+' على '+url,{url:url,ms:ms,body:String(t).slice(0,200)});
+        if(/success="false"/.test(t))throw eposErr('refused','الطابعة رفضت الطباعة (success=false).',{url:url,ms:ms,body:String(t).slice(0,200)});
+        if(!/epos-print-response/i.test(t))throw eposErr('notepos','الرد مش من خدمة ePOS-Print.',{url:url,ms:ms,body:String(t).slice(0,200)});
+        return {ok:true,url:url,ms:ms};
+      });
+    })
     .catch(function(e){clearTimeout(tmo);
-      if(e&&e.name==='AbortError')throw new Error('الطابعة مش بترد على '+ip);
-      throw new Error('مش قادر أوصل للطابعة '+ip+' (اتأكد من الآي بي، ومن قبول شهادة الطابعة مرة واحدة)')});
+      if(e&&e.code)throw e;
+      var ms=Date.now()-t0;
+      if(e&&e.name==='AbortError')throw eposErr('timeout','مفيش رد من https://'+ip+' خلال 12 ثانية.',{url:url,ms:ms});
+      throw eposErr('net','سفاري رفض/مقدرش يتصل بـ https://'+ip+' ('+((e&&e.message)||'خطأ شبكة')+').',{url:url,ms:ms});
+    });
 }
 function receiptRows(o,lines){
   var br=S.prof.branches?S.prof.branches.name_ar:'';
@@ -452,16 +472,24 @@ function receiptRows(o,lines){
 function viewBranches(){
   api('/rest/v1/branches?select=id,name_ar,printer_ip&order=sort_order').then(function(bs){
     var h='<h2 style="margin-top:0">الفروع والطابعات</h2><div class="note">اكتب آي بي طابعة الإيصالات لكل فرع (زي اللي في فودكس). أول مرة على كل آيباد: افتح <b dir="ltr">https://آي-بي-الطابعة</b> في سفاري ووافق على الشهادة.</div><div class="scroll"><table><tr><th>الفرع</th><th>آي بي الطابعة</th><th></th><th></th></tr>';
-    bs.forEach(function(b){h+='<tr data-b="'+b.id+'"><td>'+esc(b.name_ar)+'</td><td><input class="ti ip" dir="ltr" placeholder="192.168.1.50" value="'+esc(b.printer_ip||'')+'"></td><td><button class="mini" data-sv="'+b.id+'">احفظ</button></td><td><button class="mini" data-tp="'+b.id+'">تجربة طباعة</button></td></tr>'});
+    bs.forEach(function(b){h+='<tr data-b="'+b.id+'"><td>'+esc(b.name_ar)+'</td><td><input class="ti ip" dir="ltr" placeholder="192.168.1.50" value="'+esc(b.printer_ip||'')+'"></td><td><button class="mini" data-sv="'+b.id+'">احفظ</button></td><td><button class="mini" data-tp="'+b.id+'">تجربة طباعة</button></td><td class="tpout" style="font-size:13px;line-height:1.6;max-width:340px"></td></tr>'});
     h+='</table></div><div id="serr" class="err hide"></div>';
     body(h);
     var ipOf=function(id){return document.querySelector('[data-b="'+id+'"] .ip').value.trim()};
     Array.prototype.forEach.call(document.querySelectorAll('[data-sv]'),function(b){b.onclick=function(){var id=b.getAttribute('data-sv'),ip=ipOf(id);
       if(ip&&!/^[0-9a-zA-Z.\-]+$/.test(ip)){alert('الآي بي مش مظبوط');return}
       b.disabled=true;api('/rest/v1/branches?id=eq.'+id,{method:'PATCH',body:{printer_ip:ip||null}}).then(function(){b.disabled=false;b.textContent='اتحفظ'}).catch(function(e){b.disabled=false;alert(arErr(e))})}});
-    Array.prototype.forEach.call(document.querySelectorAll('[data-tp]'),function(b){b.onclick=function(){var ip=ipOf(b.getAttribute('data-tp'));var x=$('serr');x.classList.add('hide');
-      if(!ip){x.textContent='اكتب الآي بي الأول';x.classList.remove('hide');return}
-      b.disabled=true;eposSend(ip,rcCanvas([{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:'تجربة طباعة',sz:28},{t:'c',a:'123456 ج.م',sz:30,b:1}]),false).then(function(){b.disabled=false;b.textContent='اتبعتت'}).catch(function(e){b.disabled=false;x.textContent=arErr(e);x.classList.remove('hide')})}});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tp]'),function(b){b.onclick=function(){
+      var id=b.getAttribute('data-tp'),ip=ipOf(id);
+      var cell=document.querySelector('[data-b="'+id+'"] .tpout');
+      if(!ip){if(cell)cell.textContent='اكتب الآي بي الأول';return}
+      b.disabled=true;b.textContent='بيجرب...';
+      if(cell)cell.innerHTML='<span style="opacity:.7">بيبعت طلب طباعة حقيقي على https://'+esc(ip)+' ...</span>';
+      eposSend(ip,rcCanvas([{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:'تجربة طباعة',sz:28},{t:'c',a:'123456 ج.م',sz:30,b:1}]),false)
+        .then(function(r){b.disabled=false;b.textContent='اتبعتت ✓';
+          if(cell)cell.innerHTML='<b style="color:#0a7a3d">الطابعة استلمت الطلب</b><br><small>'+esc(r.url)+'<br>الرد في '+r.ms+' مللي</small><br><small>لو مطلعش ورق: شوف ورق/غطا الطابعة.</small>'})
+        .catch(function(e){b.disabled=false;b.textContent='تجربة طباعة';
+          if(cell)cell.innerHTML='<b style="color:#c00">فشل: '+esc(e.code||'error')+'</b><br>'+esc(e.message)+'<br><small style="opacity:.75">'+(e.detail&&e.detail.url?esc(e.detail.url)+' · '+Math.round(e.detail.ms||0)+' مللي':'')+'</small><br><small>'+esc(eposHint(e.code))+'</small>'})}});
   }).catch(fail);
 }
 
