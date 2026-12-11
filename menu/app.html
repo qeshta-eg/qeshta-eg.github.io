@@ -472,7 +472,8 @@ function receiptRows(o,lines){
 function viewBranches(){
   api('/rest/v1/branches?select=id,name_ar,printer_ip&order=sort_order').then(function(bs){
     var h='<h2 style="margin-top:0">الفروع والطابعات</h2><div class="note">اكتب آي بي طابعة الإيصالات لكل فرع (زي اللي في فودكس). أول مرة على كل آيباد: افتح <b dir="ltr">https://آي-بي-الطابعة</b> في سفاري ووافق على الشهادة.</div><div class="scroll"><table><tr><th>الفرع</th><th>آي بي الطابعة</th><th></th><th></th></tr>';
-    bs.forEach(function(b){h+='<tr data-b="'+b.id+'"><td>'+esc(b.name_ar)+'</td><td><input class="ti ip" dir="ltr" placeholder="192.168.1.50" value="'+esc(b.printer_ip||'')+'"></td><td><button class="mini" data-sv="'+b.id+'">احفظ</button></td><td><button class="mini" data-tp="'+b.id+'">تجربة طباعة</button></td><td class="tpout" style="font-size:13px;line-height:1.6;max-width:340px"></td></tr>'});
+    bs.forEach(function(b){h+='<tr data-b="'+b.id+'"><td>'+esc(b.name_ar)+'</td><td><input class="ti ip" dir="ltr" placeholder="192.168.1.50" value="'+esc(b.printer_ip||'')+'"></td><td><button class="mini" data-sv="'+b.id+'">احفظ</button></td><td><button class="mini" data-tp="'+b.id+'">تجربة طباعة</button></td></tr>'+
+      '<tr data-tpr="'+b.id+'" class="hide"><td colspan="4" class="tpout" style="font-size:13.5px;line-height:1.7;text-align:start;background:#fbfdfd"></td></tr>'});
     h+='</table></div><div id="serr" class="err hide"></div>';
     body(h);
     var ipOf=function(id){return document.querySelector('[data-b="'+id+'"] .ip').value.trim()};
@@ -481,7 +482,9 @@ function viewBranches(){
       b.disabled=true;api('/rest/v1/branches?id=eq.'+id,{method:'PATCH',body:{printer_ip:ip||null}}).then(function(){b.disabled=false;b.textContent='اتحفظ'}).catch(function(e){b.disabled=false;alert(arErr(e))})}});
     Array.prototype.forEach.call(document.querySelectorAll('[data-tp]'),function(b){b.onclick=function(){
       var id=b.getAttribute('data-tp'),ip=ipOf(id);
-      var cell=document.querySelector('[data-b="'+id+'"] .tpout');
+      var trow=document.querySelector('[data-tpr="'+id+'"]');
+      var cell=trow?trow.querySelector('.tpout'):null;
+      if(trow)trow.classList.remove('hide');
       if(!ip){if(cell)cell.textContent='اكتب الآي بي الأول';return}
       b.disabled=true;b.textContent='بيجرب...';
       if(cell)cell.innerHTML='<span style="opacity:.7">بيبعت طلب طباعة حقيقي على https://'+esc(ip)+' ...</span>';
