@@ -1047,19 +1047,55 @@ function cart(){
    };
  });
  $('#fn').oninput=e=>{S.name=e.target.value;save()};$('#fp').oninput=e=>{S.phone=e.target.value;save()};$('#fa').oninput=e=>{S.addr=e.target.value;save()};
- if($('#gloc'))$('#gloc').onclick=function(){
+ 
+function geoMapUrl(lat,lng){var d=0.004;return 'https://www.openstreetmap.org/export/embed.html?bbox='+(lng-d)+','+(lat-d/2)+','+(lng+d)+','+(lat+d/2)+'&layer=mapnik&marker='+lat+','+lng}
+async function geoAddr(lat,lng){
+  try{
+    var r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=ar&zoom=18&lat='+lat+'&lon='+lng,{headers:{'Accept':'application/json'}});
+    if(!r.ok)return '';
+    var j=await r.json();
+    return (j&&(j.display_name||j.name))||'';
+  }catch(e){return ''}
+}
+function geoManual(msg){
   var st=document.getElementById('glocst');
-  if(!navigator.geolocation){if(st)st.textContent='المتصفح مش بيدعم تحديد الموقع — كمّل عادي بالعنوان';return}
-  if(st)st.textContent='بجيب موقعك…';
-  navigator.geolocation.getCurrentPosition(function(p){
+  if(st)st.innerHTML='<div style="color:#b3261e">'+msg+'</div><div style="margin-top:4px;font-weight:700">اكتب العنوان أو المنطقة بإيدك في خانة العنوان تحت، وهنوصله للفرع والطيار.</div>';
+  var fa=document.getElementById('fa');
+  if(fa){fa.focus();try{fa.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
+  if(typeof ZONES!=='undefined'&&ZONES.length&&typeof openZ==='function'&&S.zone===null){try{openZ()}catch(e){}}
+}
+function geoPaint(lat,lng,acc){
+  var st=document.getElementById('glocst');
+  if(!st)return;
+  st.innerHTML='<div style="color:#167074">تم تحديد موقعك ✓'+(acc?' <span style="opacity:.75">(دقة حوالي '+acc+' متر)</span>':'')+'</div>'+
+    '<div style="margin-top:7px;border-radius:12px;overflow:hidden;border:1px solid rgba(11,74,79,.18);background:#eef6f6">'+
+    '<iframe src="'+geoMapUrl(lat,lng)+'" style="width:100%;height:170px;border:0;display:block" loading="lazy" referrerpolicy="no-referrer"></iframe></div>'+
+    '<div style="margin-top:6px"><a href="https://maps.google.com/?q='+lat+','+lng+'" target="_blank" rel="noopener" style="color:#0b194f">افتح المكان في خرائط جوجل</a> · <a href="#" id="glocclr" style="color:#b3261e">امسح الموقع</a></div>';
+  var c=document.getElementById('glocclr');
+  if(c)c.onclick=function(ev){ev.preventDefault();S.lat=null;S.lng=null;save();var s2=document.getElementById('glocst');if(s2)s2.textContent='لو حبيت، حدد موقعك مرة واحدة وهيوصل مع الطلب للفرع والطيار';};
+}
+
+if($('#gloc'))$('#gloc').onclick=async function(){
+  var st=document.getElementById('glocst');
+  if(!navigator.geolocation){geoManual('المتصفح مش بيدعم تحديد الموقع.');return}
+  if(!(window.isSecureContext!==false)){geoManual('تحديد الموقع محتاج يفتح التطبيق على https.');return}
+  if(st)st.textContent='بجلب موقعك… لو ظهر طلب إذن اضغط «السماح».';
+  navigator.geolocation.getCurrentPosition(async function(p){
     S.lat=Math.round(p.coords.latitude*1e6)/1e6;S.lng=Math.round(p.coords.longitude*1e6)/1e6;save();
-    var s2=document.getElementById('glocst');
-    if(s2)s2.innerHTML='تم تحديد موقعك ✓ — <a href="https://maps.google.com/?q='+S.lat+','+S.lng+'" target="_blank" rel="noopener" style="color:#094d51">شوف الخريطة</a>';
-  },function(){
-    var s2=document.getElementById('glocst');
-    if(s2)s2.textContent='مش قادر أجيب الموقع — كمّل عادي بالعنوان';
-  },{timeout:9000,maximumAge:60000});
- };$('#fo').oninput=e=>{S.note=e.target.value;save()};
+    var acc=Math.round(p.coords.accuracy||0);
+    geoPaint(S.lat,S.lng,acc);
+    var a=await geoAddr(S.lat,S.lng);
+    if(a){
+      var fa=document.getElementById('fa');
+      if(!(S.addr||'').trim()){S.addr=a;save();if(fa)fa.value=a}
+      var s3=document.getElementById('glocst');
+      if(s3&&!document.getElementById('geoauto')){var d=document.createElement('div');d.id='geoauto';d.style.cssText='margin-top:6px;font-size:12px;font-weight:700;color:#0b194f';d.textContent='العنوان اللي اتقرأ من الخريطة: '+a;s3.appendChild(d)}
+    }
+  },function(err){
+    var m=err&&err.code===1?'إذن الموقع مرفوض من الجهاز أو المتصفح.':'مش قادر أجيب الموقع دلوقتي.';
+    geoManual(m);
+  },{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
+};$('#fo').oninput=e=>{S.note=e.target.value;save()};
  $('#send').onclick=async()=>{
   if(delivOn()&&ZONES.length&&S.zone===null){openZ();toast('اختار منطقة التوصيل');return}
   if(isBooking()){
