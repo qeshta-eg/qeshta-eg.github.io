@@ -500,7 +500,8 @@ function moApply(d){
   if(d.branch.freeOver!==undefined&&d.branch.freeOver!==null)FREE_OVER=d.branch.freeOver;
   if(d.branch.phones&&d.branch.phones.length)BRANCH.phones=d.branch.phones;
  }
- ITEMS={};
+ SECTIONS.forEach(function(s){s.items=moMergeSizes(s.items)});
+ITEMS={};
  SECTIONS.forEach(function(s){s.items.forEach(function(it,i){
    if(it&&it.mrg){it.sizes.forEach(function(z){ITEMS[z.db]={id:z.db,db:z.db,name:it.name+' — '+z.label,label:it.name+' · '+z.label,price:z.price,soon:it.soon,bk:it.bk,ph:it.ph,sec:s.title,wt:false}});return}
    ITEMS[s.id+'-'+i]={id:s.id+'-'+i,db:it.db||s.id+'-'+i,name:it[0],price:it[1],soon:!!it[2],bk:!!it[3],ph:!!it[4],sec:s.title,wt:s.wt}})});
