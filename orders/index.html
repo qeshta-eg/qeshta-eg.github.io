@@ -1237,7 +1237,8 @@ const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6
 const HDR={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'};
 const $=s=>document.querySelector(s);
 let token=sessionStorage.getItem('qs-dash')||localStorage.getItem('qs-dash')||'';
-let range=(function(){try{var h=(location.hash||'').replace('#','');if(h.indexOf('r=')===0)return h.slice(2)}catch(e){}try{return localStorage.getItem('qs-range')||'30'}catch(e){return '30'}})(),timer=null;
+function hashParams(){var p={};try{var h=(location.hash||'').replace('#','');h.split('&').forEach(function(x){var i=x.indexOf('=');if(i>0)p[x.slice(0,i)]=x.slice(i+1)})}catch(e){}return p}
+let range=(function(){var p=hashParams();if(p.r)return p.r;try{return localStorage.getItem('qs-range')||'30'}catch(e){return '30'}})(),timer=null;
 
 function loadVisits(){
   const el=$('#s-visits'); if(!el) return;
@@ -1476,6 +1477,7 @@ async function load(){
   }
   if(!timer)timer=setInterval(load,60000);
   if(location.hash==='#menu'&&!$('#app').classList.contains('hide')&&$('#vmenu').classList.contains('hide'))mOpen();
+  else applyHash();
 }
 function render(d){
   setTimeout(moPanels,0);
@@ -1539,9 +1541,9 @@ $('#chips').addEventListener('click',e=>{
   const b=e.target.closest('button[data-r]');if(!b)return;
   range=b.dataset.r;
   try{localStorage.setItem('qs-range',range)}catch(e){}
-  if($('#vmenu').classList.contains('hide')){try{history.replaceState(null,'','#r='+range)}catch(e){}}
+  if($('#vmenu').classList.contains('hide')){try{history.replaceState(null,'','#s='+secOf()+'&r='+range);lastHash=''}catch(e){}}
   try{localStorage.setItem('qs-range',range)}catch(e){}
-  if($('#vmenu').classList.contains('hide')){try{history.replaceState(null,'','#r='+range)}catch(e){}}
+  if($('#vmenu').classList.contains('hide')){try{history.replaceState(null,'','#s='+secOf()+'&r='+range);lastHash=''}catch(e){}}
   [...$('#chips').children].forEach(x=>x.classList.toggle('on',x===b));
   load();
 });
@@ -1565,8 +1567,39 @@ function mOpen(){
 }
 function mClose(){
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
-  $('#vmenu').classList.add('hide');$('#app').classList.remove('hide');try{history.replaceState(null,'','#r='+range)}catch(e){};load();
+  $('#vmenu').classList.add('hide');$('#app').classList.remove('hide');lastHash='';load();
+  setTimeout(function(){try{history.replaceState(null,'','#s='+secOf()+'&r='+range);lastHash=location.hash}catch(e){}},350);
 }
+/* ---- view + section state in the URL: a refresh returns you to the same place ---- */
+var SECK={'الزيارات يوم بيوم':'visits','الطلبات يوم بيوم':'orders','تفصيل يوم بيوم':'detail','تقرير الشهر':'report','الطلبات حسب الفرع':'branch','آخر الطلبات':'last','الطلبات الحية':'live','الحجوزات القادمة':'bookings','إعدادات الحجز':'bset','مواعيد الفرع':'hours','مفتاح السلة':'cartlock','السلة':'cart'};
+var lastHash='';
+function secOf(){
+  var hs=[].slice.call(document.querySelectorAll('h2.h')),y=window.scrollY+140,k='top';
+  hs.forEach(function(h){if(h.offsetTop<=y)k=SECK[h.textContent.trim()]||k});
+  return k;
+}
+function hashNow(){
+  if(!$('#vmenu')||!$('#vmenu').classList.contains('hide'))return;
+  if($('#app').classList.contains('hide'))return;
+  var h='#s='+secOf()+'&r='+range;
+  if(h===lastHash)return;lastHash=h;
+  try{history.replaceState(null,'',h)}catch(e){}
+}
+addEventListener('scroll',function(){clearTimeout(window.__hs);window.__hs=setTimeout(hashNow,250)});
+function applyHash(){
+  var p=hashParams();if(!p.s)return;
+  [].slice.call(document.querySelectorAll('h2.h')).forEach(function(el){
+    if(SECK[el.textContent.trim()]===p.s)setTimeout(function(){window.scrollTo(0,el.offsetTop-70);hashNow()},450);
+  });
+}
+addEventListener('hashchange',function(){
+  var h=(location.hash||'').replace('#','');
+  var inMenu=$('#vmenu')&&!$('#vmenu').classList.contains('hide');
+  if(h==='menu'){if(!inMenu&&!$('#app').classList.contains('hide'))mOpen()}
+  else if(inMenu){$('#vmenu').classList.add('hide');$('#app').classList.remove('hide');lastHash='';load()}
+  else{lastHash='';applyHash()}
+});
+
 async function mLoad(br){
   MBR=br||MBR; $('#mupd').textContent='بيحمّل…';
   try{
