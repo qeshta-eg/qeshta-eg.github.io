@@ -386,7 +386,12 @@ function printReceipt(o,lines){
     '<div class="rl big"><span>الإجمالي</span><b>'+nf(o.total)+' ج.م</b></div><div class="rs">الدفع: '+PAY_AR[o.payment_method]+'</div><hr><div class="rs">شكراً لزيارتكم</div></div>';
   r.innerHTML=h;
   var ip=S.prof.branches&&S.prof.branches.printer_ip;
-  if(ip){eposSend(ip,rcCanvas(receiptRows(o,lines)),true).catch(function(e){var n=document.createElement('div');n.className='err';n.innerHTML='<b>الطباعة المباشرة فشلت ('+esc(e.code||'error')+')</b><br>'+esc(e.message)+'<br><small>'+esc(eposHint(e.code))+'</small><br>اتفتحت طباعة المتصفح بدل ما تضيع الفاتورة.';var c=$('cartL');if(c)c.insertBefore(n,c.firstChild);setTimeout(function(){window.print()},150)});return}
+  if(ip){eposSendSilent(ip,rcCanvas(receiptRows(o,lines)),true).then(function(r){
+      var c=$('cartL');
+      if(c){var n=document.createElement('div');n.className='note';n.id='psent';
+        n.innerHTML='اتبعتت الطباعة على <b dir="ltr">'+esc(ip)+'</b> · المتصفح مش بيأكد وصولها للطابعة. <button class="mini" id="ppr" style="margin-inline-start:6px">طباعة من المتصفح</button>';
+        c.insertBefore(n,c.firstChild);var pb=$('ppr');if(pb)pb.onclick=function(){window.print()}}
+    }).catch(function(e){var n=document.createElement('div');n.className='err';n.innerHTML='<b>الطباعة المباشرة فشلت ('+esc(e.code||'error')+')</b><br>'+esc(e.message)+'<br><small>'+esc(eposHint(e.code))+'</small><br>اتفتحت طباعة المتصفح بدل ما تضيع الفاتورة.';var c=$('cartL');if(c)c.insertBefore(n,c.firstChild);setTimeout(function(){window.print()},150)});return}
   setTimeout(function(){window.print()},150);
 }
 
@@ -425,17 +430,32 @@ function eposErr(code,txt,d){var e=new Error(txt);e.code=code;e.detail=d||{};ret
 function eposHint(code){
   if(code==='timeout')return 'الآي بي غلط، أو الطابعة مقفولة، أو على شبكة تانية غير شبكة الآيباد.';
   if(code==='net')return 'سفاري رفض الاتصال أو الشهادة مش موثوقة. لازم شهادة الطابعة تتركب وتتوثق على الآيباد (الإعدادات ← عام ← حول ← إعدادات الثقة بالشهادات).';
-  if(code==='cors')return 'الاتصال بالطابعة تمام والشهادة مقبولة، بس الطابعة مش بتسمح للصفحة تقرا ردها. الحل: بريدج طباعة محلي في الفرع.';
+  if(code==='cors')return 'الشبكة والشهادة تمام، بس المتصفح مش بيسمح للصفحة تقرا رد الطابعة (CORS). بنبعت الطباعة من غير ما نقرا الرد.';
   if(code==='http')return 'الطابعة ردت بخطأ HTTP — شوف إعدادات ePOS-Print جوه صفحة الطابعة.';
   if(code==='refused')return 'الطابعة وصلها الطلب ورفضته — الموديل غالباً مش بيدعم ePOS-Print أو فيه إعداد مقفول.';
   if(code==='notepos')return 'اللي رد مش خدمة ePOS-Print (مفيش epos-print-response). يعني المسار ده مش خدمة طباعة إبسون على الطابعة دي.';
   return 'شوف إعدادات الطابعة والشبكة.';
 }
-function eposSend(ip,cv,drawer){
-  var xml='<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'+
+function eposXml(cv,drawer){
+  return '<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'+
     (drawer?'<pulse drawer="drawer_1" time="pulse_100"/>':'')+
     '<image width="'+cv.width+'" height="'+cv.height+'" color="color_1" mode="mono">'+rasterB64(cv)+'</image><feed line="3"/><cut type="feed"/></epos-print></s:Body></s:Envelope>';
-  var url='https://'+ip+'/cgi-bin/epos/service.cgi?devid=local_printer&timeout=10000';
+}
+function eposUrl(ip){return 'https://'+ip+'/cgi-bin/epos/service.cgi?devid=local_printer&timeout=10000'}
+function eposSendSilent(ip,cv,drawer){
+  var xml=eposXml(cv,drawer),url=eposUrl(ip),t0=Date.now();
+  var ctl=new AbortController(),tmo=setTimeout(function(){ctl.abort()},12000);
+  return fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:xml,signal:ctl.signal})
+    .then(function(){clearTimeout(tmo);return {sent:true,url:url,ms:Date.now()-t0}})
+    .catch(function(e){clearTimeout(tmo);
+      var ms=Date.now()-t0;
+      if(e&&e.name==='AbortError')throw eposErr('timeout','مفيش رد من https://'+ip+' خلال 12 ثانية.',{url:url,ms:ms});
+      throw eposErr('net','سفاري مقدرش يوصل لـ https://'+ip+' ('+((e&&e.message)||'خطأ شبكة')+').',{url:url,ms:ms});
+    });
+}
+function eposSend(ip,cv,drawer){
+  var xml=eposXml(cv,drawer);
+  var url=eposUrl(ip);
   var t0=Date.now(),ctl=new AbortController(),tmo=setTimeout(function(){ctl.abort()},12000);
   return fetch(url,{method:'POST',headers:{'Content-Type':'text/xml; charset=utf-8','If-Modified-Since':'Thu, 01 Jan 1970 00:00:00 GMT'},body:xml,signal:ctl.signal})
     .then(function(r){clearTimeout(tmo);
@@ -494,9 +514,9 @@ function viewBranches(){
       if(!ip){if(cell)cell.textContent='اكتب الآي بي الأول';return}
       b.disabled=true;b.textContent='بيجرب...';
       if(cell)cell.innerHTML='<span style="opacity:.7">بيبعت طلب طباعة حقيقي على https://'+esc(ip)+' ...</span>';
-      eposSend(ip,rcCanvas([{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:'تجربة طباعة',sz:28},{t:'c',a:'123456 ج.م',sz:30,b:1}]),false)
+      eposSendSilent(ip,rcCanvas([{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:'تجربة طباعة',sz:28},{t:'c',a:'123456 ج.م',sz:30,b:1}]),false)
         .then(function(r){b.disabled=false;b.textContent='اتبعتت ✓';
-          if(cell)cell.innerHTML='<b style="color:#0a7a3d">الطابعة استلمت الطلب</b><br><small>'+esc(r.url)+'<br>الرد في '+r.ms+' مللي</small><br><small>لو مطلعش ورق: شوف ورق/غطا الطابعة.</small>'})
+          if(cell)cell.innerHTML='<b style="color:#0a7a3d">اتبعت طلب طباعة على https://'+esc(ip)+'</b><br><small dir="ltr">'+esc(r.url)+' · '+r.ms+' مللي</small><br><small>المتصفح مش بيقدر يقرا رد الطابعة (CORS)، فالتأكيد الوحيد هو الورق. لو مطلعش ورق: قولّي.</small>'})
         .catch(function(e){b.disabled=false;b.textContent='تجربة طباعة';
           if(cell)cell.innerHTML='<b style="color:#c00">فشل: '+esc(e.code||'error')+'</b><br>'+esc(e.message)+'<br><small style="opacity:.75">'+(e.detail&&e.detail.url?esc(e.detail.url)+' · '+Math.round(e.detail.ms||0)+' مللي':'')+'</small><br><small>'+esc(eposHint(e.code))+'</small>'})}});
   }).catch(fail);
