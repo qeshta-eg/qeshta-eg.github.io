@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/build-icons.yml'
+      - 'tools/tools/build-icons.py'
 
 permissions:
   contents: write
