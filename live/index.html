@@ -172,6 +172,23 @@ h2.h.quiet{color:var(--muted)}
 .rlog .row .p{color:var(--muted);direction:ltr}
 .rlog .row .w{margin-inline-start:auto;color:var(--muted);font-size:11.5px;text-align:left;line-height:1.5}
 .geo{display:inline-block;margin-top:7px;font-size:12px;font-weight:800;color:var(--teal,#0c5e62);text-decoration:none;border:1.5px solid rgba(11,74,79,.18);border-radius:999px;padding:5px 11px;background:#fff}
+
+#rcpt{display:none}
+.o .bkline.pk{background:#e6fbf3;border-color:#9fe3c6;color:#0d6b4f}
+.st.pk{background:#e6fbf3;color:#0d6b4f}
+.kpr{background:#eef7f8;color:#0b5f63;font-weight:800;font-size:12.5px;padding:9px 12px;border-radius:10px}
+@media print{
+ body>*:not(#rcpt){display:none!important}
+ #rcpt{display:block!important;width:72mm;font-family:'Cairo',sans-serif;color:#000;direction:rtl;padding:2mm}
+ #rcpt .rh{font-size:20px;font-weight:800;text-align:center}
+ #rcpt .rs{font-size:13px;font-weight:700;text-align:center;margin-bottom:4px}
+ #rcpt .rl{font-size:12px;font-weight:600;margin:2px 0}
+ #rcpt table{width:100%;border-collapse:collapse;margin:6px 0;font-size:12px}
+ #rcpt th,#rcpt td{border-bottom:1px dashed #000;padding:3px 2px;text-align:right}
+ #rcpt .rt{font-size:14px;font-weight:800;margin-top:4px}
+ #rcpt .rn{font-size:11.5px;margin-top:4px}
+ #rcpt .rf{font-size:10px;text-align:center;margin-top:8px;opacity:.8}
+}
 </style>
 
 <style id="ipad-layer">
@@ -495,6 +512,7 @@ function card(o,kind){
   let acts='';
   const bk=(o.kind==='booking');
   const bkLine=bk?('<div class="bkline'+(o.dep_state==='paid'?' paid':'')+'">حجز — '+esc(schedTxt(o.sched_at))+' · '+(o.pickup?'استلام من الفرع':'توصيل')+'<br>'+(o.dep_state==='paid'?'العربون وصل ✓':'العربون: '+(o.dep_amount!=null?money(o.dep_amount)+' ج.م':'مش محدد'))+'</div>'):'';
+  const pkLine=(o.pickup&&!bk)?'<div class="bkline pk">استلام من الفرع — مفيش توصيل</div>':'';
   if(kind==='pending'&&bk){
     acts='<div class="acts"><button class="gold" data-a="depconfirm" data-o="'+esc(o.order_id)+'">تأكيد استلام العربون</button>'+
          '<button class="ghost" data-a="cancel" data-o="'+esc(o.order_id)+'">إلغاء</button></div>';
@@ -505,19 +523,23 @@ function card(o,kind){
     acts='<div class="acts"><button class="gold" data-a="accept" data-o="'+esc(o.order_id)+'">قبول الطلب</button>'+
          '<button class="ghost" data-a="cancel" data-o="'+esc(o.order_id)+'">إلغاء</button></div>';
   }else if(kind==='preparing'){
+    if(o.pickup){
+      acts='<div class="acts"><button class="ghost" data-a="cancel" data-o="'+esc(o.order_id)+'">إلغاء</button></div>';
+    }else{
     const opts=drivers.filter(d=>d.active).map(d=>'<option value="'+d.id+'">'+esc(d.name)+'</option>').join('');
     acts=(opts?'<div class="asg"><select data-s="'+esc(o.order_id)+'">'+opts+'</select>'+
               '<button data-a="assign" data-o="'+esc(o.order_id)+'">تعيين طيار</button></div>'
              :'<div class="asg"><button data-a="drvopen" style="flex:1;background:#fff;border:1.5px solid var(--line);color:var(--teal)">ضيف طيار الأول</button></div>')+
          '<div class="acts"><button class="ghost" data-a="cancel" data-o="'+esc(o.order_id)+'">إلغاء</button></div>';
+    }
   }else if(kind==='assigned'){
     const opts=drivers.filter(d=>d.active).map(d=>'<option value="'+d.id+'"'+(d.id===o.driver_id?' selected':'')+'>'+esc(d.name)+'</option>').join('');
     acts='<div class="asg"><select data-s="'+esc(o.order_id)+'">'+opts+'</select>'+
          '<button data-a="assign" data-o="'+esc(o.order_id)+'">تغيير</button></div>';
   }
   return '<div class="o '+kind+'">'+
-    '<div class="r1"><b title="'+esc(o.order_id)+'">#'+esc(String(o.order_id).slice(-5))+'</b><span class="st '+kind+'">'+STL[kind]+'</span>'+(bk?'<span class="st bk">حجز</span>':'')+'<span class="t">'+hm(o.created_at)+' · '+ago(o.created_at)+'</span></div>'+
-    bkLine+
+    '<div class="r1"><b title="'+esc(o.order_id)+'">#'+esc(String(o.order_id).slice(-5))+'</b><span class="st '+kind+'">'+STL[kind]+'</span>'+(bk?'<span class="st bk">حجز</span>':'')+(o.pickup&&!bk?'<span class="st pk">استلام</span>':'')+'<span class="t">'+hm(o.created_at)+' · '+ago(o.created_at)+'</span></div>'+
+    bkLine+pkLine+
     '<div class="who">'+esc(o.name||'بدون اسم')+' · <a href="tel:'+esc(o.phone||'')+'">'+esc(o.phone||'')+'</a></div>'+
     (o.addr?'<div class="addr">'+esc(o.addr)+'</div>':'')+(o.lat!=null&&o.lng!=null?'<a class="geo" href="https://maps.google.com/?q='+o.lat+','+o.lng+'" target="_blank" rel="noopener">📍 موقع العميل</a>':'')+
     '<ul class="items">'+lines+'</ul>'+
@@ -525,7 +547,7 @@ function card(o,kind){
     (o.note?'<div class="note">'+esc(o.note)+'</div>':'')+
     (phPaths(o).length?'<div class="kphotos">'+phPaths(o).map(function(pp){return '<div class="kph" data-photo="'+esc(pp)+'">…</div>'}).join('')+'</div>':'')+
     (o.driver_name&&(kind==='assigned'||kind==='on_way')?'<div class="drv">الطيار <b>'+esc(o.driver_name)+'</b><a href="tel:'+esc(o.driver_phone||'')+'">'+esc(o.driver_phone||'')+'</a></div>':'')+
-    acts+'</div>';
+    acts+'<div class="acts"><button class="ghost" data-a="print" data-o="'+esc(o.order_id)+'">طباعة الفاتورة</button></div></div>';
 }
 function sect(title,list,kind,quiet){
   const none=kind==='pending'?'مفيش طلبات جديدة دلوقتي':kind==='booked'?'مفيش حجوزات مؤكدة':'مفيش حاجة هنا';
@@ -546,7 +568,7 @@ function bkBar(){
 function render(done){
   const g=s=>orders.filter(o=>o.status===s);
   const isBk=o=>o.kind==='booking';
-  if(KIOSK){var kp=orders.filter(function(o){return o.status==='pending'}).sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at)});$('#board').innerHTML=kp.length?kp.map(kioskCard).join(''):'<div class="empty" style="padding:48px 16px;font-size:17px;line-height:2">مفيش طلبات جديدة دلوقتي<br><span style="font-size:13px;opacity:.6">الشاشة بتتحدث لوحدها كل شوية</span></div>';paintAlert([]);paintPhotos($('#board'));return;}
+  if(KIOSK){var kp=orders.filter(function(o){return o.status==='pending'||(o.status==='preparing'&&o.pickup)}).sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at)});$('#board').innerHTML=kp.length?kp.map(kioskCard).join(''):'<div class="empty" style="padding:48px 16px;font-size:17px;line-height:2">مفيش طلبات جديدة دلوقتي<br><span style="font-size:13px;opacity:.6">الشاشة بتتحدث لوحدها كل شوية</span></div>';paintAlert([]);paintPhotos($('#board'));return;}
   paintAlert(g('pending').filter(o=>!isBk(o)));
   $('#board').innerHTML=
     bkBar()+
@@ -596,6 +618,7 @@ document.addEventListener('click',async function(ev){
   if(!ev.target.closest('#board')&&!ev.target.closest('#alertbar'))return;
   const a=b.getAttribute('data-a'),o=b.getAttribute('data-o');
   if(a==='drvopen'){openDrv();return}
+  if(a==='print'){printOrder(orders.find(function(x){return x.order_id===o}));return}
   if(busy)return;busy=true;b.disabled=true;
   try{
     if(a==='accept'){
@@ -621,6 +644,9 @@ document.addEventListener('click',async function(ev){
       if(reason===null)return;
       const r=await rpc('qsh_order_reject',{p_token:token,p_order:o,p_reason:reason});
       if(!r||!r.ok)$('#upd').textContent='مش قادر يرفض الطلب — جرب تاني';
+    }else if(a==='pdone'){
+      const r=await rpc('qsh_order_pickup_done',{p_token:token,p_order:o});
+      if(!r||!r.ok)$('#upd').textContent='مش قادر يقفل الطلب — جرب تاني';
     }else if(a==='assign'){
       const sel=document.querySelector('[data-s="'+o+'"]');
       const id=sel?Number(sel.value):0;
@@ -868,6 +894,7 @@ function kioskCard(o){
   return '<div class="o pending kioskcard">'+
     '<div class="r1"><b>#'+esc(String(o.order_id).slice(-5))+'</b>'+
       (bk?'<span class="st bk">حجز</span>':'<span class="st pending">طلب</span>')+
+      (o.pickup&&!bk?'<span class="st pk">استلام من الفرع</span>':'')+
       '<span class="t">'+hm(o.created_at)+' · '+ago(o.created_at)+'</span></div>'+
     (bk?'<div class="bkline">'+esc(schedTxt(o.sched_at))+' · '+(o.pickup?'استلام من الفرع':'توصيل')+'<br>العربون: '+(o.dep_amount!=null?money(o.dep_amount)+' ج.م':'بيتحدد من الفرع')+'</div>':'')+
     '<div class="who">'+esc(o.name||'بدون اسم')+' · <a href="tel:'+esc(o.phone||'')+'">'+esc(o.phone||'')+'</a></div>'+
@@ -879,7 +906,28 @@ function kioskCard(o){
     '<div class="kacts">'+
       '<button class="kacc" data-a="'+(bk?'depconfirm':'accept')+'" data-o="'+esc(o.order_id)+'">قبول</button>'+
       '<button class="krej" data-a="reject" data-o="'+esc(o.order_id)+'">رفض</button>'+
+      '<button class="kpr" data-a="print" data-o="'+esc(o.order_id)+'">طباعة</button>'+
     '</div></div>';
+}
+function printOrder(o){
+  if(!o)return;
+  const b=(branches.find(function(x){return x.key===branch})||{});
+  const items=(Array.isArray(o.items)?o.items:[]);
+  const rows=items.length?items.map(function(it){return '<tr><td>'+esc(it.qty||1)+'</td><td>'+esc(it.name||'')+'</td><td>'+money((Number(it.price)||0)*(Number(it.qty)||1))+'</td></tr>'}).join(''):'<tr><td colspan="3">'+esc(o.items_text||'')+'</td></tr>';
+  const d=new Date(o.created_at||Date.now());
+  let el=document.getElementById('rcpt');
+  if(!el){el=document.createElement('div');el.id='rcpt';document.body.appendChild(el)}
+  el.innerHTML='<div class="rh">قشطة</div>'+
+    '<div class="rs">'+esc(b.name||'')+'</div>'+
+    '<div class="rl">'+(o.kind==='booking'?'حجز':'طلب')+' — '+(o.pickup?'استلام من الفرع':'توصيل')+'</div>'+
+    '<div class="rl">#'+esc(String(o.order_id).slice(-5))+' · '+d.toLocaleString('ar-EG',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</div>'+
+    '<div class="rl">'+esc(o.name||'')+' · '+esc(o.phone||'')+'</div>'+
+    ((!o.pickup&&o.addr)?'<div class="rl">'+esc(o.addr)+'</div>':'')+
+    '<table><thead><tr><th>كمية</th><th>الصنف</th><th>السعر</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<div class="rt">الإجمالي: '+money(o.total)+' ج.م</div>'+
+    (o.note?'<div class="rn">ملاحظات: '+esc(o.note)+'</div>':'')+
+    '<div class="rf">by creative · 01027526300</div>';
+  window.print();
 }
 function askReason(){
   return new Promise(function(res){
