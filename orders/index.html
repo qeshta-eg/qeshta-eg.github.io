@@ -1237,7 +1237,7 @@ const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6
 const HDR={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'};
 const $=s=>document.querySelector(s);
 let token=sessionStorage.getItem('qs-dash')||localStorage.getItem('qs-dash')||'';
-let range='30',timer=null;
+let range=(function(){try{var h=(location.hash||'').replace('#','');if(h.indexOf('r=')===0)return h.slice(2)}catch(e){}try{return localStorage.getItem('qs-range')||'30'}catch(e){return '30'}})(),timer=null;
 
 function loadVisits(){
   const el=$('#s-visits'); if(!el) return;
@@ -1409,7 +1409,9 @@ document.addEventListener('DOMContentLoaded',function(){
   }
 });
 
+function paintRange(){try{[...$('#chips').children].forEach(function(x){if(x.dataset&&x.dataset.r)x.classList.toggle('on',x.dataset.r===range)})}catch(e){}}
 async function boot(){
+  paintRange();
   try{
     const st=await rpc('qsh_state',{});
     if(st&&st.needs_setup){setupMode=true;paintLogin();showLogin('');return}
@@ -1536,6 +1538,10 @@ $('#out').onclick=async()=>{
 $('#chips').addEventListener('click',e=>{
   const b=e.target.closest('button[data-r]');if(!b)return;
   range=b.dataset.r;
+  try{localStorage.setItem('qs-range',range)}catch(e){}
+  if($('#vmenu').classList.contains('hide')){try{history.replaceState(null,'','#r='+range)}catch(e){}}
+  try{localStorage.setItem('qs-range',range)}catch(e){}
+  if($('#vmenu').classList.contains('hide')){try{history.replaceState(null,'','#r='+range)}catch(e){}}
   [...$('#chips').children].forEach(x=>x.classList.toggle('on',x===b));
   load();
 });
@@ -1559,7 +1565,7 @@ function mOpen(){
 }
 function mClose(){
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
-  $('#vmenu').classList.add('hide');$('#app').classList.remove('hide');load();
+  $('#vmenu').classList.add('hide');$('#app').classList.remove('hide');try{history.replaceState(null,'','#r='+range)}catch(e){};load();
 }
 async function mLoad(br){
   MBR=br||MBR; $('#mupd').textContent='بيحمّل…';
