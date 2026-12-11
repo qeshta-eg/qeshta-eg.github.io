@@ -674,8 +674,10 @@ function moChipScroll(){
   try{
     var box=document.querySelector('.chips'),on=box&&box.querySelector('.chip.on');
     if(!box||!on)return;
-    var left=on.offsetLeft-(box.clientWidth/2)+(on.offsetWidth/2);
-    box.scrollTo({left:Math.max(0,left),behavior:'smooth'});
+    var b=box.getBoundingClientRect(),c=on.getBoundingClientRect();
+    var d=(c.left+c.width/2)-(b.left+b.width/2);
+    if(Math.abs(d)<2)return;
+    box.scrollBy({left:d,behavior:'smooth'});
   }catch(e){}
 }
 
