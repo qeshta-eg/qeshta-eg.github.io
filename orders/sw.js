@@ -1,5 +1,5 @@
 // قشطة — لوحة الطلبات: عامل خدمة مستقل بنطاق /orders/ بس (مش بيلمس /app/ ولا الصفحات التانية).
-const CACHE = 'qsh-orders-v8';
+const CACHE = 'qsh-orders-v9';
 const SHELL = ['/orders/', '/orders/index.html', '/orders/manifest.webmanifest'];
 
 self.addEventListener('install', e => {
