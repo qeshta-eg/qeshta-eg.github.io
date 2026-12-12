@@ -386,12 +386,20 @@ function printReceipt(o,lines){
     '<div class="rl big"><span>الإجمالي</span><b>'+nf(o.total)+' ج.م</b></div><div class="rs">الدفع: '+PAY_AR[o.payment_method]+'</div><hr><div class="rs">شكراً لزيارتكم</div></div>';
   r.innerHTML=h;
   var ip=S.prof.branches&&S.prof.branches.printer_ip;
-  if(ip){eposSendSilent(ip,rcCanvas(receiptRows(o,lines)),true).then(function(r){
-      var c=$('cartL');
-      if(c){var n=document.createElement('div');n.className='note';n.id='psent';
-        n.innerHTML='اتبعتت الطباعة على <b dir="ltr">'+esc(ip)+'</b> · المتصفح مش بيأكد وصولها للطابعة. <button class="mini" id="ppr" style="margin-inline-start:6px">طباعة من المتصفح</button>';
-        c.insertBefore(n,c.firstChild);var pb=$('ppr');if(pb)pb.onclick=function(){window.print()}}
-    }).catch(function(e){var n=document.createElement('div');n.className='err';n.innerHTML='<b>الطباعة المباشرة فشلت ('+esc(e.code||'error')+')</b><br>'+esc(e.message)+'<br><small>'+esc(eposHint(e.code))+'</small><br>اتفتحت طباعة المتصفح بدل ما تضيع الفاتورة.';var c=$('cartL');if(c)c.insertBefore(n,c.firstChild);setTimeout(function(){window.print()},150)});return}
+  if(ip){
+    var box=document.createElement('div');box.className='note';box.id='pstat';box.textContent='بيسجل طلب الطباعة...';
+    var cl=$('cartL');if(cl)cl.insertBefore(box,cl.firstChild);
+    var btn=' <button class="mini" id="ppr" style="margin-inline-start:6px">طباعة من المتصفح</button>';
+    printJob('sale',o.id,null,ip,rcCanvas(receiptRows(o,lines)),true,function(st){
+      if(!box.parentNode)return;
+      if(st.state==='printed'){box.className='note';box.innerHTML='<b style="color:#0a7a3d">اتطبع ✓</b>'+btn}
+      else if(st.state==='failed'){box.className='err';box.innerHTML='<b>الطباعة فشلت</b><br><small>'+esc(st.error||'')+'</small><br>'+btn}
+      else if(st.state==='timeout'||st.state==='error'){box.className='err';box.innerHTML='<b>'+esc(printMsg(st))+'</b><br>'+btn}
+      else {box.className='note';box.textContent=printMsg(st)}
+      var pb=$('ppr');if(pb)pb.onclick=function(){window.print()};
+    });
+    return;
+  }
   setTimeout(function(){window.print()},150);
 }
 
@@ -453,6 +461,38 @@ function eposSendSilent(ip,cv,drawer){
       throw eposErr('net','سفاري مقدرش يوصل لـ https://'+ip+' ('+((e&&e.message)||'خطأ شبكة')+').',{url:url,ms:ms});
     });
 }
+/* ---------- print jobs (branch bridge) ---------- */
+function printMsg(st){
+  if(st.state==='sending')return 'بيسجل طلب الطباعة...';
+  if(st.state==='pending')return 'مستني جهاز الطباعة...';
+  if(st.state==='printed')return 'اتطبع ✓';
+  if(st.state==='failed')return 'الطباعة فشلت: '+(st.error||'');
+  if(st.state==='timeout')return 'جهاز الطباعة مش شغال أو مش موصول. الطلب محفوظ ومستني.';
+  return (st.error||'مشكلة في الطباعة');
+}
+function printJob(kind,orderId,branchId,printerIp,cv,drawer,onStatus){
+  var st={state:'sending'};
+  onStatus(st);
+  return api('/rest/v1/rpc/pos_print_job',{method:'POST',body:{p_kind:kind,p_order_id:orderId||null,p_branch_id:branchId||null,p_printer_ip:printerIp||null,p_width:cv.width,p_height:cv.height,p_raster_b64:rasterB64(cv),p_drawer:!!drawer}})
+    .then(function(jid){
+      if(typeof jid!=='string'||jid.length<10)throw new Error('السيرفر مرجعش رقم طلب الطباعة');
+      st.state='pending';onStatus(st);
+      var tries=0,maxtries=13;
+      return new Promise(function(res){
+        var t=setInterval(function(){
+          tries++;
+          api('/rest/v1/print_jobs?id=eq.'+jid+'&select=status,attempts,last_error').then(function(rows){
+            var r=rows&&rows[0];
+            if(r&&r.status==='printed'){clearInterval(t);st.state='printed';st.attempts=r.attempts;onStatus(st);res(st)}
+            else if(r&&r.status==='failed'){clearInterval(t);st.state='failed';st.error=r.last_error||'';onStatus(st);res(st)}
+            else if(tries>=maxtries){clearInterval(t);st.state='timeout';onStatus(st);res(st)}
+            else {st.state='pending';if(r)st.attempts=r.attempts;onStatus(st)}
+          }).catch(function(){if(tries>=maxtries){clearInterval(t);st.state='timeout';onStatus(st);res(st)}});
+        },1500);
+      });
+    })
+    .catch(function(e){st.state='error';st.error=(e&&e.message)||'خطأ';onStatus(st);return st});
+}
 function eposSend(ip,cv,drawer){
   var xml=eposXml(cv,drawer);
   var url=eposUrl(ip);
@@ -497,12 +537,24 @@ function receiptRows(o,lines){
 }
 function viewBranches(){
   api('/rest/v1/branches?select=id,name_ar,printer_ip&order=sort_order').then(function(bs){
-    var h='<h2 style="margin-top:0">الفروع والطابعات</h2><div class="note">اكتب آي بي طابعة الإيصالات لكل فرع (زي اللي في فودكس). أول مرة على كل آيباد: افتح <b dir="ltr">https://آي-بي-الطابعة</b> في سفاري ووافق على الشهادة.</div><div class="scroll"><table><tr><th>الفرع</th><th>آي بي الطابعة</th><th></th><th></th></tr>';
-    bs.forEach(function(b){h+='<tr data-b="'+b.id+'"><td>'+esc(b.name_ar)+'</td><td><input class="ti ip" dir="ltr" placeholder="192.168.1.50" value="'+esc(b.printer_ip||'')+'"></td><td><button class="mini" data-sv="'+b.id+'">احفظ</button></td><td><button class="mini" data-tp="'+b.id+'">تجربة طباعة</button></td></tr>'+
-      '<tr data-tpr="'+b.id+'" class="hide"><td colspan="4" class="tpout" style="font-size:13.5px;line-height:1.7;text-align:start;background:#fbfdfd"></td></tr>'});
+    var h='<h2 style="margin-top:0">الفروع والطابعات</h2><div class="note">الطباعة بتمر على جهاز الطباعة الصغير اللي في الفرع (تابلت أو موبايل أندرويد شغال على نفس شبكة الطابعة). عمود <b>جهاز الطباعة</b> بيقولك شغال ولا لأ. لو مش شغال، استخدم زرار <b>طباعة من المتصفح</b> في شاشة البيع.</div><div class="scroll"><table><tr><th>الفرع</th><th>آي بي الطابعة</th><th>جهاز الطباعة</th><th></th><th></th></tr>';
+    bs.forEach(function(b){h+='<tr data-b="'+b.id+'"><td>'+esc(b.name_ar)+'</td><td><input class="ti ip" dir="ltr" placeholder="192.168.1.50" value="'+esc(b.printer_ip||'')+'"></td><td class="bst" data-bs="'+b.id+'" style="font-size:13px">—</td><td><button class="mini" data-sv="'+b.id+'">احفظ</button></td><td><button class="mini" data-tp="'+b.id+'">تجربة طباعة</button></td></tr>'+
+      '<tr data-tpr="'+b.id+'" class="hide"><td colspan="5" class="tpout" style="font-size:13.5px;line-height:1.7;text-align:start;background:#fbfdfd"></td></tr>'});
     h+='</table></div><div id="serr" class="err hide"></div>';
     body(h);
     var ipOf=function(id){return document.querySelector('[data-b="'+id+'"] .ip').value.trim()};
+    var paintBridge=function(){
+      if(!document.querySelector('[data-bs]'))return;
+      api('/rest/v1/rpc/bridge_status',{method:'POST',body:{}}).then(function(rs){
+        Array.prototype.forEach.call(document.querySelectorAll('[data-bs]'),function(td){td.innerHTML='<span style="opacity:.55">مفيش جهاز</span>'});
+        (rs||[]).forEach(function(r){
+          var td=document.querySelector('[data-bs="'+r.branch_id+'"]');if(!td)return;
+          if(r.online)td.innerHTML='<b style="color:#0a7a3d">شغال</b>'+(r.last_seen?'<br><small style="opacity:.7">'+esc(tm(r.last_seen))+'</small>':'');
+          else td.innerHTML='<b style="color:#c00">مش شغال</b>'+(r.last_seen?'<br><small style="opacity:.7">آخر مرة: '+esc(tm(r.last_seen))+'</small>':'');
+        });
+      }).catch(function(){});
+    };
+    paintBridge();setInterval(paintBridge,20000);
     Array.prototype.forEach.call(document.querySelectorAll('[data-sv]'),function(b){b.onclick=function(){var id=b.getAttribute('data-sv'),ip=ipOf(id);
       if(ip&&!/^[0-9a-zA-Z.\-]+$/.test(ip)){alert('الآي بي مش مظبوط');return}
       b.disabled=true;api('/rest/v1/branches?id=eq.'+id,{method:'PATCH',body:{printer_ip:ip||null}}).then(function(){b.disabled=false;b.textContent='اتحفظ'}).catch(function(e){b.disabled=false;alert(arErr(e))})}});
@@ -513,12 +565,14 @@ function viewBranches(){
       if(trow)trow.classList.remove('hide');
       if(!ip){if(cell)cell.textContent='اكتب الآي بي الأول';return}
       b.disabled=true;b.textContent='بيجرب...';
-      if(cell)cell.innerHTML='<span style="opacity:.7">بيبعت طلب طباعة حقيقي على https://'+esc(ip)+' ...</span>';
-      eposSendSilent(ip,rcCanvas([{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:'تجربة طباعة',sz:28},{t:'c',a:'123456 ج.م',sz:30,b:1}]),false)
-        .then(function(r){b.disabled=false;b.textContent='اتبعتت ✓';
-          if(cell)cell.innerHTML='<b style="color:#0a7a3d">اتبعت طلب طباعة على https://'+esc(ip)+'</b><br><small dir="ltr">'+esc(r.url)+' · '+r.ms+' مللي</small><br><small>المتصفح مش بيقدر يقرا رد الطابعة (CORS)، فالتأكيد الوحيد هو الورق. لو مطلعش ورق: قولّي.</small>'})
-        .catch(function(e){b.disabled=false;b.textContent='تجربة طباعة';
-          if(cell)cell.innerHTML='<b style="color:#c00">فشل: '+esc(e.code||'error')+'</b><br>'+esc(e.message)+'<br><small style="opacity:.75">'+(e.detail&&e.detail.url?esc(e.detail.url)+' · '+Math.round(e.detail.ms||0)+' مللي':'')+'</small><br><small>'+esc(eposHint(e.code))+'</small>'})}});
+      printJob('test',null,id,ip,rcCanvas([{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:'تجربة طباعة',sz:28},{t:'c',a:'123456 ج.م',sz:30,b:1}]),false,function(st){
+        if(!cell)return;
+        if(st.state==='printed'){b.disabled=false;b.textContent='اتطبع ✓';cell.innerHTML='<b style="color:#0a7a3d">الطابعة استلمت وطبعت</b><br><small>لو مفيش ورق: شوف ورق/غطا الطابعة.</small>'}
+        else if(st.state==='sending'||st.state==='pending'){cell.innerHTML='<span style="opacity:.8">'+esc(printMsg(st))+'</span>'}
+        else if(st.state==='failed'){b.disabled=false;b.textContent='تجربة طباعة';cell.innerHTML='<b style="color:#c00">فشلت</b><br>'+esc(st.error||'')+'<br><small>اتأكد إن الطابعة مفتوحة وعلى نفس الشبكة.</small>'}
+        else {b.disabled=false;b.textContent='تجربة طباعة';cell.innerHTML='<b style="color:#c00">'+esc(printMsg(st))+'</b><br><small>بص على شاشة جهاز الطباعة (Termux) وشوف آخر سطر.</small>'}
+      });
+    }});
   }).catch(fail);
 }
 
