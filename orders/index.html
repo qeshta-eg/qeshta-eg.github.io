@@ -327,7 +327,7 @@ async function livePanels(){
       '<div class="litems">'+items+'</div>'+
       (o.addr?'<div class="laddr">'+esc(o.addr)+'</div>':'')+
       '<div class="ltime">'+when(o.created_at)+'</div>'+
-      '<div class="ldone"><button class="donebtn" data-done="'+esc(o.order_id)+'">تم</button></div>'+
+      '<div class="ldone"><button class="donebtn" data-done="'+esc(o.order_id)+'">تم</button><button class="donebtn cancel" data-cancel="'+esc(o.order_id)+'">إلغاء الطلب</button></div>'+
     '</div>';
   }).join(''):'<div class="empty">مفيش طلبات شغالة دلوقتي</div>';
 
@@ -347,6 +347,25 @@ async function livePanels(){
         toastM(e2==='closed'?'الطلب مقفول خلاص':e2==='not_found'?'الطلب مش موجود':'مش قادر أقفل الطلب، جرب تاني');
       }catch(e){toastM('مش قادر أوصل للسيرفر')}
       btn.disabled=false;btn.removeAttribute('data-arm');btn.classList.remove('arm');btn.textContent='تم';
+    };
+  });
+
+  lc.querySelectorAll('[data-cancel]').forEach(btn=>{
+    btn.onclick=async()=>{
+      if(btn.getAttribute('data-arm')!=='1'){
+        btn.setAttribute('data-arm','1');btn.classList.add('arm');btn.textContent='متأكد من الإلغاء؟';
+        setTimeout(()=>{if(btn.getAttribute('data-arm')==='1'){btn.removeAttribute('data-arm');btn.classList.remove('arm');btn.textContent='إلغاء الطلب'}},5000);
+        return;
+      }
+      const id=btn.getAttribute('data-cancel');
+      btn.disabled=true;btn.textContent='…';
+      try{
+        const r=await moRpc('qsh_order_cancel',{p_token:token,p_order:id});
+        if(r&&r.ok){toastM('الطلب اتلغى — الزبون هيشوفه ملغي');await livePanels();try{await load()}catch(e){};try{loadRej()}catch(e){};return}
+        const e2=(r&&r.error)||'';
+        toastM(e2==='delivered'?'الطلب اتسلّم خلاص — مش هينفع يتلغي':e2==='notfound'?'الطلب مش موجود':e2==='wrong_branch'?'الطلب مش على فرعك':'مش قادر ألغي الطلب، جرب تاني');
+      }catch(e){toastM('مش قادر أوصل للسيرفر')}
+      btn.disabled=false;btn.removeAttribute('data-arm');btn.classList.remove('arm');btn.textContent='إلغاء الطلب';
     };
   });
 
@@ -764,6 +783,7 @@ td b{font-weight:800}
 .donebtn{border:0;border-radius:10px;background:var(--teal);color:#fff;font-family:inherit;font-weight:800;font-size:13px;padding:9px 0;width:110px;transition:background .15s}
 .donebtn.arm{background:#b3261e}
 .donebtn[disabled]{opacity:.6}
+.donebtn.cancel{background:#fff;color:#b3261e;border:1.5px solid #e7b4af;margin-inline-start:8px;width:118px}
 .bkline2{margin:5px 0 0;background:#d9f8fa;border:1px solid #99e6e9;border-radius:10px;padding:6px 9px;font-size:11.5px;font-weight:800;color:#147579;line-height:1.6}
 .bkrow2{display:flex;align-items:center;gap:8px;font-size:12.5px;border-bottom:1px solid var(--line);padding:9px 0;flex-wrap:wrap}
 .bkrow2:last-child{border:0}
@@ -1998,8 +2018,20 @@ async function loadRej(){
           '<div>الفرع: <b>'+esc(x.branch_key||'')+'</b> · '+esc(d)+'</div>'+
           '<div>السبب: <b style="color:#a3261e">'+esc(x.reason||'')+'</b></div>'+
           (x.phone?'<div><a href="tel:'+esc(x.phone)+'" style="color:#0e8a90">'+esc(x.phone)+'</a></div>':'')+
+          '<div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+
+            '<span style="background:#fdeceb;color:#a3261e;border-radius:8px;padding:2px 9px;font-weight:800;font-size:11.5px">'+esc(x.status==='cancelled'?'الطلب ملغي':(STL[x.status]||x.status||''))+'</span>'+
+            '<button data-ack="'+esc(x.order_id)+'" style="border:0;border-radius:9px;background:#0e8a90;color:#fff;font-family:inherit;font-weight:800;font-size:12px;padding:7px 13px">تم — شيله</button>'+
+          '</div>'+
         '</div>';
       }).join('')+'</div>';
+    box.querySelectorAll('[data-ack]').forEach(function(b){
+      b.onclick=async function(){
+        var oid=b.getAttribute('data-ack');
+        b.disabled=true;var t0=b.textContent;b.textContent='…';
+        try{var rr=await rpc('qsh_rejection_ack',{p_token:token,p_order:oid});if(rr&&rr.ok){loadRej();return}}catch(e){}
+        b.disabled=false;b.textContent=t0;
+      };
+    });
   }catch(e){}
 }
 </script>
