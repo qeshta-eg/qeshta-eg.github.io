@@ -544,19 +544,28 @@ function viewBranches(){
     body(h);
     var ipOf=function(id){return document.querySelector('[data-b="'+id+'"] .ip').value.trim()};
     var codes={};
+    var codeHtml=function(id){
+      if(!codes[id])return '';
+      return '<br><small dir="ltr" style="opacity:.85;font-size:12px">'+esc(codes[id])+'</small> <button class="mini" data-rot="'+id+'" style="font-size:11px;padding:2px 6px">كود جديد</button>';
+    };
     var paintBridge=function(){
       if(!document.querySelector('[data-bs]'))return;
       api('/rest/v1/rpc/bridge_status',{method:'POST',body:{}}).then(function(rs){
         Array.prototype.forEach.call(document.querySelectorAll('[data-bs]'),function(td){
-          var id=td.getAttribute('data-bs');
-          td.innerHTML='<span style="opacity:.55">مفيش جهاز</span>'+(codes[id]?'<br><small dir="ltr" style="opacity:.85;font-size:12px">'+esc(codes[id])+'</small>':'');
+          td.innerHTML='<span style="opacity:.55">مفيش جهاز</span>'+codeHtml(td.getAttribute('data-bs'));
         });
         (rs||[]).forEach(function(r){
           var td=document.querySelector('[data-bs="'+r.branch_id+'"]');if(!td)return;
-          var code=codes[r.branch_id]?'<br><small dir="ltr" style="opacity:.85;font-size:12px">'+esc(codes[r.branch_id])+'</small>':'';
-          if(r.online)td.innerHTML='<b style="color:#0a7a3d">شغال</b>'+(r.last_seen?'<br><small style="opacity:.7">'+esc(tm(r.last_seen))+'</small>':'')+code;
-          else td.innerHTML='<b style="color:#c00">مش شغال</b>'+(r.last_seen?'<br><small style="opacity:.7">آخر مرة: '+esc(tm(r.last_seen))+'</small>':'')+code;
+          if(r.online)td.innerHTML='<b style="color:#0a7a3d">شغال</b>'+(r.last_seen?'<br><small style="opacity:.7">'+esc(tm(r.last_seen))+'</small>':'')+codeHtml(r.branch_id);
+          else td.innerHTML='<b style="color:#c00">مش شغال</b>'+(r.last_seen?'<br><small style="opacity:.7">آخر مرة: '+esc(tm(r.last_seen))+'</small>':'')+codeHtml(r.branch_id);
         });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-rot]'),function(b){b.onclick=function(){
+          if(!confirm('كود جديد؟ الجهاز اللي شغال بالكود القديم هيقف لحد ما تحط الجديد.'))return;
+          b.disabled=true;
+          api('/rest/v1/rpc/bridge_rotate',{method:'POST',body:{p_branch_id:b.getAttribute('data-rot')}}).then(function(tok){
+            codes[b.getAttribute('data-rot')]=tok;paintBridge();
+          }).catch(function(e){b.disabled=false;alert(arErr(e))});
+        }});
       }).catch(function(){});
     };
     api('/rest/v1/rpc/bridge_token',{method:'POST',body:{}}).then(function(rs){
