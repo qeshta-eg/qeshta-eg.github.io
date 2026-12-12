@@ -50,6 +50,10 @@ while true; do
 done
 """
 
+def is_termux():
+    p = os.environ.get("PREFIX", "")
+    return "com.termux" in p or "com.termux" in sys.executable
+
 def do_install(token):
     home = os.path.expanduser("~")
     d = os.path.join(home, ".qprint")
@@ -66,17 +70,24 @@ def do_install(token):
         os.chmod(tf, 0o600)
     except Exception:
         pass
-    boot_dir = os.path.join(home, ".termux", "boot")
-    os.makedirs(boot_dir, exist_ok=True)
-    boot = os.path.join(boot_dir, "qprint.sh")
-    with open(boot, "w") as f:
-        f.write(BOOT_SCRIPT)
-    os.chmod(boot, 0o755)
     log("installed: " + dst)
     log("token saved: " + tf)
-    log("boot script: " + boot)
-    subprocess.Popen(["bash", boot], start_new_session=True,
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if is_termux():
+        boot_dir = os.path.join(home, ".termux", "boot")
+        os.makedirs(boot_dir, exist_ok=True)
+        boot = os.path.join(boot_dir, "qprint.sh")
+        with open(boot, "w") as f:
+            f.write(BOOT_SCRIPT)
+        os.chmod(boot, 0o755)
+        log("boot script: " + boot)
+        subprocess.Popen(["bash", boot], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        logf = open(os.path.join(d, "log.txt"), "ab")
+        subprocess.Popen([sys.executable, dst, "--token", token.strip()],
+                         start_new_session=True, stdout=logf, stderr=subprocess.STDOUT)
+        print("NOTE: no Termux here, so no boot script was written.")
+        print("Keep this program running in its own window, or add it to your OS startup apps.")
     time.sleep(3)
     logf = os.path.join(d, "log.txt")
     if os.path.exists(logf):
