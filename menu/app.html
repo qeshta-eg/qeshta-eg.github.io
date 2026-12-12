@@ -543,18 +543,25 @@ function viewBranches(){
     h+='</table></div><div id="serr" class="err hide"></div>';
     body(h);
     var ipOf=function(id){return document.querySelector('[data-b="'+id+'"] .ip').value.trim()};
+    var codes={};
     var paintBridge=function(){
       if(!document.querySelector('[data-bs]'))return;
       api('/rest/v1/rpc/bridge_status',{method:'POST',body:{}}).then(function(rs){
-        Array.prototype.forEach.call(document.querySelectorAll('[data-bs]'),function(td){td.innerHTML='<span style="opacity:.55">مفيش جهاز</span>'});
+        Array.prototype.forEach.call(document.querySelectorAll('[data-bs]'),function(td){
+          var id=td.getAttribute('data-bs');
+          td.innerHTML='<span style="opacity:.55">مفيش جهاز</span>'+(codes[id]?'<br><small dir="ltr" style="opacity:.85;font-size:12px">'+esc(codes[id])+'</small>':'');
+        });
         (rs||[]).forEach(function(r){
           var td=document.querySelector('[data-bs="'+r.branch_id+'"]');if(!td)return;
-          if(r.online)td.innerHTML='<b style="color:#0a7a3d">شغال</b>'+(r.last_seen?'<br><small style="opacity:.7">'+esc(tm(r.last_seen))+'</small>':'');
-          else td.innerHTML='<b style="color:#c00">مش شغال</b>'+(r.last_seen?'<br><small style="opacity:.7">آخر مرة: '+esc(tm(r.last_seen))+'</small>':'');
+          var code=codes[r.branch_id]?'<br><small dir="ltr" style="opacity:.85;font-size:12px">'+esc(codes[r.branch_id])+'</small>':'';
+          if(r.online)td.innerHTML='<b style="color:#0a7a3d">شغال</b>'+(r.last_seen?'<br><small style="opacity:.7">'+esc(tm(r.last_seen))+'</small>':'')+code;
+          else td.innerHTML='<b style="color:#c00">مش شغال</b>'+(r.last_seen?'<br><small style="opacity:.7">آخر مرة: '+esc(tm(r.last_seen))+'</small>':'')+code;
         });
       }).catch(function(){});
     };
-    paintBridge();setInterval(paintBridge,20000);
+    api('/rest/v1/rpc/bridge_token',{method:'POST',body:{}}).then(function(rs){
+      (rs||[]).forEach(function(r){codes[r.branch_id]=r.token});
+    }).catch(function(){}).then(function(){paintBridge();setInterval(paintBridge,20000)});
     Array.prototype.forEach.call(document.querySelectorAll('[data-sv]'),function(b){b.onclick=function(){var id=b.getAttribute('data-sv'),ip=ipOf(id);
       if(ip&&!/^[0-9a-zA-Z.\-]+$/.test(ip)){alert('الآي بي مش مظبوط');return}
       b.disabled=true;api('/rest/v1/branches?id=eq.'+id,{method:'PATCH',body:{printer_ip:ip||null}}).then(function(){b.disabled=false;b.textContent='اتحفظ'}).catch(function(e){b.disabled=false;alert(arErr(e))})}});
