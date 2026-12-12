@@ -1873,13 +1873,17 @@ document.getElementById('maddsec').addEventListener('click',async function(){
   },true);
   /* tables -> cards (re-runs as content is re-rendered) */
   function cards(){
-    var ts=document.querySelectorAll('table:not(.cardify)');
+    var ts=document.querySelectorAll('table');
     for(var k=0;k<ts.length;k++){var t=ts[k];
       var hs=[].map.call(t.querySelectorAll('thead th'),function(h){return (h.textContent||'').trim()});
       if(!hs.length)continue;
-      t.classList.add('cardify');
+      if(!t.classList.contains('cardify'))t.classList.add('cardify');
       [].forEach.call(t.querySelectorAll('tbody tr'),function(tr){
-        for(var i=0;i<tr.children.length;i++){if(!tr.children[i].hasAttribute('data-l'))tr.children[i].setAttribute('data-l',hs[i]||'');}
+        var one=tr.children.length===1&&tr.children[0].hasAttribute('colspan');
+        for(var i=0;i<tr.children.length;i++){
+          if(one){if(!tr.children[i].hasAttribute('data-l'))tr.children[i].setAttribute('data-l','');continue}
+          if(!tr.children[i].hasAttribute('data-l'))tr.children[i].setAttribute('data-l',hs[i]||'');
+        }
       });
     }
   }
@@ -2037,4 +2041,4 @@ async function loadRej(){
 </script>
 
 </body>
-</html>
+                    </html>
