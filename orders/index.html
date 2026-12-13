@@ -2260,5 +2260,21 @@ window.qeshtaPOSView=function(view){
  var routes={reports:viewDaily,shifts:viewReports,'daily-history':viewDailyHistory,orders:viewOrders,menu:viewMenu,offers:viewOffers,users:viewUsers,branches:viewBranches};
  if(Object.prototype.hasOwnProperty.call(routes,view)){body('<div class="note" role="status">جاري التحميل...</div>');routes[view]()}
 };
-})();</script></body>
+})();</script>
+<style id="mobile-pilot-rows">
+/* صفوف الطيارين على الموبايل: كل خانة في سطر مريح */
+@media (max-width:480px){
+  .dadd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .dadd input{width:100%;box-sizing:border-box;min-width:0;font-size:16px;padding:10px 12px}
+  .dadd input[data-nm],.dadd input[data-ph]{grid-column:1/-1}
+  .dadd button{grid-column:1/-1;padding:12px;font-size:15px}
+  .dcred{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 12px}
+  .dcred input{width:100%;box-sizing:border-box;min-width:0;font-size:16px;padding:10px 12px}
+  .dcred button{grid-column:1/-1;padding:11px;font-size:14px}
+  .drow{flex-wrap:wrap;row-gap:6px}
+  .drow>div{flex:1 1 100%}
+  .dadd input::placeholder,.dcred input::placeholder{font-size:12px}
+}
+</style>
+</body>
                     </html>
