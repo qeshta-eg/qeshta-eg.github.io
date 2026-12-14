@@ -1,5 +1,5 @@
 // قشطة — لوحة الطلبات: عامل خدمة مستقل بنطاق /orders/ بس (مش بيلمس /app/ ولا الصفحات التانية).
-const CACHE = 'qsh-orders-v13';
+const CACHE = 'qsh-orders-v14';
 const SHELL = ['/orders/', '/orders/index.html', '/orders/manifest.webmanifest'];
 
 self.addEventListener('install', e => {
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   if (u.origin !== location.origin || !u.pathname.startsWith('/orders/')) return;
   if (r.mode === 'navigate') {
     // الشبكة الأول عشان التحديثات توصل، والنسخة المخزنة لما النت يقطع
-    e.respondWith(fetch(r).catch(() => caches.match('/orders/index.html')));
+    e.respondWith(fetch(r,{cache:'reload'}).catch(() => caches.match('/orders/index.html')));
     return;
   }
   e.respondWith(caches.match(r).then(hit => hit || fetch(r)));
