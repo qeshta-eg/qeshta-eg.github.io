@@ -1580,6 +1580,21 @@ async function mThumbs(){
     })(id);
   }
 }
+async function posSyncAppPrices(){
+  try{
+    var r=await fetch(SB+'/rest/v1/rpc/qs_menu',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY},body:'{}'});
+    if(!r.ok)return {ok:false,err:'qs_menu '+r.status};
+    var d=await r.json(),items=[];
+    (d.sections||[]).forEach(function(s){(s.rows||[]).forEach(function(row){
+      var p=row.p||[];if(!row.id||!p.length)return;
+      var v=Number(p[p.length-1]);if(!(v>0))return;
+      items.push({app_id:row.id,price:v});
+    })});
+    if(!items.length)return {ok:false,err:'مفيش أصناف في منيو التطبيق'};
+    var res=await window.qeshtaOwnerSession.pos('/rest/v1/rpc/apply_app_prices',{method:'POST',body:{p_items:items}});
+    return {ok:true,changed:Number((res&&res.changed)||0),sent:items.length};
+  }catch(e){return {ok:false,err:(e&&e.message)||'خطأ'}}
+}
 async function mAct(el){
   var act=el.dataset.mact, id=el.dataset.item, sec=el.dataset.sec;
   try{
@@ -1602,7 +1617,8 @@ async function mAct(el){
       if(!(Number(pr)>0)){toastM('محتاج سعر أكبر من صفر عشان الصنف يظهر في التطبيق');return}
       var nid=MBR+':n'+Date.now().toString(36);
       await rpc('qsh_item_save',{p_token:token,p_id:nid,p_section:sec,p_name:nm,p_price:Number(pr),p_note:'',p_sort:999});
-      toastM('اتضاف');mLoad(MBR);return;
+      var ps2=await posSyncAppPrices();
+      toastM('اتضاف'+(ps2.ok?'':' — الكاشير هيتحدّث خلال 3 دقايق'));mLoad(MBR);return;
     }
     if(act==='item-save'){
       var row=el.closest('.row2[data-item]'), found=mFindItem(id); if(!found)return;
@@ -1612,7 +1628,9 @@ async function mAct(el){
       if(!name){toastM('اكتب اسم الصنف');return}
       if(!(price>0)&&!found.it.soon){toastM('السعر لازم أكبر من صفر — الصنف من غير سعر مش بيظهر في التطبيق');return}
       await rpc('qsh_item_save',{p_token:token,p_id:id,p_section:found.s.id,p_name:name,p_price:price,p_note:note,p_sort:found.it.sort});
-      toastM('اتحفظ');mLoad(MBR);return;
+      var ps=await posSyncAppPrices();
+      toastM('اتحفظ'+(ps.ok?(ps.changed?' — اتحدّث '+ps.changed+' سعر في الكاشير':''):' — الكاشير هيتحدّث خلال 3 دقايق'));
+      mLoad(MBR);return;
     }
     if(act==='item-soon'){
       var fs=mFindItem(id);if(!fs)return;
