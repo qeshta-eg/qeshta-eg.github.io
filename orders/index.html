@@ -981,6 +981,7 @@ body.standalone .no-standalone{display:none!important}
   <header class="bar"><div class="in">
     <button class="x" id="mback">رجوع</button>
     <div class="t"><b>منيو قشطة</b><span id="mupd">—</span></div>
+    <button class="mini-b" id="msync" style="margin-inline-start:auto">مزامنة الكاشير</button>
   </div></header>
   <div class="wrap">
     <div class="chips" id="mchips"></div>
@@ -1522,7 +1523,17 @@ addEventListener('hashchange',function(){
  else applyHash();
  window.scrollTo(0,0);if(!$('#unified-viewbar').hidden)$('#unified-back').focus({preventScroll:true});
 });
-document.addEventListener('DOMContentLoaded',applyHash);
+document.addEventListener('DOMContentLoaded',function(){
+  applyHash();
+  var sb=document.getElementById('msync');
+  if(sb)sb.addEventListener('click',async function(){
+    var b=sb;b.disabled=true;b.textContent='بيزامن…';
+    var r=await posSyncAppPrices();
+    b.disabled=false;b.textContent='مزامنة الكاشير';
+    if(!r.ok){toastM('المزامنة فشلت: '+(r.err||'جرب تاني'));return}
+    toastM(r.changed?('اتزامن — '+r.changed+' سعر اتغير في الكاشير'):'اتزامن — الأسعار زي ما هي');
+  });
+});
 
 async function mLoad(br){
   MBR=br||MBR; $('#mupd').textContent='بيحمّل…';
@@ -1592,7 +1603,7 @@ async function posSyncAppPrices(){
     })});
     if(!items.length)return {ok:false,err:'مفيش أصناف في منيو التطبيق'};
     var res=await window.qeshtaOwnerSession.pos('/rest/v1/rpc/apply_app_prices',{method:'POST',body:{p_items:items}});
-    return {ok:true,changed:Number((res&&res.changed)||0),sent:items.length};
+    return {ok:true,changed:Number((res&&res.changed)||0),sent:items.length,version:(res&&res.version)||null};
   }catch(e){return {ok:false,err:(e&&e.message)||'خطأ'}}
 }
 async function mAct(el){
