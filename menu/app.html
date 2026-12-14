@@ -170,7 +170,7 @@ var URL_='https://ndcgsiafpgpzilpvtvbi.supabase.co';
 var KEY='sb_publishable_8ye8GRgK9sMKGNZLlX0lsA_k2qHsvjO';
 var SK='qeshta.pos.session.v1';
 var ROLE_AR={owner:'مدير',admin:'إداري',cashier:'كاشير',callcenter:'كول سنتر'};
-var S={sess:null,prof:null,tab:'shift',pick:'صباحي',menu:null};
+var S={sess:null,prof:null,tab:'shift',pick:'صباحي',menu:null,ver:null,syncT:null};
 var $=function(i){return document.getElementById(i)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var nf=function(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})};
@@ -234,7 +234,7 @@ function start(){
     $('whoName').textContent=p.full_name||p.username;
     $('whoRole').textContent=(ROLE_AR[p.role]||p.role)+(p.branches?' | '+p.branches.name_ar:'');
     S.tab=(p.role==='owner'||p.role==='admin')?'reports':(p.role==='cashier'?'sale':'shift');
-    show(true);render();
+    initSync();show(true);render();
   });
 }
 function isMgr(){return S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')}
@@ -293,6 +293,27 @@ function itemPct(it){
 }
 function lineOf(l){var it=l.it,p=itemPct(it);return Math.round(l.qty*priceOf(it)*(1-p/100)*100)/100}
 function cartTot(){var s=0,t=0;cart.forEach(function(l){s+=Math.round(l.qty*priceOf(l.it)*100)/100;t+=lineOf(l)});return {sub:s,tot:t,disc:s-t}}
+function syncVersion(){return api('/rest/v1/pos_sync_state?select=version&id=eq.1').then(function(r){return (r&&r[0])?Number(r[0].version):null}).catch(function(){return null})}
+function initSync(){
+  syncVersion().then(function(v){S.ver=v});
+  if(S.syncT)clearInterval(S.syncT);
+  S.syncT=setInterval(checkSync,30000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)checkSync()});
+}
+function checkSync(){
+  if(!S.sess)return;
+  syncVersion().then(function(v){
+    if(v==null||S.ver==null||v===S.ver)return;
+    S.ver=v;S.menu=null;
+    var m=$('mdl');
+    if(m&&!m.classList.contains('hide'))return;
+    if(S.tab==='sale'&&S.prof&&S.prof.role==='cashier'&&$('cartL')){
+      loadMenu().then(function(){drawSale()}).catch(function(){});
+    }
+  });
+}
+function newItem(id){var it=(S.menu&&S.menu.items)||[];for(var i=0;i<it.length;i++)if(it[i].id===id)return it[i];return null}
+function staleLines(){return cart.filter(function(l){var n=newItem(l.it.id);return n&&Number(priceOf(n))!==Number(priceOf(l.it))})}
 function viewSale(){
   Promise.all([
     api('/rest/v1/shifts?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=id,shift_name'),
@@ -389,8 +410,9 @@ function addItem(id){
 function drawCart(){
   var el=$('cartL');if(!el)return;
   if(!cart.length){el.innerHTML='<div class="note">السلة فاضية. اضغط على صنف.</div>';return}
-  var t=cartTot();
-  var h=cart.map(function(l,ix){
+  var t=cartTot(),st=staleLines();
+  var h=st.length?'<div class="msg" style="margin:0 0 8px">فيه '+st.length+' صنف في السلة سعره اتغيّر في المنيو. <button class="mini" id="reprice" style="margin-inline-start:6px">حدّث أسعار السلة</button></div>':'';
+  h+=cart.map(function(l,ix){
     var k=l.it.unit==='kilo';
     return '<div class="ln"><div class="ln1"><span>'+esc(l.it.name_ar)+'</span><b>'+money(lineOf(l))+'</b></div><div class="ln2">'+
       (k?'<span>'+nf(l.qty)+' كيلو</span><button data-e="'+ix+'">تعديل</button>':'<button data-m="'+ix+'">−</button><span class="q">'+nf(l.qty)+'</span><button data-p="'+ix+'">+</button>')+
@@ -407,6 +429,7 @@ function drawCart(){
   q('data-e',function(i){addItem(cart[i].it.id)});
   Array.prototype.forEach.call(el.querySelectorAll('[data-pay]'),function(b){b.onclick=function(){SF.pay=b.getAttribute('data-pay');drawCart()}});
   $('bClr').onclick=function(){cart=[];drawCart()};
+  if($('reprice'))$('reprice').onclick=function(){cart.forEach(function(l){var n=newItem(l.it.id);if(n)l.it=n});drawCart()};
   $('bPay').onclick=function(){
     var b=this;b.disabled=true;b.textContent='جاري الحفظ...';
     var snap=cart.map(function(l){return {it:l.it,qty:l.qty,pct:itemPct(l.it),line:lineOf(l)}});
