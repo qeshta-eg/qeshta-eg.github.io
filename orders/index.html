@@ -2024,6 +2024,23 @@ async function loadRej(){
 "use strict";
 var host=document.getElementById('unified-pos'),managerVersion=0,bridgeTimer=null;
 function api(path,opt){return window.qeshtaOwnerSession.pos(path,opt||{})}
+async function posSyncAppPrices(){
+  try{
+    var r=await fetch(SB+'/rest/v1/rpc/qs_menu',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY},body:'{}'});
+    if(!r.ok)return {ok:false,err:'qs_menu '+r.status};
+    var d=await r.json(),items=[];
+    (d.sections||[]).forEach(function(s){(s.rows||[]).forEach(function(row){
+      var p=row.p||[];if(!row.id||!p.length)return;
+      var v=Number(p[p.length-1]);if(!(v>0))return;
+      items.push({app_id:row.id,price:v});
+    })});
+    if(!items.length)return {ok:false,err:'مفيش أصناف في منيو التطبيق'};
+    var res=await window.qeshtaOwnerSession.pos('/rest/v1/rpc/apply_app_prices',{method:'POST',body:{p_items:items}});
+    return {ok:true,changed:Number((res&&res.changed)||0),sent:items.length,version:(res&&res.version)||null};
+  }catch(e){return {ok:false,err:(e&&e.message)||'خطأ'}}
+}
+window.posSyncAppPrices=posSyncAppPrices;
+
 function managerCurrent(version){return version===managerVersion}
 function body(html){host.innerHTML=html}
 function fail(err){body('<div class="err">'+esc(arErr(err))+'</div>')}
