@@ -1,5 +1,5 @@
 // Cache version changes with every publish (BUILD is the hash of index.html).
-const BUILD='f02a6940';
+const BUILD='724b2f5da3';
 const CACHE='qsapp-'+BUILD;
 const CORE=['./','index.html','manifest.webmanifest'];
 self.addEventListener('install',e=>{

@@ -647,7 +647,7 @@ function home(){
  ${BRANCH.printed?`<button class="card zone row" id="hp"><div class="grow"><div class="val" style="font-size:15px">المنيو المطبوع</div><div class="sub">شوف صور المنيو كاملة</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10797e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-8 8"/></svg></button>`:''}
  ${window.CART_CLOSED?`<div style="margin:12px 2px 2px;background:#fff;border:1px solid rgba(0,0,0,.07);border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:700;color:var(--teal);text-align:center">التوصيل هيتاح قريبًا — الطلب متاح <b>استلام من الفرع</b></div>`:''}<h2 class="h">الأقسام</h2>
  <div class="tiles">${SECTIONS.map(s=>`<button class="tile" data-sec="${s.id}"><b>${s.title}</b><span>${s.items.length} صنف</span></button>`).join('')}</div>
- <div class="cred">by creative · <a href="https://wa.me/201027526300" target="_blank" rel="noopener">01027526300</a></div>`;
+ <div class="cred">اعمل أبلكيشن زي ده 😉 · <a href="https://wa.me/201027526300" target="_blank" rel="noopener">01027526300</a></div>`;
  $('#hq').addEventListener('keydown',e=>{if(e.key==='Enter'){q=e.target.value.trim();go('sections')}});
  $('#hq').addEventListener('input',e=>{q=e.target.value.trim()});
  $('#hq').addEventListener('search',e=>{q=e.target.value.trim();if(q)go('sections')});
@@ -931,7 +931,7 @@ function paintOrder(o){
    (done?'<button class="btn" id="oagain">اطلب تاني</button>':'')+
   '</div>'+
   (o.status==='delivered'?rateHTML(o):'')+
-  '<div class="cred">by creative · <a href="https://wa.me/201027526300" target="_blank" rel="noopener">01027526300</a></div>';
+  '<div class="cred">اعمل أبلكيشن زي ده 😉 · <a href="https://wa.me/201027526300" target="_blank" rel="noopener">01027526300</a></div>';
  if($('#owa'))$('#owa').onclick=function(){location.href='https://wa.me/'+BRANCH.wa+'?text='+encodeURIComponent(waText(ordNum(o)))};
  if($('#oagain'))$('#oagain').onclick=function(){ordSave(null);go('home')};
  if($('#pzopen'))$('#pzopen').onclick=openPuzzle;
@@ -979,7 +979,7 @@ function trackPage(){
    '<button class="btn" id="tgo">اعرض طلبي</button>'+
   '</div>'+
   '<div id="tres" style="margin-top:12px">'+(TRK.list===null?'':trackListHTML())+'</div>'+
-  '<div class="cred">by creative · <a href="https://wa.me/201027526300" target="_blank" rel="noopener">01027526300</a></div>';
+  '<div class="cred">اعمل أبلكيشن زي ده 😉 · <a href="https://wa.me/201027526300" target="_blank" rel="noopener">01027526300</a></div>';
  $('#p-track').onclick=function(ev){
   const c=ev.target.closest('[data-trk]');if(!c)return;
   const o=(TRK.list||[])[Number(c.getAttribute('data-trk'))];if(!o)return;
