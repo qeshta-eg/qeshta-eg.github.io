@@ -623,7 +623,7 @@ function viewSettings(){
      +'<button class="btnp" type="button" data-set="shift">'+(sh&&sh.open?'إغلاق الشيفت':'فتح الشيفت')+'</button></div>';
   out+='<div class="setrow"><div><b>مزامنة البيانات</b><div class="note" style="margin:0">ينزّل أي أصناف أو أسعار جديدة من الداشبورد</div></div>'
      +'<button class="btnp" type="button" data-set="sync">مزامنة</button></div>';
-  out+='<div class="setrow"><div><b>الأجهزة</b><div class="note" style="margin:0">آي بي الطابعة — لسه هتتظبط</div></div><span class="note" style="margin:0">قريب</span></div>';
+  out+='<div class="setrow"><div><b>الأجهزة</b><div class="note" style="margin:0">آي بي الطابعة: '+esc(printerIp())+'</div></div><button class="btnp" type="button" data-set="printer">تغيير</button></div>';
   out+='<div class="setrow"><div><b>فتح الدرج</b><div class="note" style="margin:0">فتح الدرج من غير طلب — لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
   out+='<div class="setrow"><div><b>نهاية اليوم</b><div class="note" style="margin:0">لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
   out+='<div class="setrow"><div><b>إغلاق العهدة</b><div class="note" style="margin:0">لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
@@ -634,6 +634,7 @@ function viewSettings(){
       var k=b.getAttribute('data-set');
       if(k==='shift'){setTab('shift');render();return}
       if(k==='sync'){S.menu=null;loadMenu().then(function(){toastMsg('اتزامنت الأصناف');viewSettings()}).catch(function(){toastMsg('المزامنة فشلت')});return}
+      if(k==='printer'){var cur=printerIp();var v=window.prompt('آي بي الطابعة',cur);if(v===null)return;v=v.trim();if(!/^\d{1,3}(\.\d{1,3}){3}$/.test(v)){toastMsg('آي بي غلط');return}setPrinterIp(v);viewSettings();return}
     };
   });
 }
