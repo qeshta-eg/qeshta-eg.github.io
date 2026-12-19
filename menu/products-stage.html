@@ -175,6 +175,10 @@ td.dt{background:#f9fcfc;white-space:normal;line-height:1.9}
 .iord{position:absolute;inset-inline-start:6px;top:6px;display:flex;flex-direction:column;gap:3px;z-index:2}
 .iord button{width:38px;height:32px;border:1px solid var(--bd);background:#fff;border-radius:9px;cursor:pointer;color:var(--t);font-size:13px}
 .iord button:disabled{opacity:.3}
+
+.mtabs{display:flex;gap:8px;margin:10px 0 14px;flex-wrap:wrap}
+.mtabs button{min-height:46px;padding:0 20px;border:1.5px solid var(--bd);background:#fff;border-radius:999px;font-family:inherit;font-weight:800;font-size:15px;color:var(--t);cursor:pointer}
+.mtabs button.on{background:var(--t);color:#fff;border-color:var(--t)}
 </style>
 <style id="qs-launch-css">
 #qsLaunch{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:1;transition:opacity .34s ease;background:radial-gradient(120% 82% at 50% 34%,#ffffff 0%,#eefbfb 46%,#ddf1f2 100%)}
@@ -1808,32 +1812,240 @@ function menuOrder(arr){
     return String(a.name_ar||'').localeCompare(String(b.name_ar||''),'ar');
   });
 }
-function confirmBox(title,text,okLabel,run){
-  modal('<h2 style="margin-top:0">'+esc(title)+'</h2><div class="note">'+esc(text)+'</div><div id="cErr" class="err hide"></div><div style="display:flex;gap:10px;margin-top:16px"><button class="btn red" id="cOk" style="flex:1">'+esc(okLabel)+'</button><button class="btn sec" id="cNo" style="flex:1">إلغاء</button></div>');
-  $('cNo').onclick=closeModal;
-  $('cOk').onclick=function(){
-    var b=this;b.disabled=true;b.textContent='لحظة...';
-    run(function(msg){closeModal();MF.msg=msg||'تم';MF.reload=1;viewMenu()},
-        function(e){b.disabled=false;b.textContent=okLabel;var x=$('cErr');x.textContent=arErr(e);x.classList.remove('hide')});
-  };
+function menuTabs(cur){
+  var t=[['cats','الأقسام'],['subs','الأصناف'],['items','المنتجات']];
+  return '<div class="mtabs">'+t.map(function(x){
+    return '<button type="button" data-mv="'+x[0]+'" class="'+(cur===x[0]?'on':'')+'">'+x[1]+'</button>';
+  }).join('')+'</div>';
 }
-function saveOrder(rows,kind,done,fail){
-  var jobs=[];
-  rows.forEach(function(r,i){
-    var want=i+1;
-    if(Number(r.sort_order)!==want)jobs.push(api('/rest/v1/'+kind+'?id=eq.'+r.id,{method:'PATCH',body:{sort_order:want}}));
+function viewMenu(){
+  Promise.all([
+    api('/rest/v1/categories?select=id,name_ar,active,sort_order&order=sort_order'),
+    api('/rest/v1/groups?select=id,category_id,name_ar,active,sort_order&order=sort_order'),
+    api('/rest/v1/items?select=id,group_id,name_ar,unit,price,active,image_url,sort_order&order=sort_order&limit=1000'),
+    api('/rest/v1/branches?select=id,name_ar&active=eq.true&order=sort_order'),
+    api('/rest/v1/item_prices?select=item_id,branch_id,price')
+  ]).then(function(r){
+    var cats=menuOrder(r[0]||[]),grps=r[1]||[],items=r[2]||[],brs=r[3]||[],prs=r[4]||[];
+    S.menu=null;
+    if(MF.cat&&!cats.filter(function(c){return c.id===MF.cat}).length)MF.cat=null;
+    if(MF.grp&&!grps.filter(function(g){return g.id===MF.grp}).length)MF.grp=null;
+    if(!MF.view)MF.view='cats';
+    var h=(MF.msg?'<div class="msg">'+esc(MF.msg)+'</div>':'');
+    MF.msg='';
+    var cat=cats.filter(function(c){return c.id===MF.cat})[0]||null;
+    var grp=grps.filter(function(g){return g.id===MF.grp})[0]||null;
+    var catOf={};grps.forEach(function(g){catOf[g.id]=g.category_id});
+    var nameOf={};cats.forEach(function(c){nameOf[c.id]=c.name_ar});
+
+    h+='<h2 style="margin-top:0">قائمة المنتجات</h2>'+menuTabs(MF.view);
+
+    if(MF.view==='cats'){
+      if(cat){
+        var gs=menuOrder(grps.filter(function(g){return g.category_id===cat.id}));
+        var catItems=items.filter(function(i){return gs.some(function(g){return g.id===i.group_id})});
+        h+='<div class="crumb"><button class="mini" id="bk0">‹ كل الأقسام</button><h2>'+esc(cat.name_ar)+'</h2>'+(cat.active?'':'<span class="pill c">مخفي</span>')+'</div>';
+        h+='<div class="note">دوس على القسم الفرعي تشوف أصنافه. السهمين بيغيّروا ترتيبه في الكاشير.</div>';
+        h+='<div class="catgrid">';
+        gs.forEach(function(g,k){
+          var n=items.filter(function(i){return i.group_id===g.id}).length;
+          h+='<div class="subtile"><button class="subopen" data-g="'+g.id+'"><b>'+esc(g.name_ar)+'</b><span>'+n+' صنف</span></button>'+
+             '<div class="updown"><button data-gu="'+g.id+'"'+(k===0?' disabled':'')+' aria-label="فوق">▲</button><button data-gd="'+g.id+'"'+(k===gs.length-1?' disabled':'')+' aria-label="تحت">▼</button></div></div>';
+        });
+        if(!gs.length)h+='<div class="note">مفيش أقسام فرعية هنا لسه.</div>';
+        h+='</div>';
+        h+='<div class="card" style="max-width:560px;margin:6px auto 0"><h2 style="margin-top:0">إضافة قسم فرعي</h2><div class="note">هيتضاف جوه «'+esc(cat.name_ar)+'» وبيظهر في الكاشير.</div><label>الاسم</label><input id="gN"><div id="gerr" class="err hide"></div><button class="btn" id="gAdd">أضف</button></div>';
+        h+='<div class="card" style="max-width:560px;margin:14px auto 0"><h2 style="margin-top:0">القسم الرئيسي</h2><div class="menuactions"><button class="mini" id="cRen">تعديل الاسم</button><button class="mini" id="cHide">'+(cat.active?'إخفاء القسم':'إظهار القسم')+'</button>'+(gs.length||catItems.length?'':'<button class="mini" id="cDel" style="border-color:#c00;color:#c00">حذف القسم</button>')+'</div><div class="note">الإخفاء بيشيل القسم وأصنافه من الكاشير والمنيو، والأصناف ومبيعاتها بتفضل زي ما هي.</div></div>';
+        body(h);
+        bindMenuTabs();
+        $('bk0').onclick=function(){MF.cat=null;viewMenu()};
+        bindSubTiles(gs,items);
+        $('gAdd').onclick=function(){
+          var x=$('gerr');x.classList.add('hide');var nm=$('gN').value.trim();
+          if(!nm){x.textContent='اكتب الاسم';x.classList.remove('hide');return}
+          var b=this;b.disabled=true;b.textContent='بيضيف...';
+          api('/rest/v1/groups',{method:'POST',body:{category_id:cat.id,code:'g'+Date.now().toString(36),name_ar:nm,sort_order:gs.length+1}})
+            .then(function(){MF.msg='اتضاف القسم';viewMenu()})
+            .catch(function(e){b.disabled=false;b.textContent='أضف';x.textContent=arErr(e);x.classList.remove('hide')});
+        };
+        bindCatActions(cat,gs,catItems);
+        return;
+      }
+      h+='<div class="note">اختار القسم الكبير، وبعدين القسم اللي جواه، وبعدين الصنف اللي عايز تعدّله.</div>';
+      h+='<div class="catgrid">';
+      cats.forEach(function(c){
+        var gs=grps.filter(function(g){return g.category_id===c.id});
+        var n=items.filter(function(i){return gs.some(function(g){return g.id===i.group_id})}).length;
+        h+='<button class="cattile'+(c.active?'':' off')+'" data-c="'+c.id+'"><b>'+esc(c.name_ar)+'</b><span>'+gs.length+' قسم فرعي · '+n+' صنف'+(c.active?'':' · مخفي')+'</span></button>';
+      });
+      h+='<button class="cattile add" id="cAdd"><b>+ قسم رئيسي جديد</b><span>زي شرقي أو غربي</span></button>';
+      h+='</div>';
+      body(h);
+      bindMenuTabs();
+      Array.prototype.forEach.call(document.querySelectorAll('[data-c]'),function(b){b.onclick=function(){MF.cat=b.getAttribute('data-c');MF.grp=null;viewMenu()}});
+      $('cAdd').onclick=function(){
+        modal('<h2 style="margin-top:0">قسم رئيسي جديد</h2><div class="note">هيظهر في الكاشير كقسم كبير، وتقدر تضيف تحته أقسام فرعية وأصناف.</div><label>اسم القسم</label><input id="aN" placeholder="مثال: عصائر"><div id="aErr" class="err hide"></div><div style="display:flex;gap:10px;margin-top:14px"><button class="btn" id="aOk" style="flex:1">أضف القسم</button><button class="btn sec" id="aNo" style="flex:1">إلغاء</button></div>');
+        $('aNo').onclick=closeModal;
+        $('aOk').onclick=function(){
+          var b=this,nm=$('aN').value.trim(),x=$('aErr');x.classList.add('hide');
+          if(!nm){x.textContent='اكتب اسم القسم';x.classList.remove('hide');return}
+          b.disabled=true;b.textContent='بيضيف...';
+          api('/rest/v1/categories',{method:'POST',body:{code:'c'+Date.now().toString(36),name_ar:nm,active:true,sort_order:cats.length+1}})
+            .then(function(){closeModal();MF.msg='اتضاف القسم';viewMenu()})
+            .catch(function(e){b.disabled=false;b.textContent='أضف القسم';x.textContent=arErr(e);x.classList.remove('hide')});
+        };
+      };
+      return;
+    }
+
+    if(MF.view==='subs'){
+      if(grp){
+        var gi=menuOrder(items.filter(function(i){return i.group_id===grp.id}));
+        h+='<div class="crumb"><button class="mini" id="bk1">‹ كل الأصناف</button><h2>'+esc(grp.name_ar)+'</h2><span class="pill o">'+esc(nameOf[catOf[grp.id]]||'')+'</span></div>';
+        h+='<div class="note">دوس على أي صنف عشان تعدّل الاسم أو الصورة أو السعر أو الوزن. السهمين بيغيّروا ترتيب الصنف في الكاشير.</div>';
+        h+='<div class="itgrid">';
+        gi.forEach(function(i,k){
+          h+='<div class="itcard'+(i.active?'':' off')+'">'+
+             '<div class="iord"><button data-iu="'+i.id+'"'+(k===0?' disabled':'')+' aria-label="فوق">▲</button><button data-idn="'+i.id+'"'+(k===gi.length-1?' disabled':'')+' aria-label="تحت">▼</button></div>'+
+             '<button class="itopen" data-e="'+i.id+'">'+(i.image_url?'<img class="thumb" src="'+esc(i.image_url)+'">':'')+'<b>'+esc(i.name_ar)+'</b><span class="pr">'+money(i.price)+(i.unit==='kilo'?' <small>/ كيلو</small>':'')+'</span></button></div>';
+        });
+        if(!gi.length)h+='<div class="note">مفيش أصناف في القسم ده لسه.</div>';
+        h+='</div>';
+        h+='<div class="card" style="max-width:560px;margin:6px auto 0"><h2 style="margin-top:0">إضافة صنف</h2><div class="note">هيتضاف جوه «'+esc(grp.name_ar)+'».</div><label>الاسم</label><input id="nN"><label>السعر (لكل الفروع)</label><input id="nP" type="number" step="0.5" min="0" dir="ltr"><label>الوحدة</label><select id="nU"><option value="piece">قطعة</option><option value="kilo">كيلو</option></select><div id="serr" class="err hide"></div><button class="btn" id="nAdd">أضف الصنف</button></div>';
+        body(h);
+        bindMenuTabs();
+        $('bk1').onclick=function(){MF.grp=null;viewMenu()};
+        bindItemTiles(gi,items,brs,prs);
+        $('nAdd').onclick=function(){
+          var x=$('serr');x.classList.add('hide');var nm=$('nN').value.trim();
+          if(!nm){x.textContent='اكتب الاسم';x.classList.remove('hide');return}
+          var b=this;b.disabled=true;b.textContent='بيضيف...';
+          api('/rest/v1/items',{method:'POST',body:{group_id:grp.id,code:'i'+Date.now().toString(36),name_ar:nm,unit:$('nU').value,price:parseFloat($('nP').value)||0,sort_order:gi.length+1}})
+            .then(function(){MF.msg='اتضاف الصنف';viewMenu()})
+            .catch(function(e){b.disabled=false;b.textContent='أضف الصنف';x.textContent=arErr(e);x.classList.remove('hide')});
+        };
+        return;
+      }
+      h+='<div class="note">كل الأقسام الفرعية في كل الأقسام. السهمين بيغيّروا الترتيب جوه القسم بتاعه، والكاشير بيمشي على نفس الترتيب.</div>';
+      var byCat={};
+      grps.forEach(function(g){var c=g.category_id;(byCat[c]=byCat[c]||[]).push(g)});
+      cats.forEach(function(c){
+        var gs=menuOrder(byCat[c.id]||[]);
+        if(!gs.length)return;
+        h+='<h2 style="margin-top:18px">'+esc(c.name_ar)+(c.active?'':' <span class="pill c">مخفي</span>')+'</h2>';
+        h+='<div class="catgrid">';
+        gs.forEach(function(g,k){
+          var n=items.filter(function(i){return i.group_id===g.id}).length;
+          h+='<div class="subtile"><button class="subopen" data-g="'+g.id+'"><b>'+esc(g.name_ar)+'</b><span>'+n+' صنف</span></button>'+
+             '<div class="updown"><button data-gu="'+g.id+'"'+(k===0?' disabled':'')+' aria-label="فوق">▲</button><button data-gd="'+g.id+'"'+(k===gs.length-1?' disabled':'')+' aria-label="تحت">▼</button></div></div>';
+        });
+        h+='</div>';
+      });
+      h+='<div class="card" style="max-width:560px;margin:16px auto 0"><h2 style="margin-top:0">إضافة قسم فرعي</h2><label>القسم الرئيسي</label><select id="gC">'+cats.map(function(c){return '<option value="'+c.id+'">'+esc(c.name_ar)+'</option>'}).join('')+'</select><label>الاسم</label><input id="gN"><div id="gerr" class="err hide"></div><button class="btn" id="gAdd">أضف</button></div>';
+      body(h);
+      bindMenuTabs();
+      bindSubTiles(grps,items);
+      $('gAdd').onclick=function(){
+        var x=$('gerr');x.classList.add('hide');var nm=$('gN').value.trim(),cid=$('gC').value;
+        if(!nm){x.textContent='اكتب الاسم';x.classList.remove('hide');return}
+        var b=this;b.disabled=true;b.textContent='بيضيف...';
+        var n=grps.filter(function(g){return g.category_id===cid}).length;
+        api('/rest/v1/groups',{method:'POST',body:{category_id:cid,code:'g'+Date.now().toString(36),name_ar:nm,sort_order:n+1}})
+          .then(function(){MF.msg='اتضاف القسم';viewMenu()})
+          .catch(function(e){b.disabled=false;b.textContent='أضف';x.textContent=arErr(e);x.classList.remove('hide')});
+      };
+      return;
+    }
+
+    h+='<div class="note">كل المنتجات تحت بعض. دوس على أي صنف تعدّله.</div>';
+    grps.forEach(function(g){
+      var gi=menuOrder(items.filter(function(i){return i.group_id===g.id}));
+      if(!gi.length)return;
+      h+='<h2 style="margin-top:18px">'+esc(g.name_ar)+' <small class="note">('+gi.length+') · '+esc(nameOf[g.category_id]||'')+'</small></h2><div class="itgrid">';
+      gi.forEach(function(i){
+        h+='<div class="itcard'+(i.active?'':' off')+'"><button class="itopen" data-e="'+i.id+'">'+(i.image_url?'<img class="thumb" src="'+esc(i.image_url)+'">':'')+'<b>'+esc(i.name_ar)+'</b><span class="pr">'+money(i.price)+(i.unit==='kilo'?' <small>/ كيلو</small>':'')+'</span></button></div>';
+      });
+      h+='</div>';
+    });
+    h+='<div class="card" style="max-width:560px;margin:18px auto 0"><h2 style="margin-top:0">إضافة صنف</h2><label>القسم الفرعي</label><select id="nG">'+grps.map(function(g){return '<option value="'+g.id+'">'+esc(nameOf[g.category_id]||'')+' · '+esc(g.name_ar)+'</option>'}).join('')+'</select><label>الاسم</label><input id="nN"><label>السعر (لكل الفروع)</label><input id="nP" type="number" step="0.5" min="0" dir="ltr"><label>الوحدة</label><select id="nU"><option value="piece">قطعة</option><option value="kilo">كيلو</option></select><div id="serr" class="err hide"></div><button class="btn" id="nAdd">أضف الصنف</button></div>';
+    body(h);
+    bindMenuTabs();
+    bindItemTiles(items,items,brs,prs);
+    $('nAdd').onclick=function(){
+      var x=$('serr');x.classList.add('hide');var nm=$('nN').value.trim();
+      if(!nm||!$('nG').value){x.textContent='اكتب الاسم واختار القسم';x.classList.remove('hide');return}
+      var b=this;b.disabled=true;b.textContent='بيضيف...';
+      api('/rest/v1/items',{method:'POST',body:{group_id:$('nG').value,code:'i'+Date.now().toString(36),name_ar:nm,unit:$('nU').value,price:parseFloat($('nP').value)||0}})
+        .then(function(){MF.msg='اتضاف الصنف';viewMenu()})
+        .catch(function(e){b.disabled=false;b.textContent='أضف الصنف';x.textContent=arErr(e);x.classList.remove('hide')});
+    };
+  }).catch(fail);
+}
+function bindMenuTabs(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mv]'),function(b){
+    b.onclick=function(){MF.view=b.getAttribute('data-mv');MF.cat=null;MF.grp=null;viewMenu()};
   });
-  if(!jobs.length){done();return}
-  Promise.all(jobs).then(function(){done()}).catch(fail);
 }
-function moveIn(list,id,dir,kind,done,fail){
-  var i=-1;
-  for(var k=0;k<list.length;k++){if(list[k].id===id){i=k;break}}
-  if(i<0)return;
-  var j=i+dir;
-  if(j<0||j>=list.length)return;
-  var a=list[i];list[i]=list[j];list[j]=a;
-  saveOrder(list,kind,done,fail);
+function bindSubTiles(list,items){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-g]'),function(b){
+    b.onclick=function(){MF.grp=b.getAttribute('data-g');MF.view='subs';viewMenu()};
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-gu]'),function(b){
+    b.onclick=function(){
+      var id=b.getAttribute('data-gu');
+      var g=list.filter(function(x){return x.id===id})[0];
+      var sib=menuOrder(list.filter(function(x){return x.category_id===g.category_id}));
+      moveIn(sib,id,-1,'groups',function(){viewMenu()},function(e){alert(arErr(e))});
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-gd]'),function(b){
+    b.onclick=function(){
+      var id=b.getAttribute('data-gd');
+      var g=list.filter(function(x){return x.id===id})[0];
+      var sib=menuOrder(list.filter(function(x){return x.category_id===g.category_id}));
+      moveIn(sib,id,1,'groups',function(){viewMenu()},function(e){alert(arErr(e))});
+    };
+  });
+}
+function bindItemTiles(list,allItems,brs,prs){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-e]'),function(b){
+    b.onclick=function(){editItem(b.getAttribute('data-e'),allItems,brs,prs)};
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-iu]'),function(b){
+    b.onclick=function(){
+      var id=b.getAttribute('data-iu');
+      var it=list.filter(function(x){return x.id===id})[0];
+      var sib=menuOrder(list.filter(function(x){return x.group_id===it.group_id}));
+      moveIn(sib,id,-1,'items',function(){viewMenu()},function(e){alert(arErr(e))});
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-idn]'),function(b){
+    b.onclick=function(){
+      var id=b.getAttribute('data-idn');
+      var it=list.filter(function(x){return x.id===id})[0];
+      var sib=menuOrder(list.filter(function(x){return x.group_id===it.group_id}));
+      moveIn(sib,id,1,'items',function(){viewMenu()},function(e){alert(arErr(e))});
+    };
+  });
+}
+function bindCatActions(cat,gs,catItems){
+  $('cRen').onclick=function(){
+    modal('<h2 style="margin-top:0">اسم القسم الرئيسي</h2><label>الاسم</label><input id="rN" value="'+esc(cat.name_ar)+'"><div id="rErr" class="err hide"></div><div style="display:flex;gap:10px;margin-top:14px"><button class="btn" id="rOk" style="flex:1">احفظ</button><button class="btn sec" id="rNo" style="flex:1">إلغاء</button></div>');
+    $('rNo').onclick=closeModal;
+    $('rOk').onclick=function(){var b=this,nm=$('rN').value.trim(),x=$('rErr');x.classList.add('hide');
+      if(!nm){x.textContent='اكتب الاسم';x.classList.remove('hide');return}
+      b.disabled=true;b.textContent='بيحفظ...';
+      api('/rest/v1/categories?id=eq.'+cat.id,{method:'PATCH',body:{name_ar:nm}}).then(function(){closeModal();MF.msg='اتحفظ الاسم';viewMenu()}).catch(function(e){b.disabled=false;b.textContent='احفظ';x.textContent=arErr(e);x.classList.remove('hide')})};
+  };
+  $('cHide').onclick=function(){
+    var b=this;b.disabled=true;
+    api('/rest/v1/categories?id=eq.'+cat.id,{method:'PATCH',body:{active:!cat.active}}).then(function(){MF.msg=cat.active?'اتخفي القسم':'ظهر القسم';viewMenu()}).catch(function(e){b.disabled=false;alert(arErr(e))});
+  };
+  if($('cDel'))$('cDel').onclick=function(){
+    confirmBox('حذف قسم «'+cat.name_ar+'» نهائي؟','القسم ده مفيهوش أقسام فرعية ولا أصناف، فحذفه مش هيأثر على أي حاجة. الحذف مش بيترجع.','احذف',function(done,fail){
+      api('/rest/v1/categories?id=eq.'+cat.id,{method:'DELETE'}).then(function(){MF.cat=null;done('اتحذف القسم')}).catch(fail);
+    });
+  };
 }
 function mountDanger(id,items){
   var box=$('mDel');if(!box)return;
