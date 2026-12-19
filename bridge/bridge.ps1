@@ -13,6 +13,13 @@ param(
 
 $ErrorActionPreference = "Stop"
 $LogFile = Join-Path $PSScriptRoot "bridge.log"
+try {
+  if ((Test-Path $LogFile) -and ((Get-Item $LogFile).Length -gt 2000000)) {
+    $old = Join-Path $PSScriptRoot "bridge.old.log"
+    if (Test-Path $old) { Remove-Item $old -Force -ErrorAction SilentlyContinue }
+    Move-Item $LogFile $old -Force -ErrorAction SilentlyContinue
+  }
+} catch {}
 $MaxBody = 4 * 1024 * 1024
 
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
@@ -36,6 +43,8 @@ public class QeshtaRaw {
   public static extern bool EndPagePrinter(IntPtr hPrinter);
   [DllImport("winspool.Drv", EntryPoint="WritePrinter", SetLastError=true)]
   public static extern bool WritePrinter(IntPtr hPrinter, IntPtr pBytes, int dwCount, out int dwWritten);
+  [DllImport("kernel32.dll", SetLastError=true)]
+  public static extern uint SetThreadExecutionState(uint esFlags);
 
   static string Err(int code) {
     try { return code + " " + new Win32Exception(code).Message; } catch { return code.ToString(); }
@@ -495,6 +504,7 @@ function Poll-Orders {
         }
         if ($err -eq "") {
           $script:Done[$id] = $true
+          $script:Printed = $script:Printed + 1
           Mark-Printed $id
           Log-Line ("ORDER " + $no + " (" + $id + ") printed " + $bytes.Length + " bytes via " + $via)
         }
@@ -552,6 +562,11 @@ function New-TestReceipt {
   return [QeshtaRaw]::EscPosFromBitmap($bmp)
 }
 
+try {
+  $awake = [QeshtaRaw]::SetThreadExecutionState(0x80000001)
+  Log-Line ("keep-awake requested (SetThreadExecutionState 0x80000001) -> " + $awake)
+} catch { Log-Line ("keep-awake failed: " + $_.Exception.Message) }
+
 $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
 $listener.Start()
 Log-Line ("BRIDGE STARTED on port " + $Port + " | queue=" + $Queue + " | tcp=" + $TcpIp + ":" + $TcpPort)
@@ -590,6 +605,8 @@ $script:LastErr = ""
 $script:LastErrAt = Get-Date
 $script:BranchIp = @{}
 $script:BranchIpAt = @{}
+$script:Printed = 0
+$script:LastBeat = Get-Date
 $script:ErrRepeat = 0
 $script:Headers = @{}
 $script:Cfg = Load-Config
@@ -614,6 +631,14 @@ while ($true) {
       $script:lastPoll = Get-Date
       Refresh-BranchPrinters
       Poll-Orders
+      $hb = 0.0
+      try { $hb = ((Get-Date) - $script:LastBeat).TotalSeconds } catch { $hb = 9999.0 }
+      if ($hb -ge 1800.0) {
+        $script:LastBeat = Get-Date
+        $ipShow = First-PrinterIp
+        if ($ipShow -eq "") { $ipShow = "queue " + $script:ResolvedQueue }
+        Log-Line ("alive - printed this session: " + $script:Printed + " - printer: " + $ipShow)
+      }
     }
     if (-not $listener.Server.Poll(200000, [System.Net.Sockets.SelectMode]::SelectRead)) { continue }
     $client = $listener.AcceptTcpClient()
