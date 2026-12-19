@@ -1785,5 +1785,25 @@ else show(false);
   document.addEventListener('dblclick',function(e){e.preventDefault()},{passive:false});
 })();
 </script>
+<script id="qshAutoupdate">
+(function(){
+  var KEY='cashier';
+  var BUILD='2026-12-19.1935';
+  var VURL='version.json';
+  function check(){
+    fetch(VURL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
+      var latest=v&&v[KEY];
+      if(!latest||latest===BUILD)return;
+      var guard='qshReload_'+KEY;
+      try{if(sessionStorage.getItem(guard)===latest)return;sessionStorage.setItem(guard,latest);}catch(e){}
+      location.replace(location.pathname+'?v='+encodeURIComponent(latest)+(location.hash||''));
+    }).catch(function(){});
+  }
+  check();
+  addEventListener('focus',check);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
+  setInterval(check,300000);
+})();
+</script>
 </body>
 </html>
