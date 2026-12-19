@@ -738,7 +738,7 @@ function viewBranches(){
       var dev=s2?(s2.online?'<b style="color:#0a7a3d">شغال</b>':'<b style="color:#c00">مش شغال</b>'+(s2.last_seen?'<br><small style="opacity:.7">آخر مرة: '+esc(tm(s2.last_seen))+'</small>':'')):'<span style="opacity:.55">مفيش جهاز</span>';
       h+='<tr><td><b>'+esc(b.name_ar)+'</b></td><td dir="ltr" style="font-size:13px;opacity:.8">'+esc(b.code)+'</td>'+
         '<td style="font-size:13.5px">'+esc(b.address_ar||'—')+'</td><td dir="ltr" style="font-size:13.5px">'+esc(b.phone||'—')+'</td>'+
-        '<td dir="ltr" style="font-size:13.5px">'+esc(b.printer_ip||'—')+'</td><td style="font-size:13px">'+dev+'</td>'+
+        (b.printer_ip?'<td dir="ltr" style="font-size:13.5px"><b>'+esc(b.printer_ip)+'</b></td>':'<td><span style="color:#b45309;font-weight:700;font-size:12.5px">مش متظبط</span></td>')+'<td style="font-size:13px">'+dev+'</td>'+
         '<td><span class="pill '+(b.active?'o':'c')+'">'+(b.active?'شغال':'موقوف')+'</span></td>'+
         '<td><button class="mini" data-ed="'+b.id+'">تعديل</button></td></tr>';
     });
@@ -749,7 +749,8 @@ function viewBranches(){
       '<div><label>الترتيب في القايمة</label><input id="bS" type="number" min="1" step="1" dir="ltr" value="'+(bs.length+1)+'"></div></div>'+
       '<label>العنوان</label><input id="bA" placeholder="الشارع والمنطقة">'+
       '<div class="bg2"><div><label>التليفون</label><input id="bP" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div>'+
-      '<div><label>آي بي الطابعة (اختياري)</label><input id="bI" dir="ltr" placeholder="192.168.1.50"></div></div>'+
+      '<div><label>آي بي الطابعة (اختياري)</label><input id="bI" dir="ltr" placeholder="192.168.1.150"></div></div>'+
+      '<div class="note" style="margin:0 0 12px">اكتب آي بي الطابعة لو موصولة بالشبكة. لو موصولة USB سيبها فاضية.</div>'+
       '<div id="bErr" class="err hide"></div><button class="btn" id="bAdd">أضف الفرع</button></div>';
     body(h);
     var ipOk=function(ip){return !ip||/^[0-9a-zA-Z.\-]+$/.test(ip)};
@@ -783,7 +784,8 @@ function editBranch(b){
     '<div><label>الترتيب</label><input id="eS" type="number" min="1" step="1" dir="ltr" value="'+(b.sort_order||1)+'"></div></div>'+
     '<label>العنوان</label><input id="eA" value="'+esc(b.address_ar||'')+'">'+
     '<div class="bg2"><div><label>التليفون</label><input id="eP" dir="ltr" inputmode="tel" value="'+esc(b.phone||'')+'"></div>'+
-    '<div><label>آي بي الطابعة</label><input id="eI" dir="ltr" placeholder="192.168.1.50" value="'+esc(b.printer_ip||'')+'"></div></div>'+
+    '<div><label>آي بي الطابعة</label><input id="eI" dir="ltr" placeholder="192.168.1.150" value="'+esc(b.printer_ip||'')+'"></div></div>'+
+    '<div class="note" style="margin:0 0 12px">اكتب آي بي الطابعة لو موصولة بالشبكة. لو موصولة USB سيبها فاضية.</div>'+
     '<label>الحالة</label><select id="eAct"><option value="true"'+(b.active?' selected':'')+'>شغال</option><option value="false"'+(!b.active?' selected':'')+'>موقوف</option></select>'+
     '<div id="eErr" class="err hide"></div>'+
     '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn" id="eSave" style="flex:1;margin-top:0">احفظ</button><button class="btn sec" id="eCancel" style="flex:1;margin-top:0">إلغاء</button></div>';
