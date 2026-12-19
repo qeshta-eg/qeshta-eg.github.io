@@ -962,13 +962,22 @@ function b64bytes(arr){var CH=8192,parts=[];for(var i=0;i<arr.length;i+=CH){part
 function bridgePrint(cv,ip,cb){
   var body={queue:printerQueue(),ip:ip,port:9100,data:b64bytes(escposBytes(cv))};
   var done=false,fin=function(e){if(done)return;done=true;cb(e)};
-  var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
-  var t=setTimeout(function(){if(ctl){try{ctl.abort()}catch(e){}};fin('timeout')},3500);
+  var c1=(typeof AbortController!=='undefined')?new AbortController():null;
+  var t1=setTimeout(function(){if(c1){try{c1.abort()}catch(e){}};fin('bridge not running')},1800);
   try{
-    fetch('http://127.0.0.1:9111/print',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctl?ctl.signal:undefined})
-      .then(function(r){return r.json()}).then(function(j){clearTimeout(t);fin((j&&j.ok)?null:((j&&j.error)||'failed'))})
-      .catch(function(e){clearTimeout(t);fin((e&&e.message)||'unreachable')});
-  }catch(e){clearTimeout(t);fin('unreachable')}
+    fetch('http://127.0.0.1:9111/ping',{method:'GET',signal:c1?c1.signal:undefined})
+      .then(function(r){return r.json()})
+      .then(function(){
+        clearTimeout(t1);
+        var c2=(typeof AbortController!=='undefined')?new AbortController():null;
+        var t2=setTimeout(function(){if(c2){try{c2.abort()}catch(e){}};fin('bridge timeout (15s)')},15000);
+        fetch('http://127.0.0.1:9111/print',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c2?c2.signal:undefined})
+          .then(function(r){return r.json().then(function(j){return {s:r.status,j:j}}).catch(function(){return {s:r.status,j:null}})})
+          .then(function(x){clearTimeout(t2);fin((x.j&&x.j.ok)?null:((x.j&&x.j.error)||('HTTP '+x.s)))})
+          .catch(function(e){clearTimeout(t2);fin((e&&e.message)||'print request failed')});
+      })
+      .catch(function(){clearTimeout(t1);fin('bridge not running')});
+  }catch(e){clearTimeout(t1);fin('bridge not running')}
 }
 function printMode(){try{return localStorage.getItem('qeshta.pos.print.mode')||'browser'}catch(e){return 'browser'}}
 function printReceipt(o,lines){
@@ -990,7 +999,7 @@ function printReceipt(o,lines){
     var clB=$('cartL');if(clB)clB.insertBefore(boxB,clB.firstChild);
     bridgePrint(rcCanvas(receiptRows(o,lines)),ip,function(err){
       if(!err){if(boxB.parentNode){boxB.className='note';boxB.innerHTML='<b style="color:#0a7a3d">اتطبع ✓</b>'+btn}var pb0=$('ppr');if(pb0)pb0.onclick=function(){window.print()};return}
-      if(boxB.parentNode){boxB.className='note';boxB.innerHTML='الطابعة مش متوصلة — فتحت نافذة الطباعة'+btn}
+      if(boxB.parentNode){boxB.className='note';boxB.innerHTML='الطابعة مش متوصلة — '+esc(err)+'<br><small>فتحت نافذة الطباعة</small>'+btn}
       var pb1=$('ppr');if(pb1)pb1.onclick=function(){window.print()};
       setTimeout(function(){window.print()},150);
     });
@@ -2239,7 +2248,7 @@ else show(false);
 <script id="qshAutoupdate">
 (function(){
   var KEY='cashier';
-  var BUILD='2026-12-19.2315';
+  var BUILD='2026-12-19.2350';
   var VURL='version.json';
   function check(){
     fetch(VURL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
