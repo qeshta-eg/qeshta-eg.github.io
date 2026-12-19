@@ -180,7 +180,27 @@ body{padding-bottom:58px}
 .radios button.on{border-color:var(--t);background:var(--tl);color:var(--td)}
 .xbtn{position:sticky;top:0;float:left;border:0;background:transparent;font-size:26px;line-height:1;color:var(--mu);cursor:pointer;padding:0 4px}
 .bg2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.bg2>div{min-width:0}@media(max-width:620px){.bg2{grid-template-columns:1fr}}
-</style>
+/* ---- branch race strip (percentages only, no money) ---- */
+.qshare{display:flex;align-items:center;gap:10px;background:#0b4a4f;color:#eaf6f5;padding:7px 14px;font-size:12.5px;line-height:1.2;border-bottom:1px solid rgba(255,255,255,.08);flex-wrap:wrap;row-gap:6px}
+.qshare.hide{display:none}
+.qshare svg.qsd{width:24px;height:24px;flex:0 0 24px;display:block}
+.qmine{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.95);color:#0b4a4f;border-radius:999px;padding:4px 10px;font-weight:800;flex:0 0 auto}
+.qmine .qlbl{font-size:11px;font-weight:700;opacity:.75}
+.qmine .qpc{font-weight:900}
+.qmine .qrk{font-size:11px;font-weight:700;opacity:.8;background:rgba(11,74,79,.1);border-radius:999px;padding:1px 6px}
+.qgap{opacity:.85;font-size:12px}
+.qrank{display:flex;align-items:center;gap:12px;margin-inline-start:auto;flex-wrap:wrap;row-gap:4px}
+.qsb{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto}
+.qdot{width:8px;height:8px;border-radius:2px;display:inline-block;flex:0 0 8px}
+.qno{opacity:.55;font-size:11px;font-weight:700}
+.qnm{opacity:.95;max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qpc2{font-weight:800}
+.qempty{opacity:.8}
+@media(max-width:900px){.qshare{font-size:12px;gap:8px}.qrank{gap:9px}.qnm{max-width:6em}}
+@media(max-width:700px){.qgap{display:none}}
+@media(max-width:620px){.qrank{display:none}}
+.bnav{flex-wrap:wrap;row-gap:6px}
+.bnav button[data-race]{font-size:12.5px;padding:0 11px}</style>
 <style id="qs-launch-css">
 #qsLaunch{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:1;transition:opacity .34s ease;background:radial-gradient(120% 82% at 50% 34%,#ffffff 0%,#eefbfb 46%,#ddf1f2 100%)}
 #qsLaunch.qsL-out{opacity:0}
@@ -255,6 +275,7 @@ body{padding-bottom:58px}
     <button id="bAcct" type="button" title="حسابي" aria-label="حسابي">👤</button>
     <button id="bOut" type="button">خروج</button>
   </div>
+  <div id="qShare" class="qshare hide" aria-label="ترتيب الفروع بالنسبة المئوية"></div>
   <div id="navBd" class="navbd"></div>
   <div class="wrap" id="main"></div>
 </section>
@@ -2277,6 +2298,125 @@ else show(false);
   addEventListener('focus',check);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
   setInterval(check,300000);
+})();
+</script>
+<script>
+/* Branch race strip: percentages only, never money. Reads pos_branch_share (7-day window, same as the dashboard donut). */
+(function(){
+  var U='https://ndcgsiafpgpzilpvtvbi.supabase.co';
+  var K='sb_publishable_8ye8GRgK9sMKGNZLlX0lsA_k2qHsvjO';
+  var SK='qeshta.pos.session.cashier.v1';
+  var COL=['#7fd6d9','#40adb3','#e8a33d','#b39ddb','#ef9a9a','#a5d6a7','#bcaaa4','#90caf9'];
+  var BOX=document.getElementById('qShare');
+  if(!BOX)return;
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function cairoDay(d){return new Date(d.getTime()+2*3600e3).toISOString().slice(0,10)}
+  function sess(){try{return JSON.parse(localStorage.getItem(SK)||'null')}catch(e){return null}}
+  function ring(list){
+    var r=12,c=2*Math.PI*r,off=0,seg='';
+    if(!list.length){seg='<circle r="'+r+'" cx="18" cy="18" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="6"></circle>'}
+    else list.forEach(function(b,i){
+      var len=c*(b.pct/100);if(len<=0)return;
+      seg+='<circle r="'+r+'" cx="18" cy="18" fill="none" stroke="'+COL[i%COL.length]+'" stroke-width="6" stroke-dasharray="'+len+' '+(c-len)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 18 18)"></circle>';
+      off+=len;
+    });
+    return '<svg class="qsd" viewBox="0 0 36 36" aria-hidden="true">'+seg+'</svg>';
+  }
+  var LAST={list:[],me:''};
+  function paint(list,me){
+    LAST={list:list,me:me};
+    if(!list.length){
+      BOX.innerHTML=ring([])+'<span class="qempty">الترتيب بيتحدّث أول ما تبدأ مبيعات الفروع</span>';
+      BOX.classList.remove('hide');return;
+    }
+    var idx=-1;
+    for(var i=0;i<list.length;i++){if(list[i].name===me){idx=i;break}}
+    var mineHtml='',gap='';
+    if(idx>=0){
+      var own=list[idx],rank=(idx+1)+' من '+list.length;
+      if(idx>0)gap='<span class="qgap">فاضل '+(list[idx-1].pct-own.pct).toFixed(1)+' نقطة للمركز اللي قبله</span>';
+      else if(list.length>1)gap='<span class="qgap">متقدم بـ '+(own.pct-list[1].pct).toFixed(1)+' نقطة</span>';
+      mineHtml='<span class="qmine"><span class="qlbl">فرعك</span><span>'+esc(own.name)+'</span><span class="qpc">'+own.pct.toFixed(1)+'%</span><span class="qrk">'+rank+'</span></span>'+gap;
+    }
+    var top=list.slice(0,3);
+    var rankHtml=top.map(function(b,i){
+      return '<span class="qsb"><i class="qdot" style="background:'+COL[i%COL.length]+'"></i><span class="qno">'+(i+1)+'</span><span class="qnm">'+esc(b.name)+'</span><span class="qpc2">'+b.pct.toFixed(1)+'%</span></span>';
+    }).join('');
+    BOX.innerHTML=ring(top)+mineHtml+'<span class="qrank">'+rankHtml+'</span>';
+    BOX.classList.remove('hide');
+  }
+
+  function bigRing(list){
+    var r=64,c=2*Math.PI*r,off=0,seg='';
+    if(!list.length){seg='<circle r="'+r+'" cx="80" cy="80" fill="none" stroke="#e2eeed" stroke-width="26"></circle>'}
+    list.forEach(function(b,i){
+      var len=c*(b.pct/100);if(len<=0)return;
+      seg+='<circle r="'+r+'" cx="80" cy="80" fill="none" stroke="'+COL[i%COL.length]+'" stroke-width="26" stroke-dasharray="'+len+' '+(c-len)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 80 80)"></circle>';
+      off+=len;
+    });
+    return '<svg viewBox="0 0 160 160" style="width:190px;height:190px;flex:0 0 auto">'+seg+'</svg>';
+  }
+  function openPage(){
+    var old=document.getElementById('qRacePage');
+    if(old&&old.parentNode)old.parentNode.removeChild(old);
+    var list=LAST.list||[],me=LAST.me||'';
+    var d=document.createElement('div');
+    d.id='qRacePage';
+    d.style.cssText='position:fixed;inset:0;z-index:80;background:#f4fbfb;overflow:auto;padding:14px 14px 24px';
+    var rows='';
+    if(!list.length){
+      rows='<div class="note" style="text-align:center;padding:30px 10px">الترتيب بيتحدّث أول ما تبدأ مبيعات الفروع.</div>';
+    }else{
+      list.forEach(function(b,i){
+        var mine=(b.name===me);
+        rows+='<div style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid '+(mine?'#0b4a4f':'#e2eeed')+';border-radius:14px;padding:12px 14px;margin-bottom:8px'+(mine?';box-shadow:0 0 0 2px rgba(11,74,79,.12)':'')+'">'+
+          '<i style="width:10px;height:10px;border-radius:3px;background:'+COL[i%COL.length]+';flex:0 0 10px"></i>'+
+          '<span style="opacity:.55;font-weight:800;font-size:13px;min-width:18px">'+(i+1)+'</span>'+
+          '<span style="flex:1;font-weight:800;font-size:17px">'+esc(b.name)+(mine?' <span style="background:#0b4a4f;color:#fff;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800">فرعك</span>':'')+'</span>'+
+          '<b style="font-size:18px;color:#0b4a4f">'+b.pct.toFixed(1)+'%</b></div>';
+      });
+    }
+    d.innerHTML='<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">'+
+      '<button type="button" id="qRaceBack" style="min-height:44px;padding:0 16px;border:1.5px solid #0b4a4f;background:#fff;color:#0b4a4f;border-radius:12px;font-family:inherit;font-weight:800;cursor:pointer">‹ رجوع</button>'+
+      '<b style="font-size:19px">ترتيب الفروع</b></div>'+
+      '<div style="text-align:center;font-weight:800;font-size:15px;color:#0b4a4f;margin:2px 0 10px">كل طلب بيحرّك الترتيب — كمّل</div>'+
+      '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border:1px solid #e2eeed;border-radius:16px;padding:16px;margin-bottom:12px">'+bigRing(list)+
+      '<div style="font-size:13px;opacity:.7;text-align:center">نسبة كل فرع من مبيعات كل الفروع في آخر ٧ أيام</div></div>'+rows;
+    document.body.appendChild(d);
+    document.getElementById('qRaceBack').onclick=function(){d.parentNode.removeChild(d)};
+  }
+  function ensureTab(){
+    var bars=document.querySelectorAll('.bnav');
+    for(var i=0;i<bars.length;i++){
+      var bar=bars[i];
+      if(bar.querySelector('[data-race]'))continue;
+      var b=document.createElement('button');
+      b.type='button';b.setAttribute('data-race','1');
+      b.innerHTML='<i>\uD83C\uDFC6</i>اعرف ترتيبك';
+      b.onclick=function(e){e.preventDefault();e.stopPropagation();openPage()};
+      bar.appendChild(b);
+    }
+  }
+  function load(){
+    var s=sess();
+    if(!s||!s.access_token){BOX.classList.add('hide');return}
+    var t=new Date(),to=cairoDay(t),from=cairoDay(new Date(t.getTime()-6*864e5));
+    var H={apikey:K,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'};
+    Promise.all([
+      fetch(U+'/rest/v1/rpc/pos_branch_share',{method:'POST',headers:H,body:JSON.stringify({p_from:from,p_to:to})}).then(function(r){if(!r.ok)throw new Error('x'+r.status);return r.json()}),
+      fetch(U+'/rest/v1/profiles?id=eq.'+s.uid+'&select=branches(name_ar)',{headers:H}).then(function(r){return r.json()}).catch(function(){return []})
+    ]).then(function(res){
+      var rows=res[0]||[],me=(res[1]&&res[1][0]&&res[1][0].branches)?res[1][0].branches.name_ar:'';
+      var list=rows.map(function(x){return {name:x.branch,pct:Number(x.pct)||0}}).filter(function(b){return b.pct>0});
+      paint(list,me);
+    }).catch(function(){BOX.classList.add('hide')});
+  }
+  setInterval(ensureTab,1200);
+  ensureTab();
+  addEventListener('resize',function(){load()});
+  setInterval(load,300000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+  load();
 })();
 </script>
 </body>
