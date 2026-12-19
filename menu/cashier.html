@@ -336,6 +336,21 @@ function fail(e){body('<div class="err">'+esc(arErr(e))+'</div>')}
 
 /* ---------- sale (cashier) ---------- */
 var cart=[],SF={cat:null,grp:null,q:'',pay:'cash'};
+var SALESK='qeshta.sale.draft.v1';
+function saleSave(){try{localStorage.setItem(SALESK,JSON.stringify({lines:cart.map(function(l){return {id:l.it.id,qty:l.qty}}),pay:SF.pay}))}catch(e){}}
+function saleClear(){try{localStorage.removeItem(SALESK)}catch(e){}}
+function saleLoad(){
+  try{
+    var d=JSON.parse(localStorage.getItem(SALESK)||'null');
+    if(!d||!d.lines||!d.lines.length)return;
+    if(d.pay)SF.pay=d.pay;
+    var its=(S.menu&&S.menu.items)||[];
+    cart=d.lines.map(function(x){
+      var it=its.filter(function(i){return i.id===x.id})[0];
+      return it?{it:it,qty:Number(x.qty)||1}:null;
+    }).filter(function(x){return !!x});
+  }catch(e){}
+}
 function loadMenu(){
   if(S.menu)return Promise.resolve(S.menu);
   return Promise.all([
@@ -396,6 +411,7 @@ function viewSale(){
   ]).then(function(r){
     var sh=r[0]&&r[0][0];
     if(!sh){body('<div class="card" style="max-width:520px;margin:0 auto"><div class="msg">افتح شيفت الأول عشان تبدأ البيع.</div><button class="btn" id="goShift">افتح شيفت</button></div>');$('goShift').onclick=function(){S.tab='shift';render()};return}
+    saleLoad();
     drawSale();
   }).catch(fail);
 }
@@ -484,6 +500,7 @@ function addItem(id){
 }
 function drawCart(){
   var el=$('cartL');if(!el)return;
+  if(cart.length)saleSave();else saleClear();
   if(!cart.length){el.innerHTML='<div class="note">السلة فاضية. اضغط على صنف.</div>';return}
   var t=cartTot(),st=staleLines();
   var h=st.length?'<div class="msg" style="margin:0 0 8px">فيه '+st.length+' صنف في السلة سعره اتغيّر في المنيو. <button class="mini" id="reprice" style="margin-inline-start:6px">حدّث أسعار السلة</button></div>':'';
@@ -510,7 +527,7 @@ function drawCart(){
     var snap=cart.map(function(l){return {it:l.it,qty:l.qty,pct:itemPct(l.it),line:lineOf(l)}});
     api('/rest/v1/rpc/create_order',{method:'POST',body:{p_items:cart.map(function(l){return {item_id:l.it.id,qty:l.qty}}),p_payment:SF.pay}})
       .then(function(o){
-        cart=[];printReceipt(o,snap);drawCart();
+        cart=[];saleClear();printReceipt(o,snap);drawCart();
         var n=document.createElement('div');n.className='msg';n.textContent='تم. رقم النداء '+(o.call_no||'')+' | فاتورة '+o.order_no+' | '+money(o.total);
         var c=$('cartL');c.insertBefore(n,c.firstChild);setTimeout(function(){if(n.parentNode)n.parentNode.removeChild(n)},6000);
       })
