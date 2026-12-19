@@ -13,13 +13,6 @@ param(
 
 $ErrorActionPreference = "Stop"
 $LogFile = Join-Path $PSScriptRoot "bridge.log"
-try {
-  if ((Test-Path $LogFile) -and ((Get-Item $LogFile).Length -gt 2000000)) {
-    $old = Join-Path $PSScriptRoot "bridge.old.log"
-    if (Test-Path $old) { Remove-Item $old -Force -ErrorAction SilentlyContinue }
-    Move-Item $LogFile $old -Force -ErrorAction SilentlyContinue
-  }
-} catch {}
 $MaxBody = 4 * 1024 * 1024
 
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
@@ -43,8 +36,6 @@ public class QeshtaRaw {
   public static extern bool EndPagePrinter(IntPtr hPrinter);
   [DllImport("winspool.Drv", EntryPoint="WritePrinter", SetLastError=true)]
   public static extern bool WritePrinter(IntPtr hPrinter, IntPtr pBytes, int dwCount, out int dwWritten);
-  [DllImport("kernel32.dll", SetLastError=true)]
-  public static extern uint SetThreadExecutionState(uint esFlags);
 
   static string Err(int code) {
     try { return code + " " + new Win32Exception(code).Message; } catch { return code.ToString(); }
@@ -426,42 +417,6 @@ function Mark-Printed {
   }
 }
 
-function Refresh-BranchPrinters {
-  param([switch]$Force)
-  if (-not $script:Cfg) { return }
-  if ($null -eq $script:BranchIp) { $script:BranchIp = @{} }
-  if ($null -eq $script:BranchIpAt) { $script:BranchIpAt = @{} }
-  $now = Get-Date
-  $url = $script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_branch_printer'
-  foreach ($br in @($script:Branches)) {
-    if (-not $br) { continue }
-    $have = $script:BranchIp.ContainsKey($br)
-    $age = 9999.0
-    if ($have) { try { $age = ($now - $script:BranchIpAt[$br]).TotalSeconds } catch { $age = 9999.0 } }
-    if ($have -and -not $Force -and $age -lt 300.0) { continue }
-    $body = '{"p_branch":"' + [string]$br + '"}'
-    try {
-      $ip = [string](Invoke-RestMethod -Uri $url -Method Post -Body $body -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 10)
-      $script:BranchIp[$br] = $ip
-      $script:BranchIpAt[$br] = $now
-      if ($ip -ne "") { Log-Line ("branch " + [string]$br + " printer IP: " + $ip + " (LAN 9100)") }
-      else { Log-Line ("branch " + [string]$br + " printer IP: empty (Windows queue)") }
-    } catch {
-      $script:BranchIpAt[$br] = $now
-      Log-Line ("printer settings read failed for " + [string]$br + ": " + $_.Exception.Message)
-    }
-  }
-}
-
-function First-PrinterIp {
-  if ($null -eq $script:BranchIp) { return "" }
-  foreach ($k in @($script:BranchIp.Keys)) {
-    $v = [string]$script:BranchIp[$k]
-    if ($v -ne "") { return $v }
-  }
-  return ""
-}
-
 function Poll-Orders {
   if (-not $script:Cfg) { return }
   if ($null -eq $script:Skip) { $script:Skip = @{} }
@@ -490,23 +445,11 @@ function Poll-Orders {
         $bmp = New-ReceiptBitmap $o
         $bytes = [QeshtaRaw]::EscPosFromBitmap($bmp)
         try { $bmp.Dispose() } catch {}
-        $ip = ""
-        try { $ip = [string]$o.branch_printer_ip } catch { $ip = "" }
-        $ip = $ip.Trim()
-        $err = ""
-        $via = "queue"
-        if ($ip -ne "") {
-          $via = "LAN " + $ip + ":9100"
-          $err = Send-ToTcp $ip 9100 $bytes
-          if ($err -ne "") { Log-Line ("ORDER " + $no + " (" + $id + ") " + $via + " failed: " + $err) }
-        } else {
-          $err = Send-Receipt $bytes
-        }
+        $err = Send-Receipt $bytes
         if ($err -eq "") {
           $script:Done[$id] = $true
-          $script:Printed = $script:Printed + 1
           Mark-Printed $id
-          Log-Line ("ORDER " + $no + " (" + $id + ") printed " + $bytes.Length + " bytes via " + $via)
+          Log-Line ("ORDER " + $no + " (" + $id + ") printed " + $bytes.Length + " bytes")
         }
         else {
           $n = 0
@@ -562,11 +505,6 @@ function New-TestReceipt {
   return [QeshtaRaw]::EscPosFromBitmap($bmp)
 }
 
-try {
-  $awake = [QeshtaRaw]::SetThreadExecutionState(0x80000001)
-  Log-Line ("keep-awake requested (SetThreadExecutionState 0x80000001) -> " + $awake)
-} catch { Log-Line ("keep-awake failed: " + $_.Exception.Message) }
-
 $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
 $listener.Start()
 Log-Line ("BRIDGE STARTED on port " + $Port + " | queue=" + $Queue + " | tcp=" + $TcpIp + ":" + $TcpPort)
@@ -603,10 +541,6 @@ $script:Tries = @{}
 $script:Done = @{}
 $script:LastErr = ""
 $script:LastErrAt = Get-Date
-$script:BranchIp = @{}
-$script:BranchIpAt = @{}
-$script:Printed = 0
-$script:LastBeat = Get-Date
 $script:ErrRepeat = 0
 $script:Headers = @{}
 $script:Cfg = Load-Config
@@ -629,16 +563,7 @@ while ($true) {
     try { $elapsed = ((Get-Date) - $script:lastPoll).TotalSeconds } catch { $elapsed = [double]$script:PollSeconds }
     if ($elapsed -ge $script:PollSeconds) {
       $script:lastPoll = Get-Date
-      Refresh-BranchPrinters
       Poll-Orders
-      $hb = 0.0
-      try { $hb = ((Get-Date) - $script:LastBeat).TotalSeconds } catch { $hb = 9999.0 }
-      if ($hb -ge 1800.0) {
-        $script:LastBeat = Get-Date
-        $ipShow = First-PrinterIp
-        if ($ipShow -eq "") { $ipShow = "queue " + $script:ResolvedQueue }
-        Log-Line ("alive - printed this session: " + $script:Printed + " - printer: " + $ipShow)
-      }
     }
     if (-not $listener.Server.Poll(200000, [System.Net.Sockets.SelectMode]::SelectRead)) { continue }
     $client = $listener.AcceptTcpClient()
@@ -744,17 +669,14 @@ while ($true) {
       Write-HttpResponse $stream 204 "No Content" ""
     }
     elseif ($method -eq "GET" -and $path.StartsWith("/ping")) {
-      $pingIp = First-PrinterIp
-      $json = '{"ok":true,"queue":"' + $Queue + '","resolved":"' + $script:ResolvedQueue + '","printerIp":"' + $pingIp + '","tcp":"' + $TcpIp + ':' + $TcpPort + '","runtime":"powershell"}'
+      $json = '{"ok":true,"queue":"' + $Queue + '","resolved":"' + $script:ResolvedQueue + '","tcp":"' + $TcpIp + ':' + $TcpPort + '","runtime":"powershell"}'
       Log-Line ("GET " + $path + " -> 200")
       Write-HttpResponse $stream 200 "OK" $json
     }
     elseif ($method -eq "GET" -and $path.StartsWith("/test")) {
       try {
         $testBytes = New-TestReceipt
-        $testIp = First-PrinterIp
-        if ($testIp -ne "") { $testErr = Send-ToTcp $testIp 9100 $testBytes }
-        else { $testErr = Send-Receipt $testBytes }
+        $testErr = Send-Receipt $testBytes
         if ($testErr -eq "") {
           Log-Line ("TEST -> printed " + $testBytes.Length + " bytes to " + $script:ResolvedQueue)
           Write-HttpResponse $stream 200 "OK" ('{"ok":true,"test":true,"bytes":' + $testBytes.Length + '}')
