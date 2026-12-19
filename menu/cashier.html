@@ -2389,7 +2389,13 @@ else show(false);
       '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">'+donutCard('اليومي',LAST.day)+donutCard('الأسبوعي',LAST.week)+donutCard('الشهري',LAST.month)+'</div>'+
       '<div style="font-size:13px;opacity:.7;margin:0 0 8px">الترتيب تحت حسب مبيعات النهاردة — نِسَب بس، من غير أي مبالغ.</div>'+rows;
     document.body.appendChild(d);
-    document.getElementById('qRaceBack').onclick=function(){d.parentNode.removeChild(d)};
+    try{history.replaceState(null,'','#race')}catch(e){}
+    document.getElementById('qRaceBack').onclick=function(){closePage()};
+  }
+  function closePage(){
+    var d=document.getElementById('qRacePage');
+    if(d&&d.parentNode)d.parentNode.removeChild(d);
+    if((location.hash||'')==='#race'){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
   }
   function ensureTab(){
     var bars=document.querySelectorAll('.bnav');
@@ -2429,6 +2435,10 @@ else show(false);
       paintStrip();
     }).catch(function(){BOX.classList.add('hide')});
   }
+  if((location.hash||'')==='#race'){setTimeout(function(){if((location.hash||'')==='#race')openPage()},1200)}
+  document.addEventListener('click',function(e){
+    var t=e.target;while(t&&t!==document.body){if(t.getAttribute&&t.getAttribute('data-bn')){closePage();return}t=t.parentNode}
+  },true);
   setInterval(ensureTab,1200);
   ensureTab();
   addEventListener('resize',function(){load()});
