@@ -120,43 +120,93 @@ $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopba
 $listener.Start()
 Log-Line ("BRIDGE STARTED on port " + $Port + " | queue=" + $Queue + " | tcp=" + $TcpIp + ":" + $TcpPort)
 
+function Decode-Chunked {
+  param([string]$Raw)
+  $out = New-Object System.IO.MemoryStream
+  $pos = 0
+  while ($pos -lt $Raw.Length) {
+    $lineEnd = $Raw.IndexOf("`r`n", $pos)
+    if ($lineEnd -lt 0) { break }
+    $sizeLine = $Raw.Substring($pos, $lineEnd - $pos)
+    $sizeHex = ($sizeLine -split ";")[0].Trim()
+    $size = 0
+    try { $size = [Convert]::ToInt32($sizeHex, 16) } catch { break }
+    $pos = $lineEnd + 2
+    if ($size -le 0) { break }
+    if (($pos + $size) -gt $Raw.Length) { break }
+    $chunk = [System.Text.Encoding]::ASCII.GetBytes($Raw.Substring($pos, $size))
+    $out.Write($chunk, 0, $chunk.Length)
+    $pos = $pos + $size + 2
+  }
+  return $out.ToArray()
+}
+
 while ($true) {
   $client = $null
   try {
     $client = $listener.AcceptTcpClient()
-    $client.ReceiveTimeout = 20000
+    $remote = "?"
+    try { $remote = [string]$client.Client.RemoteEndPoint } catch {}
     $stream = $client.GetStream()
     $buf = New-Object byte[] 65536
     $ms = New-Object System.IO.MemoryStream
-    $contentLength = -1
     $headerDone = $false
-    $deadline = (Get-Date).AddSeconds(20)
+    $chunked = $false
+    $contentLength = 0
+    $complete = $false
+    $idle = $false
     $tooBig = $false
+    $closedEarly = $false
+    $started = Get-Date
+    $lastData = Get-Date
+    $firstByteDeadline = $started.AddMilliseconds(1500)
 
-    while ((Get-Date) -lt $deadline) {
+    while (-not $complete) {
       if ($stream.DataAvailable) {
         $n = $stream.Read($buf, 0, $buf.Length)
-        if ($n -le 0) { break }
+        if ($n -le 0) { $closedEarly = $true; break }
         $ms.Write($buf, 0, $n)
+        $lastData = Get-Date
       }
-      if ($ms.Length -gt $MaxBody) { $tooBig = $true; break }
-      $all0 = $ms.ToArray()
-      $text0 = [System.Text.Encoding]::ASCII.GetString($all0)
-      if (-not $headerDone) {
-        $h0 = $text0.IndexOf("`r`n`r`n")
-        if ($h0 -ge 0) {
-          $headerDone = $true
-          $m0 = [regex]::Match($text0.Substring(0, $h0), "(?im)^Content-Length:\s*(\d+)")
-          if ($m0.Success) { $contentLength = [int]$m0.Groups[1].Value } else { $contentLength = 0 }
+      else {
+        if ($ms.Length -eq 0) {
+          if ((Get-Date) -gt $firstByteDeadline) { $idle = $true; break }
         }
+        elseif (((Get-Date) - $lastData).TotalSeconds -gt 8) { break }
+        if (((Get-Date) - $started).TotalSeconds -gt 30) { break }
+        Start-Sleep -Milliseconds 10
+        continue
       }
-      if ($headerDone) {
-        $h0 = $text0.IndexOf("`r`n`r`n")
-        if (($all0.Length - ($h0 + 4)) -ge $contentLength) { break }
+      $all0 = $ms.ToArray()
+      if ($all0.Length -gt $MaxBody) { $tooBig = $true; break }
+      $text0 = [System.Text.Encoding]::ASCII.GetString($all0)
+      $h0 = $text0.IndexOf("`r`n`r`n")
+      if ($h0 -lt 0) { continue }
+      if (-not $headerDone) {
+        $headerDone = $true
+        $headText = $text0.Substring(0, $h0)
+        if ($headText -match "(?im)^Transfer-Encoding:\s*chunked") { $chunked = $true }
+        $m0 = [regex]::Match($headText, "(?im)^Content-Length:\s*(\d+)")
+        if ($m0.Success) { $contentLength = [int]$m0.Groups[1].Value } else { $contentLength = 0 }
       }
-      Start-Sleep -Milliseconds 10
+      $bodyLen0 = $all0.Length - ($h0 + 4)
+      if ($chunked) {
+        if ($text0.Substring($h0 + 4) -match "0`r`n`r`n$") { $complete = $true }
+      }
+      else {
+        if ($bodyLen0 -ge $contentLength) { $complete = $true }
+      }
     }
 
+    if ($idle) { Log-Line ("idle connection from " + $remote + " closed (no bytes)"); $client.Close(); continue }
+    if ($closedEarly -and -not $complete) {
+      Log-Line ("client closed after " + $ms.Length + " bytes (incomplete)")
+      $client.Close(); continue
+    }
+    if (-not $complete -and -not $tooBig) {
+      Log-Line ("timeout waiting for body: got " + $ms.Length + " bytes, expected headers+" + $contentLength)
+      $client.Close(); continue
+    }
     if ($tooBig) {
       Log-Line "ERROR body too large"
       Write-HttpResponse $stream 413 "Payload Too Large" '{"ok":false,"error":"body too large"}'
@@ -174,6 +224,7 @@ while ($true) {
 
     $head = $text.Substring(0, $headerEnd)
     $firstLine = ($head -split "`r`n")[0]
+    Log-Line ("REQ from " + $remote + ": " + $firstLine + " | bytes=" + $all.Length)
     $parts = $firstLine -split " "
     $method = [string]$parts[0]
     $path = ""
@@ -181,7 +232,15 @@ while ($true) {
     $bodyStart = $headerEnd + 4
     $bodyLen = [Math]::Max(0, $all.Length - $bodyStart)
     $bodyText = ""
-    if ($bodyLen -gt 0) { $bodyText = [System.Text.Encoding]::UTF8.GetString($all, $bodyStart, $bodyLen) }
+    if ($chunked) {
+      $rawChunked = [System.Text.Encoding]::ASCII.GetString($all, $bodyStart, $bodyLen)
+      $decoded = Decode-Chunked $rawChunked
+      $bodyText = [System.Text.Encoding]::ASCII.GetString($decoded)
+      Log-Line ("chunked body decoded: " + $bodyText.Length + " chars")
+    }
+    elseif ($bodyLen -gt 0) {
+      $bodyText = [System.Text.Encoding]::UTF8.GetString($all, $bodyStart, $bodyLen)
+    }
 
     if ($method -eq "OPTIONS") {
       Log-Line ("OPTIONS " + $path + " -> 204")
