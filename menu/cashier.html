@@ -2324,7 +2324,7 @@ else show(false);
     return '<svg class="qsd'+(cls||'')+'" viewBox="0 0 36 36" aria-hidden="true">'+seg+'</svg>';
   }
   function paintStrip(){
-    var list=LAST.day,me=LAST.me;
+    var list=LAST.day.filter(function(b){return b.pct>0}),me=LAST.me;
     if(!list.length){
       BOX.innerHTML=ring([])+'<span class="qempty">الترتيب بيتحدّث أول ما تبدأ مبيعات الفروع</span>';
       BOX.classList.remove('hide');return;
@@ -2333,7 +2333,8 @@ else show(false);
     for(var i=0;i<list.length;i++){if(list[i].name===me){idx=i;break}}
     var mineHtml='',gap='';
     if(idx>=0){
-      var own=list[idx],rank=(idx+1)+' من '+list.length;
+      var all=LAST.day,pos=-1;for(var q=0;q<all.length;q++){if(all[q].name===me){pos=q;break}}
+      var own=list[idx],rank=((pos>=0?pos+1:idx+1))+' من '+all.length;
       if(idx>0)gap='<span class="qgap">فاضل '+(list[idx-1].pct-own.pct).toFixed(1)+' نقطة للمركز اللي قبله</span>';
       else if(list.length>1)gap='<span class="qgap">متقدم بـ '+(own.pct-list[1].pct).toFixed(1)+' نقطة</span>';
       mineHtml='<span class="qmine"><span class="qlbl">فرعك</span><span>'+esc(own.name)+'</span><span class="qpc">'+own.pct.toFixed(1)+'%</span><span class="qrk">'+rank+'</span></span>'+gap;
@@ -2368,7 +2369,8 @@ else show(false);
     var list=LAST.day,me=LAST.me;
     var d=document.createElement('div');
     d.id='qRacePage';
-    d.style.cssText='position:fixed;inset:0;z-index:80;background:#f4fbfb;overflow:auto;padding:14px 14px 24px';
+    var barH=0;Array.prototype.forEach.call(document.querySelectorAll('.bnav'),function(b){var r=b.getBoundingClientRect();if(r.height>barH)barH=r.height});if(!barH)barH=54;
+    d.style.cssText='position:fixed;top:0;left:0;right:0;bottom:'+Math.round(barH)+'px;z-index:54;background:#f4fbfb;overflow:auto;padding:14px 14px 18px';
     var rows='';
     if(!list.length){
       rows='<div class="note" style="text-align:center;padding:26px 10px">الترتيب بيتحدّث أول ما تبدأ مبيعات الفروع.</div>';
@@ -2379,7 +2381,7 @@ else show(false);
           '<i style="width:10px;height:10px;border-radius:3px;background:'+COL[i%COL.length]+';flex:0 0 10px"></i>'+
           '<span style="opacity:.55;font-weight:800;font-size:13px;min-width:18px">'+(i+1)+'</span>'+
           '<span style="flex:1;font-weight:800;font-size:17px">'+esc(b.name)+(mine?' <span style="background:#0b4a4f;color:#fff;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800">فرعك</span>':'')+'</span>'+
-          '<b style="font-size:18px;color:#0b4a4f">'+b.pct.toFixed(1)+'%</b></div>';
+          '<b style="font-size:18px;color:'+(b.pct>0?'#0b4a4f':'#9bb3b2')+'">'+(b.pct>0?b.pct.toFixed(1)+'%':'0%')+'</b></div>';
       });
     }
     d.innerHTML='<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">'+
@@ -2404,7 +2406,7 @@ else show(false);
       if(bar.querySelector('[data-race]'))continue;
       var b=document.createElement('button');
       b.type='button';b.setAttribute('data-race','1');
-      b.innerHTML='<i>\\uD83C\\uDFC6</i>اعرف ترتيبك';
+      b.innerHTML='<i>\uD83C\uDFC6</i>اعرف ترتيبك';
       b.onclick=function(e){e.preventDefault();e.stopPropagation();openPage()};
       bar.appendChild(b);
     }
@@ -2422,15 +2424,23 @@ else show(false);
         .then(function(r){if(!r.ok)throw new Error('x'+r.status);return r.json()})
         .then(function(rows){
           var out=[];
-          for(var i=0;i<(rows||[]).length;i++){var p=Number(rows[i].pct)||0;if(p>0)out.push({name:rows[i].branch,pct:p})}
+          for(var i=0;i<(rows||[]).length;i++){var p=Number(rows[i].pct)||0;if(!rows[i].branch)continue;out.push({name:rows[i].branch,pct:p})}
           return out;
         });
     };
     Promise.all([
       rpc(to,to),rpc(wk,to),rpc(mo,to),
-      fetch(U+'/rest/v1/profiles?id=eq.'+s.uid+'&select=branches(name_ar)',{headers:H}).then(function(r){return r.json()}).catch(function(){return []})
+      fetch(U+'/rest/v1/profiles?id=eq.'+s.uid+'&select=branches(name_ar)',{headers:H}).then(function(r){return r.json()}).catch(function(){return []}),
+      fetch(U+'/rest/v1/branches?select=name_ar&active=eq.true&order=sort_order',{headers:H}).then(function(r){return r.ok?r.json():[]}).catch(function(){return []})
     ]).then(function(res){
-      LAST.day=res[0];LAST.week=res[1];LAST.month=res[2];
+      var brs=res[4]||[];
+      var addZeros=function(list){
+        var have={};list.forEach(function(x){have[x.name]=1});
+        brs.forEach(function(b){var n=b&&b.name_ar;if(n&&!have[n]){list.push({name:n,pct:0});have[n]=1}});
+        list.sort(function(a,b){return b.pct-a.pct});
+        return list;
+      };
+      LAST.day=addZeros(res[0]||[]);LAST.week=addZeros(res[1]||[]);LAST.month=addZeros(res[2]||[]);
       LAST.me=(res[3]&&res[3][0]&&res[3][0].branches)?res[3][0].branches.name_ar:'';
       paintStrip();
     }).catch(function(){BOX.classList.add('hide')});
