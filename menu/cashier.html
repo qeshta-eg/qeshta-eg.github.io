@@ -959,17 +959,33 @@ function escposBytes(cv){
   return out;
 }
 function b64bytes(arr){var CH=8192,parts=[];for(var i=0;i<arr.length;i+=CH){parts.push(String.fromCharCode.apply(null,arr.slice(i,i+CH)))}return btoa(parts.join(''))}
-function bridgePrint(cv,ip,cb){
-  var body={queue:printerQueue(),ip:ip,port:9100,data:b64bytes(escposBytes(cv))};
-  var done=false,fin=function(e){if(done)return;done=true;cb(e)};
-  var c2=(typeof AbortController!=='undefined')?new AbortController():null;
-  var t2=setTimeout(function(){if(c2){try{c2.abort()}catch(e){}};fin('bridge timeout (20s)')},20000);
+function formPost(url,fields){
   try{
-    fetch('http://127.0.0.1:9111/print',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c2?c2.signal:undefined})
-      .then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}return {s:r.status,j:j,t:t}})})
-      .then(function(x){clearTimeout(t2);fin((x.j&&x.j.ok)?null:((x.j&&x.j.error)||('HTTP '+x.s+' '+(x.t||'').slice(0,120))))})
-      .catch(function(e){clearTimeout(t2);fin((e&&e.message)||'bridge not running')});
-  }catch(e){clearTimeout(t2);fin('bridge not running')}
+    var ifr=document.createElement('iframe');
+    ifr.name='qpb'+Math.floor(Math.random()*1e9);
+    ifr.style.cssText='position:absolute;width:0;height:0;border:0;left:-9999px;top:-9999px';
+    document.body.appendChild(ifr);
+    var f=document.createElement('form');
+    f.method='POST';f.action=url;f.target=ifr.name;f.style.display='none';
+    Object.keys(fields).forEach(function(k){var i=document.createElement('input');i.type='hidden';i.name=k;i.value=fields[k];f.appendChild(i)});
+    document.body.appendChild(f);f.submit();
+    setTimeout(function(){try{if(f.parentNode)f.parentNode.removeChild(f)}catch(e){}},8000);
+  }catch(e){}
+}
+function bridgePrint(cv,ip,cb){
+  var data=b64bytes(escposBytes(cv));
+  var done=false,fin=function(e){if(done)return;done=true;cb(e)};
+  var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+  var t=setTimeout(function(){if(ctl){try{ctl.abort()}catch(e){}};fin('bridge not running')},2500);
+  try{
+    fetch('http://127.0.0.1:9111/ping',{mode:'no-cors',cache:'no-store',signal:ctl?ctl.signal:undefined})
+      .then(function(){
+        clearTimeout(t);
+        formPost('http://127.0.0.1:9111/print',{queue:printerQueue(),ip:ip,port:'9100',data:data});
+        fin(null);
+      })
+      .catch(function(){clearTimeout(t);fin('bridge not running')});
+  }catch(e){clearTimeout(t);fin('bridge not running')}
 }
 function printMode(){try{return localStorage.getItem('qeshta.pos.print.mode')||'browser'}catch(e){return 'browser'}}
 function printReceipt(o,lines){
@@ -2240,7 +2256,7 @@ else show(false);
 <script id="qshAutoupdate">
 (function(){
   var KEY='cashier';
-  var BUILD='2026-12-19.2400';
+  var BUILD='2026-12-19.2415';
   var VURL='version.json';
   function check(){
     fetch(VURL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
