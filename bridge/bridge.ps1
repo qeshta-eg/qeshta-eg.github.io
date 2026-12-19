@@ -250,16 +250,9 @@ function Load-Config {
   }
 }
 
-function New-ReceiptBitmap {
-  param($Order)
-  Add-Type -AssemblyName System.Drawing
+function Draw-Receipt {
+  param($g, $Order, [int]$W)
   $items = @($Order.items)
-  $W = 576
-  $H = 420 + ($items.Count * 64)
-  $bmp = New-Object System.Drawing.Bitmap($W, $H)
-  $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $g.Clear([System.Drawing.Color]::White)
-  $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAlias
   $fmtR = New-Object System.Drawing.StringFormat
   $fmtR.FormatFlags = [System.Drawing.StringFormatFlags]::DirectionRightToLeft
   $fmtR.Alignment = [System.Drawing.StringAlignment]::Near
@@ -275,7 +268,7 @@ function New-ReceiptBitmap {
   $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::Black, 2)
   $black = [System.Drawing.Brushes]::Black
   $pad = 10
-  $y = 10
+  $y = 10.0
 
   $g.DrawString($L_BRAND, $b40, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 54)), $fmtC); $y += 56
   if ($Order.branch_name) { $g.DrawString([string]$Order.branch_name, $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 32)), $fmtC); $y += 34 }
@@ -289,17 +282,21 @@ function New-ReceiptBitmap {
   }
   $when = ""
   try { $when = ([datetime]$Order.created_at).ToLocalTime().ToString("dd/MM/yyyy hh:mm tt") } catch { $when = [string]$Order.created_at }
-  $g.DrawString($when, $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 30)), $fmtC); $y += 30
-  if ($Order.cashier_name) { $g.DrawString(($L_CASHIER + " " + [string]$Order.cashier_name), $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 30)), $fmtC); $y += 30 }
+  $g.DrawString($when, $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 30)), $fmtC); $y += 32
+  if ($Order.cashier_name) { $g.DrawString(($L_CASHIER + " " + [string]$Order.cashier_name), $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 30)), $fmtC); $y += 32 }
   $y += 6
   $g.DrawLine($pen, $pad, $y, ($W - $pad), $y); $y += 10
 
   foreach ($it in $items) {
     $name = [string]$it.name
+    if ($name -eq "") { continue }
     $lineTotal = [string]$it.line
-    $g.DrawString($name, $b26, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad - 120), 34)), $fmtR)
-    $g.DrawString($lineTotal, $b26, $black, (New-Object System.Drawing.RectangleF(($W - $pad - 120), $y, 120, 34)), $fmtL)
-    $y += 34
+    $nameW = [single]($W - 2 * $pad - 130)
+    $hName = 34.0
+    try { $hName = [Math]::Max(34.0, [double]($g.MeasureString($name, $b26, $nameW).Height) + 4) } catch { $hName = 34.0 }
+    $g.DrawString($name, $b26, $black, (New-Object System.Drawing.RectangleF($pad, $y, $nameW, ([single]$hName))), $fmtR)
+    $g.DrawString($lineTotal, $b26, $black, (New-Object System.Drawing.RectangleF(($W - $pad - 130), $y, 130, ([single]$hName))), $fmtL)
+    $y += $hName
     $sub = ([string]$it.qty) + " x " + ([string]$it.price)
     if ($it.pct -and [double]$it.pct -gt 0) { $sub = $sub + "  (" + [string]$it.pct + "%)" }
     $g.DrawString($sub, $r22, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad), 30)), $fmtR)
@@ -308,23 +305,65 @@ function New-ReceiptBitmap {
   $y += 4
   $g.DrawLine($pen, $pad, $y, ($W - $pad), $y); $y += 10
 
-  $g.DrawString($L_SUB, $r22, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad - 140), 30)), $fmtR)
-  $g.DrawString(([string]$Order.subtotal), $r22, $black, (New-Object System.Drawing.RectangleF(($W - $pad - 140), $y, 140, 30)), $fmtL); $y += 30
+  $g.DrawString($L_SUB, $r22, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad - 150), 30)), $fmtR)
+  $g.DrawString(([string]$Order.subtotal), $r22, $black, (New-Object System.Drawing.RectangleF(($W - $pad - 150), $y, 150, 30)), $fmtL); $y += 30
   if ([double]$Order.discount_total -gt 0) {
-    $g.DrawString($L_DISC, $r22, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad - 140), 30)), $fmtR)
-    $g.DrawString(([string]$Order.discount_total), $r22, $black, (New-Object System.Drawing.RectangleF(($W - $pad - 140), $y, 140, 30)), $fmtL); $y += 30
+    $g.DrawString($L_DISC, $r22, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad - 150), 30)), $fmtR)
+    $g.DrawString(([string]$Order.discount_total), $r22, $black, (New-Object System.Drawing.RectangleF(($W - $pad - 150), $y, 150, 30)), $fmtL); $y += 30
   }
-  $g.DrawString($L_TOT, $b32, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad - 170), 40)), $fmtR)
-  $g.DrawString(([string]$Order.total + " EGP"), $b32, $black, (New-Object System.Drawing.RectangleF(($W - $pad - 170), $y, 170, 40)), $fmtL); $y += 44
+  $totText = [string]$Order.total + " EGP"
+  $totW = 240
+  $hTot = 44.0
+  try { $hTot = [Math]::Max(44.0, [double]($g.MeasureString($totText, $b32, [single]$totW).Height) + 6) } catch { $hTot = 44.0 }
+  $g.DrawString($L_TOT, $b32, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad - $totW - 10), ([single]$hTot))), $fmtR)
+  $g.DrawString($totText, $b32, $black, (New-Object System.Drawing.RectangleF(($W - $pad - $totW), $y, $totW, ([single]$hTot))), $fmtL)
+  $y += $hTot
   $payAr = $L_CASH
   if ([string]$Order.payment_method -eq "card") { $payAr = $L_CARD }
   elseif ([string]$Order.payment_method -eq "wallet") { $payAr = $L_WALLET }
   elseif ([string]$Order.payment_method -eq "instapay") { $payAr = $L_INSTA }
   elseif ([string]$Order.payment_method -eq "vodafone") { $payAr = $L_VODA }
   $g.DrawString(($L_PAY + " " + $payAr), $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 30)), $fmtC); $y += 34
-  if ($Order.notes) { $g.DrawString(($L_NOTE + " " + [string]$Order.notes), $r22, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad), 60)), $fmtR); $y += 64 }
+  if ($Order.notes) {
+    $noteText = $L_NOTE + " " + [string]$Order.notes
+    $hNote = 40.0
+    try { $hNote = [Math]::Max(34.0, [double]($g.MeasureString($noteText, $r22, [single]($W - 2 * $pad)).Height) + 6) } catch { $hNote = 60.0 }
+    $g.DrawString($noteText, $r22, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad), ([single]$hNote))), $fmtR)
+    $y += $hNote
+  }
   $g.DrawLine($pen, $pad, $y, ($W - $pad), $y); $y += 10
   $g.DrawString($L_THANKS, $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 30)), $fmtC); $y += 40
+  return [double]$y
+}
+
+function New-ReceiptBitmap {
+  param($Order)
+  Add-Type -AssemblyName System.Drawing
+  $W = 576
+  $need = 900.0
+  $tmp = $null
+  $gt = $null
+  try {
+    $tmp = New-Object System.Drawing.Bitmap($W, 200)
+    $gt = [System.Drawing.Graphics]::FromImage($tmp)
+    $gt.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAlias
+    $res = @(Draw-Receipt $gt $Order $W)
+    if ($res.Count -gt 0) { $need = [double]$res[$res.Count - 1] }
+  } catch {
+    Log-Line ("receipt measure failed: " + $_.Exception.Message)
+    $need = 900.0
+  } finally {
+    if ($null -ne $gt) { try { $gt.Dispose() } catch {} }
+    if ($null -ne $tmp) { try { $tmp.Dispose() } catch {} }
+  }
+  $H = [int][Math]::Ceiling([double]$need) + 40
+  if ($H -lt 300) { $H = 300 }
+  if ($H -gt 4000) { $H = 4000 }
+  $bmp = New-Object System.Drawing.Bitmap($W, $H)
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $g.Clear([System.Drawing.Color]::White)
+  $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAlias
+  try { Draw-Receipt $g $Order $W | Out-Null } catch { Log-Line ("receipt draw failed: " + $_.Exception.Message) }
   $g.Dispose()
   return $bmp
 }
