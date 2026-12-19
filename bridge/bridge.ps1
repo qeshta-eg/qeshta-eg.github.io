@@ -15,7 +15,7 @@ $ErrorActionPreference = "Stop"
 $LogFile = Join-Path $PSScriptRoot "bridge.log"
 $MaxBody = 4 * 1024 * 1024
 
-Add-Type -TypeDefinition @"
+Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
 using System.ComponentModel;
@@ -67,6 +67,35 @@ public class QeshtaRaw {
     ClosePrinter(h);
     return result;
   }
+  public static byte[] EscPosFromBitmap(System.Drawing.Bitmap bmp) {
+    int w = bmp.Width; int h = bmp.Height;
+    System.Drawing.Rectangle rect = new System.Drawing.Rectangle(0, 0, w, h);
+    System.Drawing.Imaging.BitmapData data = bmp.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+    int stride = data.Stride;
+    byte[] src = new byte[stride * h];
+    System.Runtime.InteropServices.Marshal.Copy(data.Scan0, src, 0, src.Length);
+    bmp.UnlockBits(data);
+    int bpr = (w + 7) / 8;
+    System.IO.MemoryStream ms = new System.IO.MemoryStream();
+    ms.Write(new byte[]{0x1B,0x40}, 0, 2);
+    ms.Write(new byte[]{0x1D,0x76,0x30,0x00,(byte)(bpr & 0xFF),(byte)((bpr >> 8) & 0xFF),(byte)(h & 0xFF),(byte)((h >> 8) & 0xFF)}, 0, 8);
+    for (int y = 0; y < h; y++) {
+      for (int bx = 0; bx < bpr; bx++) {
+        byte b = 0;
+        for (int bit = 0; bit < 8; bit++) {
+          int x = bx * 8 + bit;
+          if (x < w) {
+            int i = y * stride + x * 3;
+            double lum = 0.114 * src[i] + 0.587 * src[i + 1] + 0.299 * src[i + 2];
+            if (lum < 140) b |= (byte)(0x80 >> bit);
+          }
+        }
+        ms.WriteByte(b);
+      }
+    }
+    ms.Write(new byte[]{0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x00}, 0, 8);
+    return ms.ToArray();
+  }
 }
 "@
 
@@ -114,6 +143,39 @@ function Send-ToTcp {
     if ($client -ne $null) { try { $client.Close() } catch {} }
     return $_.Exception.Message
   }
+}
+
+function New-TestReceipt {
+  Add-Type -AssemblyName System.Drawing
+  $W = 576
+  $H = 400
+  $bmp = New-Object System.Drawing.Bitmap($W, $H)
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $g.Clear([System.Drawing.Color]::White)
+  $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAlias
+  $fmt = New-Object System.Drawing.StringFormat
+  $fmt.FormatFlags = [System.Drawing.StringFormatFlags]::DirectionRightToLeft
+  $fmt.Alignment = [System.Drawing.StringAlignment]::Near
+  $fmt.LineAlignment = [System.Drawing.StringAlignment]::Near
+  $big = New-Object System.Drawing.Font("Tahoma", 40, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+  $mid = New-Object System.Drawing.Font("Tahoma", 26, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+  $small = New-Object System.Drawing.Font("Tahoma", 22, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+  $black = [System.Drawing.Brushes]::Black
+  # brand name (Arabic, bytes below)
+  $t1 = [System.Text.Encoding]::UTF8.GetString([byte[]]@(0xD9,0x82,0xD8,0xB4,0xD8,0xB7,0xD8,0xA9))
+  # test line (Arabic, bytes below)
+  $t2 = [System.Text.Encoding]::UTF8.GetString([byte[]]@(0xD8,0xAA,0xD8,0xAC,0xD8,0xB1,0xD8,0xA8,0xD8,0xA9,0x20,0xD8,0xB7,0xD8,0xA8,0xD8,0xA7,0xD8,0xB9,0xD8,0xA9))
+  $t3 = [System.Text.Encoding]::UTF8.GetString([byte[]]@(0xD8,0xA7,0xD9,0x84,0xD9,0x85,0xD8,0xAF,0xD9,0x8A,0xD9,0x86,0xD8,0xA9))
+  $g.DrawString($t1, $big, $black, (New-Object System.Drawing.RectangleF(8, 10, ($W - 16), 60)), $fmt)
+  $g.DrawString($t2, $mid, $black, (New-Object System.Drawing.RectangleF(8, 80, ($W - 16), 50)), $fmt)
+  $g.DrawString($t3, $small, $black, (New-Object System.Drawing.RectangleF(8, 140, ($W - 16), 40)), $fmt)
+  $g.DrawString("1234.50", $small, $black, (New-Object System.Drawing.RectangleF(8, 190, ($W - 16), 40)), $fmt)
+  $g.DrawString("XP-80 OK", $small, $black, (New-Object System.Drawing.RectangleF(8, 240, ($W - 16), 40)), $fmt)
+  $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::Black, 2)
+  $g.DrawLine($pen, 8, 300, ($W - 8), 300)
+  $g.DrawString("Qeshta bridge test", $small, $black, (New-Object System.Drawing.RectangleF(8, 320, ($W - 16), 40)), $fmt)
+  $g.Dispose()
+  return [QeshtaRaw]::EscPosFromBitmap($bmp)
 }
 
 $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
@@ -251,8 +313,32 @@ while ($true) {
       Log-Line ("GET " + $path + " -> 200")
       Write-HttpResponse $stream 200 "OK" $json
     }
+    elseif ($method -eq "GET" -and $path.StartsWith("/test")) {
+      try {
+        $testBytes = New-TestReceipt
+        $testErr = [QeshtaRaw]::Send($Queue, $testBytes)
+        if ($testErr -eq "") {
+          Log-Line ("TEST -> printed " + $testBytes.Length + " bytes to " + $Queue)
+          Write-HttpResponse $stream 200 "OK" ('{"ok":true,"test":true,"bytes":' + $testBytes.Length + '}')
+        }
+        else {
+          Log-Line ("TEST FAILED: " + $testErr)
+          $safeT = $testErr -replace '[\\"]', "'"
+          Write-HttpResponse $stream 502 "Bad Gateway" ('{"ok":false,"error":"' + $safeT + '"}')
+        }
+      }
+      catch {
+        Log-Line ("TEST EXCEPTION: " + $_.Exception.Message)
+        Write-HttpResponse $stream 500 "Error" '{"ok":false,"error":"test failed"}'
+      }
+    }
     elseif ($method -eq "POST" -and $path.StartsWith("/print")) {
       $dataMatch = [regex]::Match($bodyText, '"data"\s*:\s*"([A-Za-z0-9+/=\s]+)"')
+      if (-not $dataMatch.Success -and $bodyText -match "(?:^|&)data=([^&]+)") {
+        $formData = [System.Uri]::UnescapeDataString($Matches[1])
+        Log-Line ("form body: data " + $formData.Length + " chars")
+        $dataMatch = [regex]::Match($formData, "^([A-Za-z0-9+/=\s]+)$")
+      }
       if (-not $dataMatch.Success) {
         Log-Line ("POST " + $path + " bytes=" + $bodyLen + " -> 400 no data field")
         Write-HttpResponse $stream 400 "Bad Request" '{"ok":false,"error":"no data field in body"}'
@@ -261,6 +347,7 @@ while ($true) {
         $queueName = $Queue
         $qm = [regex]::Match($bodyText, '"queue"\s*:\s*"([^"]*)"')
         if ($qm.Success -and $qm.Groups[1].Value) { $queueName = $qm.Groups[1].Value }
+        elseif ($bodyText -match "(?:^|&)queue=([^&]+)") { $queueName = [System.Uri]::UnescapeDataString($Matches[1]) }
         $ip = $TcpIp
         $im = [regex]::Match($bodyText, '"ip"\s*:\s*"([^"]*)"')
         if ($im.Success -and $im.Groups[1].Value) { $ip = $im.Groups[1].Value }
