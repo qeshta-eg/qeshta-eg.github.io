@@ -287,20 +287,29 @@ function Draw-Receipt {
   $y += 6
   $g.DrawLine($pen, $pad, $y, ($W - $pad), $y); $y += 10
 
+  $xSign = [string][char]0x00D7
+  $inv = [System.Globalization.CultureInfo]::InvariantCulture
   foreach ($it in $items) {
     $name = [string]$it.name
     if ($name -eq "") { continue }
-    $lineTotal = [string]$it.line
-    $nameW = [single]($W - 2 * $pad - 130)
+    $q = 1.0
+    try { $q = [double]$it.qty } catch { $q = 1.0 }
+    $qtyTxt = [string][int][Math]::Round($q)
+    if ([Math]::Abs($q - [Math]::Round($q)) -gt 0.001) { $qtyTxt = $q.ToString("0.###", $inv) }
+    $pr = 0.0
+    try { $pr = [double]$it.price } catch { $pr = 0.0 }
+    $priceTxt = $pr.ToString("0.00", $inv)
+    $numTxt = $qtyTxt + " " + $xSign + " " + $priceTxt
+    if ($it.pct -and [double]$it.pct -gt 0) { $numTxt = $numTxt + " (" + [string]$it.line + ")" }
+    $numW = 150.0
+    try { $numW = [Math]::Max(150.0, [double]($g.MeasureString($numTxt, $b26).Width) + 4) } catch { $numW = 150.0 }
+    if ($numW -gt 240.0) { $numW = 240.0 }
+    $nameW = [single]($W - 2 * $pad - $numW - 16)
     $hName = 34.0
     try { $hName = [Math]::Max(34.0, [double]($g.MeasureString($name, $b26, $nameW).Height) + 4) } catch { $hName = 34.0 }
     $g.DrawString($name, $b26, $black, (New-Object System.Drawing.RectangleF($pad, $y, $nameW, ([single]$hName))), $fmtR)
-    $g.DrawString($lineTotal, $b26, $black, (New-Object System.Drawing.RectangleF(($W - $pad - 130), $y, 130, ([single]$hName))), $fmtL)
-    $y += $hName
-    $sub = ([string]$it.qty) + " x " + ([string]$it.price)
-    if ($it.pct -and [double]$it.pct -gt 0) { $sub = $sub + "  (" + [string]$it.pct + "%)" }
-    $g.DrawString($sub, $r22, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad), 30)), $fmtR)
-    $y += 30
+    $g.DrawString($numTxt, $b26, $black, (New-Object System.Drawing.RectangleF(($W - $pad - $numW), $y, ([single]$numW), ([single]$hName))), $fmtL)
+    $y += $hName + 6
   }
   $y += 4
   $g.DrawLine($pen, $pad, $y, ($W - $pad), $y); $y += 10
