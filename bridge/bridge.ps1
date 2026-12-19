@@ -78,6 +78,7 @@ public class QeshtaRaw {
     int bpr = (w + 7) / 8;
     System.IO.MemoryStream ms = new System.IO.MemoryStream();
     ms.Write(new byte[]{0x1B,0x40}, 0, 2);
+    ms.Write(new byte[]{0x1B,0x70,0x00,0x19,0xFA}, 0, 5);
     ms.Write(new byte[]{0x1D,0x76,0x30,0x00,(byte)(bpr & 0xFF),(byte)((bpr >> 8) & 0xFF),(byte)(h & 0xFF),(byte)((h >> 8) & 0xFF)}, 0, 8);
     for (int y = 0; y < h; y++) {
       for (int bx = 0; bx < bpr; bx++) {
@@ -93,7 +94,9 @@ public class QeshtaRaw {
         ms.WriteByte(b);
       }
     }
-    ms.Write(new byte[]{0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x00}, 0, 8);
+    ms.Write(new byte[]{0x0A,0x0A,0x0A,0x0A}, 0, 4);
+    ms.Write(new byte[]{0x1B,0x70,0x00,0x19,0xFA}, 0, 5);
+    ms.Write(new byte[]{0x1D,0x56,0x42,0x00}, 0, 4);
     return ms.ToArray();
   }
 }
@@ -414,6 +417,42 @@ function Mark-Printed {
   }
 }
 
+function Refresh-BranchPrinters {
+  param([switch]$Force)
+  if (-not $script:Cfg) { return }
+  if ($null -eq $script:BranchIp) { $script:BranchIp = @{} }
+  if ($null -eq $script:BranchIpAt) { $script:BranchIpAt = @{} }
+  $now = Get-Date
+  $url = $script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_branch_printer'
+  foreach ($br in @($script:Branches)) {
+    if (-not $br) { continue }
+    $have = $script:BranchIp.ContainsKey($br)
+    $age = 9999.0
+    if ($have) { try { $age = ($now - $script:BranchIpAt[$br]).TotalSeconds } catch { $age = 9999.0 } }
+    if ($have -and -not $Force -and $age -lt 300.0) { continue }
+    $body = '{"p_branch":"' + [string]$br + '"}'
+    try {
+      $ip = [string](Invoke-RestMethod -Uri $url -Method Post -Body $body -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 10)
+      $script:BranchIp[$br] = $ip
+      $script:BranchIpAt[$br] = $now
+      if ($ip -ne "") { Log-Line ("branch " + [string]$br + " printer IP: " + $ip + " (LAN 9100)") }
+      else { Log-Line ("branch " + [string]$br + " printer IP: empty (Windows queue)") }
+    } catch {
+      $script:BranchIpAt[$br] = $now
+      Log-Line ("printer settings read failed for " + [string]$br + ": " + $_.Exception.Message)
+    }
+  }
+}
+
+function First-PrinterIp {
+  if ($null -eq $script:BranchIp) { return "" }
+  foreach ($k in @($script:BranchIp.Keys)) {
+    $v = [string]$script:BranchIp[$k]
+    if ($v -ne "") { return $v }
+  }
+  return ""
+}
+
 function Poll-Orders {
   if (-not $script:Cfg) { return }
   if ($null -eq $script:Skip) { $script:Skip = @{} }
@@ -442,11 +481,22 @@ function Poll-Orders {
         $bmp = New-ReceiptBitmap $o
         $bytes = [QeshtaRaw]::EscPosFromBitmap($bmp)
         try { $bmp.Dispose() } catch {}
-        $err = Send-Receipt $bytes
+        $ip = ""
+        try { $ip = [string]$o.branch_printer_ip } catch { $ip = "" }
+        $ip = $ip.Trim()
+        $err = ""
+        $via = "queue"
+        if ($ip -ne "") {
+          $via = "LAN " + $ip + ":9100"
+          $err = Send-ToTcp $ip 9100 $bytes
+          if ($err -ne "") { Log-Line ("ORDER " + $no + " (" + $id + ") " + $via + " failed: " + $err) }
+        } else {
+          $err = Send-Receipt $bytes
+        }
         if ($err -eq "") {
           $script:Done[$id] = $true
           Mark-Printed $id
-          Log-Line ("ORDER " + $no + " (" + $id + ") printed " + $bytes.Length + " bytes")
+          Log-Line ("ORDER " + $no + " (" + $id + ") printed " + $bytes.Length + " bytes via " + $via)
         }
         else {
           $n = 0
@@ -538,6 +588,8 @@ $script:Tries = @{}
 $script:Done = @{}
 $script:LastErr = ""
 $script:LastErrAt = Get-Date
+$script:BranchIp = @{}
+$script:BranchIpAt = @{}
 $script:ErrRepeat = 0
 $script:Headers = @{}
 $script:Cfg = Load-Config
@@ -560,6 +612,7 @@ while ($true) {
     try { $elapsed = ((Get-Date) - $script:lastPoll).TotalSeconds } catch { $elapsed = [double]$script:PollSeconds }
     if ($elapsed -ge $script:PollSeconds) {
       $script:lastPoll = Get-Date
+      Refresh-BranchPrinters
       Poll-Orders
     }
     if (-not $listener.Server.Poll(200000, [System.Net.Sockets.SelectMode]::SelectRead)) { continue }
@@ -666,14 +719,17 @@ while ($true) {
       Write-HttpResponse $stream 204 "No Content" ""
     }
     elseif ($method -eq "GET" -and $path.StartsWith("/ping")) {
-      $json = '{"ok":true,"queue":"' + $Queue + '","resolved":"' + $script:ResolvedQueue + '","tcp":"' + $TcpIp + ':' + $TcpPort + '","runtime":"powershell"}'
+      $pingIp = First-PrinterIp
+      $json = '{"ok":true,"queue":"' + $Queue + '","resolved":"' + $script:ResolvedQueue + '","printerIp":"' + $pingIp + '","tcp":"' + $TcpIp + ':' + $TcpPort + '","runtime":"powershell"}'
       Log-Line ("GET " + $path + " -> 200")
       Write-HttpResponse $stream 200 "OK" $json
     }
     elseif ($method -eq "GET" -and $path.StartsWith("/test")) {
       try {
         $testBytes = New-TestReceipt
-        $testErr = Send-Receipt $testBytes
+        $testIp = First-PrinterIp
+        if ($testIp -ne "") { $testErr = Send-ToTcp $testIp 9100 $testBytes }
+        else { $testErr = Send-Receipt $testBytes }
         if ($testErr -eq "") {
           Log-Line ("TEST -> printed " + $testBytes.Length + " bytes to " + $script:ResolvedQueue)
           Write-HttpResponse $stream 200 "OK" ('{"ok":true,"test":true,"bytes":' + $testBytes.Length + '}')
