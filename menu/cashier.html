@@ -33,17 +33,11 @@ input:focus,select:focus{outline:none;border-color:var(--t)}
 .msg{background:var(--tl);color:var(--td);border-radius:10px;padding:10px 12px;margin-top:14px;font-size:16px}
 .top{display:flex;align-items:center;gap:12px;background:var(--t);color:#fff;padding:12px 18px;position:sticky;top:0;z-index:5}
 .top b{font-size:22px}
-.bless{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:12px;pointer-events:none;color:#f0e0b8;font-family:'Aref Ruqaa','Amiri',serif;font-size:20px;line-height:1;white-space:nowrap;opacity:.95}
-.bless span{padding:0 2px}
-.bless .orn{display:block;width:34px;height:1px;background:linear-gradient(to left,rgba(240,224,184,.7),rgba(240,224,184,0));position:relative}
-.bless .orn:last-child{background:linear-gradient(to right,rgba(240,224,184,.7),rgba(240,224,184,0))}
-.bless .orn:after{content:'';position:absolute;top:-2px;width:5px;height:5px;background:#f0e0b8;border-radius:1px;transform:rotate(45deg);opacity:.85}
-.bless .orn:first-child:after{right:-1px}
-.bless .orn:last-child:after{left:-1px}
+.bless{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;display:flex;align-items:center;justify-content:center;width:min(500px,44vw);max-height:50px;opacity:.95}
+.bless svg{width:100%;height:auto;max-height:50px;display:block}
 @media (max-width:820px){
   .top{flex-wrap:wrap;row-gap:6px}
-  .bless{position:static;transform:none;order:9;flex-basis:100%;justify-content:center;margin-top:2px;font-size:13px;gap:8px}
-  .bless .orn{width:22px}
+  .bless{position:static;transform:none;order:9;flex-basis:100%;width:min(360px,88vw);margin:2px auto 0}
 }
 .top .who{margin-inline-start:auto;text-align:left;font-size:15px;opacity:.95}
 .top button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
@@ -66,8 +60,9 @@ input:focus,select:focus{outline:none;border-color:var(--t)}
 .cline .cn2{grid-column:1/-1}
 .cline .cn2 input{min-height:38px;font-size:13px;padding:6px 8px}
 .cline .cpr{grid-column:2;text-align:left}
-.actrow{display:flex;gap:8px;margin-bottom:12px}
-.actrow button{flex:1;min-height:48px;border:1.5px solid var(--bd);background:#fff;border-radius:12px;font-weight:800;font-size:16px;color:var(--t);cursor:pointer}
+.actrow{display:flex;gap:10px;margin:0 0 10px;justify-content:flex-start}
+.actrow button{flex:0 0 auto;min-height:38px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);background:#fff;border-radius:999px;font-family:inherit;font-weight:700;font-size:13px;color:var(--td);cursor:pointer;white-space:nowrap}
+.actrow button i{font-style:normal;font-size:15px;line-height:1}
 .actrow button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#0a7a3d;margin-inline-start:6px;vertical-align:middle}
 .tabs{display:flex;gap:8px;margin-bottom:14px}
 .tabs button{flex:1;min-height:52px;border:1.5px solid var(--bd);background:#fff;border-radius:12px;font-weight:700;cursor:pointer}
@@ -240,7 +235,22 @@ body{padding-bottom:58px}
   <div class="top">
     <button id="bNav" type="button" class="navbtn" aria-label="القائمة">☰</button>
     <b id="hdrBrand">قشطة</b>
-    <div class="bless" aria-hidden="true"><i class="orn"></i><span>اللهم صل وسلم وبارك على سيدنا محمد</span><i class="orn"></i></div>
+    <div class="bless" aria-hidden="true">
+      <svg viewBox="0 0 520 58" preserveAspectRatio="xMidYMid meet" role="img">
+        <defs>
+          <g id="qFl">
+            <path d="M0 30 L30 30" fill="none" stroke="#f0e0b8" stroke-width="1.3" stroke-linecap="round" opacity=".85"/>
+            <path d="M30 30 C44 30 52 20 47 11 C43 4 33 6 34 14 C35 20 42 21 45 16" fill="none" stroke="#f0e0b8" stroke-width="1.4" stroke-linecap="round" opacity=".9"/>
+            <path d="M14 30 C19 23 26 22 31 26" fill="none" stroke="#f0e0b8" stroke-width="1.1" stroke-linecap="round" opacity=".7"/>
+            <path d="M14 30 C19 37 26 38 31 34" fill="none" stroke="#f0e0b8" stroke-width="1.1" stroke-linecap="round" opacity=".55"/>
+            <path d="M4 30 L8 26 L12 30 L8 34 Z" fill="#f0e0b8" opacity=".6"/>
+          </g>
+        </defs>
+        <use href="#qFl"/>
+        <use href="#qFl" transform="translate(520,0) scale(-1,1)"/>
+        <text x="260" y="39" text-anchor="middle" font-family="'Aref Ruqaa','Amiri',serif" font-size="28" fill="#f0e0b8">اللهم صل وسلم وبارك على سيدنا محمد</text>
+      </svg>
+    </div>
     <div class="who"><div id="whoName"></div><div id="whoRole" style="opacity:.8"></div></div>
     <button id="bAcct" type="button" title="حسابي" aria-label="حسابي">👤</button>
     <button id="bOut" type="button">خروج</button>
@@ -368,7 +378,7 @@ function render(){
   if(isMgr()){tabs.push(['reports','التقارير']);}
   if(p.role==='owner')tabs.push(['users','المستخدمين']);
   if(tabs.length>1){h+='<div class="tabs">'+tabs.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div>'}
-  if(p.role==='cashier'&&S.tab==='sale'){h+='<div class="actrow"><button id="aNote" type="button">ملاحظات'+(SF.note?'<span class="dot"></span>':'')+'</button><button id="aDisc" type="button">خصم'+(SF.disc&&SF.disc.amount>0?'<span class="dot"></span>':'')+'</button></div>'}
+  if(p.role==='cashier'&&S.tab==='sale'){h+='<div class="actrow"><button id="aNote" type="button"><i>✎</i>ملاحظات'+(SF.note?'<span class="dot"></span>':'')+'</button><button id="aDisc" type="button"><i>٪</i>خصم'+(SF.disc&&SF.disc.amount>0?'<span class="dot"></span>':'')+'</button></div>'}
   h+='<div id="body"><div class="note">جاري التحميل...</div></div>';
   $('main').innerHTML=h;
   Array.prototype.forEach.call($('main').querySelectorAll('[data-tab]'),function(b){b.onclick=function(){setTab(b.getAttribute('data-tab'));render()}});
@@ -2176,7 +2186,7 @@ else show(false);
 <script id="qshAutoupdate">
 (function(){
   var KEY='cashier';
-  var BUILD='2026-12-19.2140';
+  var BUILD='2026-12-19.2155';
   var VURL='version.json';
   function check(){
     fetch(VURL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
