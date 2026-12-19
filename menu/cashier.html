@@ -389,10 +389,10 @@ function heldTotal(o){
 function heldBar(){
   var n=heldLoad().length;
   return '<div class="bnav">'
-   +'<button type="button" data-bn="home" class="'+(S.tab==='sale'?'on':'')+'"><i>\u2302</i>الرئيسية</button>'
+   +'<button type="button" data-bn="new" class="plus"><i>+</i>جديد</button>'
    +'<button type="button" data-bn="tables" class="'+(S.tab==='tables'?'on':'')+'"><i>\u25A6</i>الطاولات</button>'
    +'<button type="button" data-bn="held" class="'+(S.tab==='held'?'on':'')+'"><i>\u2630</i>الطلبات'+(n?' <b>('+n+')</b>':'')+'</button>'
-   +'<button type="button" data-bn="new" class="plus"><i>+</i>جديد</button>'
+   +'<button type="button" data-bn="home" class="'+(S.tab==='sale'?'on':'')+'"><i>\u2302</i>الرئيسية</button>'
    +'</div>';
 }
 function bindHeldBar(){
@@ -1890,7 +1890,7 @@ else show(false);
 <script id="qshAutoupdate">
 (function(){
   var KEY='cashier';
-  var BUILD='2026-12-19.2018';
+  var BUILD='2026-12-19.2025';
   var VURL='version.json';
   function check(){
     fetch(VURL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
