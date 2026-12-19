@@ -1100,7 +1100,7 @@ function editUser(u,br,PERMS,pOf,roleFor,boxes,readBoxes){
 /* ---------- owner shell ---------- */
 var SHORT={home:'الرئيسية',orders:'الطلبات',call:'الاتصال',customers:'العملاء',reports:'التقارير',shifts:'الشيفتات',menu:'المنتجات',offers:'العروض',users:'المستخدمين',branches:'الفروع',attend:'الحضور',account:'حسابي',visits:'زيارات',social:'فيسبوك',appmenu:'المنيو',puzzle:'بازل',notif:'الإشعارات',attendadm:'انصراف',bset:'الحجز',cart:'السلة',drivers:'الطيارين',ratings:'التقييم',branchdata:'الفروع'};
 var APP='https://qeshta-eg.github.io/orders/', ATT='https://qeshta-eg.github.io/attendance/admin.html';
-var NAV=[['التقارير',[['home','الرئيسية']]],['إيراد الفروع اليومي',[['reports','إيراد الفروع اليومي']],1],['تقرير الشفتات',[['shifts','تقرير الشفتات']],1],['الطلبات',[['orders','كل الطلبات']]],['مركز الاتصال',[['call','الكول سنتر']]],['العملاء',[['customers','العملاء']]],['قائمة المنتجات',[['menu','الأصناف والأقسام'],['appmenu','منيو التطبيق',APP+'#menu']]],['التسويق',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],['الحضور',[['attend','الحضور'],['attendadm','الحضور والانصراف']]],['إدارة',[['users','المستخدمين'],['branches','الفروع والطابعات'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['account','حسابي']]]];
+var NAV=[['التقارير',[['home','الرئيسية'],['reports','إيراد الفروع اليومي'],['shifts','تقرير الشيفتات']]],['الطلبات',[['orders','كل الطلبات']]],['مركز الاتصال',[['call','الكول سنتر']]],['العملاء',[['customers','العملاء']]],['قائمة المنتجات',[['menu','الأصناف والأقسام'],['appmenu','منيو التطبيق',APP+'#menu']]],['التسويق',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],['الحضور',[['attend','الحضور'],['attendadm','الحضور والانصراف']]],['إدارة',[['users','المستخدمين'],['branches','الفروع والطابعات'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['account','حسابي']]]];
 function cairoDay(d){return new Date(d.getTime()+2*3600e3).toISOString().slice(0,10)}
 function viewManager(){
   var tabs=NAV.map(function(g){
@@ -1115,10 +1115,22 @@ function viewManager(){
   Array.prototype.forEach.call($('main').querySelectorAll('.nvh'),function(h){h.onclick=function(){h.parentNode.classList.toggle('open')}});
   Array.prototype.forEach.call($('main').querySelectorAll('[data-tab]'),function(b){b.onclick=function(){var u=b.getAttribute('data-url');if(u){window.open(u,'_blank','noopener');return}setTab(b.getAttribute('data-tab'));navClose();viewManager()}});
   ({home:viewHome,reports:viewDaily,shifts:viewReports,orders:viewOrders,customers:viewCustomers,call:viewCall,menu:viewMenu,offers:viewOffers,visits:viewVisits,social:viewSocial,drivers:viewDrivers,bset:viewBooking,attend:viewAttend,attendadm:viewAttendAdm,users:viewUsers,branches:viewBranches,account:viewAccount}[S.tab]||viewDaily)();
+  setTimeout(bindRepTabs,0);
 }
 var DAY=null;
 var HOME={from:null,to:null,branch:''};
 function homeRange(){var t=new Date();if(!HOME.to)HOME.to=cairoDay(t);if(!HOME.from)HOME.from=cairoDay(new Date(t.getTime()-6*864e5))}
+function repTabs(cur){
+  var t=[['home','الرئيسية'],['reports','إيراد الفروع اليومي'],['shifts','تقرير الشيفتات']];
+  return '<div class="mtabs">'+t.map(function(x){
+    return '<button type="button" data-rt="'+x[0]+'" class="'+(cur===x[0]?'on':'')+'">'+x[1]+'</button>';
+  }).join('')+'</div>';
+}
+function bindRepTabs(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rt]'),function(b){
+    b.onclick=function(){setTab(b.getAttribute('data-rt'));viewManager()};
+  });
+}
 function viewHome(){
   if(!permsOf(S.prof).reports){body('<div class="err">مالكش صلاحية تقارير الفروع.</div>');return}
   homeRange();
@@ -1139,7 +1151,7 @@ function viewHome(){
     if(HOME.branch)names=names.filter(function(n){return n===HOME.branch});
     var list=names.map(function(n){return {name:n,sales:by[n].sales,orders:by[n].orders}}).sort(function(a,b){return b.sales-a.sales});
     var shown=list.reduce(function(a,b){return a+b.sales},0);
-    var h='<h2 style="margin-top:0">الرئيسية</h2>';
+    var h=repTabs('home')+'<h2 style="margin-top:0">الرئيسية</h2>';
     h+='<div class="ofilter">'+
       '<select id="hBr"><option value="">كل الفروع</option>'+brs.map(function(b){return '<option value="'+esc(b.name_ar)+'"'+(HOME.branch===b.name_ar?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join('')+'</select>'+
       '<input type="date" id="hFrom" value="'+HOME.from+'"><input type="date" id="hTo" value="'+HOME.to+'">'+
@@ -1362,7 +1374,7 @@ function viewDaily(){
   Promise.all([api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order'),api('/rest/v1/branch_daily?day=eq.'+DAY+'&select=*')]).then(function(r){
     var br=r[0]||[],rows=r[1]||[],by={};rows.forEach(function(x){by[x.branch]=x});
     var T={o:0,t:0,c:0,k:0,w:0,d:0};
-    var h='<h2 style="margin-top:0">إيراد الفروع اليومي</h2><div class="dayb"><button class="mini" id="dP">اليوم اللي قبله</button><input type="date" id="dI" value="'+DAY+'"><button class="mini" id="dN">اليوم اللي بعده</button><button class="mini" id="dX">تصدير Excel</button></div>';
+    var h=repTabs('reports')+'<h2 style="margin-top:0">إيراد الفروع اليومي</h2><div class="dayb"><button class="mini" id="dP">اليوم اللي قبله</button><input type="date" id="dI" value="'+DAY+'"><button class="mini" id="dN">اليوم اللي بعده</button><button class="mini" id="dX">تصدير Excel</button></div>';
     h+='<div class="scroll"><table class="rtbl"><tr><th>الفرع</th><th>الطلبات</th><th>الإجمالي</th><th>كاش</th><th>كارت</th><th>محفظة</th><th>خصومات</th></tr>';
     br.forEach(function(b){var x=by[b.name_ar]||{};T.o+=+x.orders_count||0;T.t+=+x.total_sales||0;T.c+=+x.cash_sales||0;T.k+=+x.card_sales||0;T.w+=+x.wallet_sales||0;T.d+=+x.discounts||0;
       h+='<tr><td>'+esc(b.name_ar)+'</td><td>'+nf(x.orders_count)+'</td><td><b>'+money(x.total_sales)+'</b></td><td>'+money(x.cash_sales)+'</td><td>'+money(x.card_sales)+'</td><td>'+money(x.wallet_sales)+'</td><td>'+money(x.discounts)+'</td></tr>'});
@@ -2182,7 +2194,7 @@ function viewReports(){
     var open=sh.filter(function(x){return x.status==='open'}).length;
     var h='<div class="grid"><div class="kpi"><small>شيفتات مفتوحة</small><b>'+open+'</b></div>'+
       '<div class="kpi"><small>مبيعات آخر '+sh.length+' شيفت</small><b>'+money(tot)+'</b></div></div>';
-    h+='<h2>تقرير الشيفتات</h2>';
+    h+=repTabs('shifts')+'<h2>تقرير الشيفتات</h2>';
     if(!sh.length)h+='<div class="msg">لسه مفيش شيفتات. أول ما كاشير يفتح شيفت هيظهر هنا.</div>';
     else{
       h+='<div class="scroll"><table><tr><th>الفرع</th><th>الكاشير</th><th>الشيفت</th><th>الحالة</th><th>فتح</th><th>قفل</th><th>الطلبات</th><th>الإجمالي</th><th>كاش</th><th>كارت</th><th>محفظة</th><th>خصومات</th><th>الفرق</th></tr>';
