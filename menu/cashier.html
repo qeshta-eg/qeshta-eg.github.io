@@ -930,7 +930,7 @@ function drawCart(){
   };
 }
 var PAY_AR={cash:'كاش',card:'كارت',wallet:'محفظة',instapay:'إنستا باي',vodafone:'فودافون كاش'};
-var DEF_PRINTER='192.168.1.150';
+var DEF_PRINTER='192.168.1.151';
 function printerIp(){
   var v=null;try{v=localStorage.getItem('qeshta.pos.printer.ip')}catch(e){}
   if(v)return v;
@@ -2262,7 +2262,7 @@ else show(false);
 <script id="qshAutoupdate">
 (function(){
   var KEY='cashier';
-  var BUILD='2026-12-19.2345';
+  var BUILD='2026-12-20.0100';
   var VURL='version.json';
   function check(){
     fetch(VURL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
