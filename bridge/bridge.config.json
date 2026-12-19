@@ -1,0 +1,10 @@
+{
+  "supabaseUrl": "https://ndcgsiafpgpzilpvtvbi.supabase.co",
+  "anonKey": "sb_publishable_8ye8GRgK9sMKGNZLlX0lsA_k2qHsvjO",
+  "branchIds": [
+    "19c2af3d-9bc7-4043-b1c1-75a9352964b7",
+    "bec8e8b2-347f-437f-b6eb-5b41b85aab12"
+  ],
+  "queue": "XP-80",
+  "pollSeconds": 3
+}
