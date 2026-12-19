@@ -143,7 +143,7 @@ body{padding-bottom:58px}
 @media print{
  html,body{background:#fff!important;margin:0!important;padding:0!important}
  body>*:not(#rcpt){display:none!important}
- #rcpt{display:block!important;width:76mm;margin:0 auto;padding:2mm 1mm 6mm;font-size:13px;line-height:1.35;color:#000;background:#fff;font-family:Tahoma,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #rcpt{display:block!important;width:68mm;margin:0;padding:2mm 1mm 6mm;font-size:12.5px;line-height:1.3;color:#000;background:#fff;font-family:Tahoma,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  @page{size:80mm auto;margin:0}
  .rc{direction:rtl}
  .rt{text-align:center;font-size:24px;font-weight:800;margin:1mm 0}
@@ -2186,7 +2186,7 @@ else show(false);
 <script id="qshAutoupdate">
 (function(){
   var KEY='cashier';
-  var BUILD='2026-12-19.2155';
+  var BUILD='2026-12-19.2210';
   var VURL='version.json';
   function check(){
     fetch(VURL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
