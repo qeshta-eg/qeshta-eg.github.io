@@ -136,6 +136,42 @@ function Write-HttpResponse {
   $Stream.Flush()
 }
 
+function Write-TextResponse {
+  param($Stream, [int]$Code, [string]$Reason, [string]$Text)
+  $body = [System.Text.Encoding]::UTF8.GetBytes($Text)
+  $head = "HTTP/1.1 " + $Code + " " + $Reason + "`r`n" +
+          "Content-Type: text/plain; charset=utf-8`r`n" +
+          "Content-Length: " + $body.Length + "`r`n" +
+          "Connection: close`r`n`r`n"
+  $hb = [System.Text.Encoding]::ASCII.GetBytes($head)
+  $Stream.Write($hb, 0, $hb.Length)
+  if ($body.Length -gt 0) { $Stream.Write($body, 0, $body.Length) }
+  $Stream.Flush()
+}
+
+function Ip-ToUInt {
+  param([string]$Ip)
+  $b = [System.Net.IPAddress]::Parse($Ip).GetAddressBytes()
+  $v = [uint64]$b[0] * 16777216 + [uint64]$b[1] * 65536 + [uint64]$b[2] * 256 + [uint64]$b[3]
+  return $v
+}
+
+function Get-LocalIpInfo {
+  $out = @()
+  try {
+    foreach ($ni in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
+      if ($ni.OperationalStatus -ne [System.Net.NetworkInformation.OperationalStatus]::Up) { continue }
+      foreach ($ua in $ni.GetIPProperties().UnicastAddresses) {
+        if ($ua.Address.AddressFamily -ne [System.Net.Sockets.AddressFamily]::InterNetwork) { continue }
+        $m = ""
+        try { if ($null -ne $ua.IPv4Mask) { $m = $ua.IPv4Mask.ToString() } } catch { $m = "" }
+        $out += (New-Object psobject -Property @{ Ip = $ua.Address.ToString(); Mask = $m; Nic = [string]$ni.Name })
+      }
+    }
+  } catch { }
+  return $out
+}
+
 function Send-ToTcp {
   param([string]$Ip, [int]$TcpPortNumber, [byte[]]$Bytes)
   $client = $null
@@ -793,24 +829,86 @@ while ($true) {
     }
     elseif ($method -eq "GET" -and $path.StartsWith("/test")) {
       try {
-        $testBytes = New-TestReceipt
         $testIp = First-PrinterIp
-        if ($testIp -ne "") { $testErr = Send-ToTcp $testIp 9100 $testBytes }
-        else { $testErr = Send-Receipt $testBytes }
-        if ($testErr -eq "") {
-          Log-Line ("TEST -> printed " + $testBytes.Length + " bytes to " + $script:ResolvedQueue)
-          Write-HttpResponse $stream 200 "OK" ('{"ok":true,"test":true,"bytes":' + $testBytes.Length + '}')
+        $reach = ""
+        if ($testIp -ne "") { $reach = Test-Tcp $testIp 9100 }
+        if ($reach -ne "") {
+          Log-Line ("TEST refused: " + $testIp + ":9100 unreachable - " + $reach)
+          $msg = "PRINT FAILED - nothing was sent to the printer.`r`n`r`nPrinter address: " + $testIp + ":9100`r`nReason: " + $reach + "`r`n`r`nOpen http://127.0.0.1:9111/diag for the full picture."
+          Write-TextResponse $stream 200 "OK" $msg
         }
         else {
-          Log-Line ("TEST FAILED: " + $testErr)
-          $safeT = $testErr -replace '[\\"]', "'"
-          Write-HttpResponse $stream 502 "Bad Gateway" ('{"ok":false,"error":"' + $safeT + '"}')
+          $testBytes = New-TestReceipt
+          if ($testIp -ne "") { $testErr = Send-ToTcp $testIp 9100 $testBytes }
+          else { $testErr = Send-Receipt $testBytes }
+          if ($testErr -eq "") {
+            $where = "queue " + $script:ResolvedQueue
+            if ($testIp -ne "") { $where = $testIp + ":9100 (network)" }
+            Log-Line ("TEST -> printed " + $testBytes.Length + " bytes to " + $where)
+            Write-TextResponse $stream 200 "OK" ("OK - printed " + $testBytes.Length + " bytes to " + $where)
+          }
+          else {
+            Log-Line ("TEST FAILED: " + $testErr)
+            Write-TextResponse $stream 200 "OK" ("PRINT FAILED`r`n`r`nReason: " + $testErr + "`r`n`r`nOpen http://127.0.0.1:9111/diag for the full picture.")
+          }
         }
       }
       catch {
         Log-Line ("TEST EXCEPTION: " + $_.Exception.Message)
-        Write-HttpResponse $stream 500 "Error" '{"ok":false,"error":"test failed"}'
+        Write-TextResponse $stream 200 "OK" ("TEST ERROR`r`n`r`n" + $_.Exception.Message)
       }
+    }
+    elseif ($method -eq "GET" -and $path.StartsWith("/diag")) {
+      $sb = New-Object System.Text.StringBuilder
+      [void]$sb.AppendLine("QESHTA BRIDGE DIAG")
+      [void]$sb.AppendLine("time: " + (Get-Date).ToString("yyyy-MM-dd HH:mm:ss"))
+      [void]$sb.AppendLine("bridge: running on port " + $Port)
+      [void]$sb.AppendLine("queue: configured '" + $Queue + "' resolved '" + $script:ResolvedQueue + "'")
+      if ($script:Cfg) { [void]$sb.AppendLine("config: OK - poll " + $script:PollSeconds + "s") }
+      else { [void]$sb.AppendLine("config: MISSING bridge.config.json next to bridge.ps1") }
+      [void]$sb.AppendLine("")
+      [void]$sb.AppendLine("PC network addresses:")
+      $local = Get-LocalIpInfo
+      if ($local.Count -eq 0) { [void]$sb.AppendLine("  (could not read any IPv4 address)") }
+      foreach ($l in $local) {
+        [void]$sb.AppendLine("  " + $l.Ip + "  mask " + $l.Mask + "  [" + $l.Nic + "]")
+      }
+      [void]$sb.AppendLine("")
+      $printerIps = @()
+      if ($null -ne $script:BranchIp) {
+        foreach ($k in @($script:BranchIp.Keys)) {
+          $v = [string]$script:BranchIp[$k]
+          if ($v -ne "") { $printerIps += $v }
+        }
+      }
+      if ($printerIps.Count -eq 0) {
+        [void]$sb.AppendLine("printer: no network address configured - the bridge uses the Windows queue")
+      }
+      foreach ($pip in $printerIps) {
+        [void]$sb.AppendLine("printer address: " + $pip + ":9100")
+        $sameList = @()
+        foreach ($l in $local) {
+          if ($l.Mask -eq "") { continue }
+          $same = "unknown"
+          try {
+            $a = (Ip-ToUInt $l.Ip) -band (Ip-ToUInt $l.Mask)
+            $b = (Ip-ToUInt $pip) -band (Ip-ToUInt $l.Mask)
+            if ($a -eq $b) { $same = "YES" } else { $same = "no" }
+          } catch { $same = "unknown" }
+          $sameList += ($l.Ip + " -> same subnet: " + $same)
+        }
+        foreach ($t in $sameList) { [void]$sb.AppendLine("  " + $t) }
+        $ce = Test-Tcp $pip 9100
+        if ($ce -eq "") { [void]$sb.AppendLine("tcp test: OK - the printer answered on port 9100") }
+        else { [void]$sb.AppendLine("tcp test: FAILED - " + $ce) }
+        [void]$sb.AppendLine("")
+      }
+      [void]$sb.AppendLine("last log lines:")
+      try {
+        $tail = @(Get-Content -Path $LogFile -Tail 12 -ErrorAction Stop)
+        foreach ($t in $tail) { [void]$sb.AppendLine("  " + $t) }
+      } catch { [void]$sb.AppendLine("  (no log file yet)") }
+      Write-TextResponse $stream 200 "OK" $sb.ToString()
     }
     elseif ($method -eq "POST" -and $path.StartsWith("/print")) {
       $dataMatch = [regex]::Match($bodyText, '"data"\s*:\s*"([A-Za-z0-9+/=\s]+)"')
