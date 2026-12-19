@@ -2356,10 +2356,10 @@ else show(false);
   function load(){
     var s=sess();
     if(!s||!s.access_token){BOX.classList.add('hide');return}
-    if(/[?&]preview=1/.test(location.search)){
-      var pv=[{name:'العشرين',sales:20290},{name:'صفط اللبن',sales:920}];
-      paint(pv,21210,'العشرين');return;
-    }
+    var pv=[{name:'العشرين',sales:20290},{name:'صفط اللبن',sales:920}];
+    if(/[?&]preview=3/.test(location.search)){paint([],0,'');return}
+    if(/[?&]preview=2/.test(location.search)){paint(pv,21210,'صفط اللبن');return}
+    if(/[?&]preview=1/.test(location.search)){paint(pv,21210,'العشرين');return}
     var t=new Date(),to=cairoDay(t),from=cairoDay(new Date(t.getTime()-6*864e5));
     var H={apikey:K,Authorization:'Bearer '+s.access_token};
     var Q='/rest/v1/branch_daily?select=branch,total_sales&day=gte.'+from+'&day=lte.'+to;
