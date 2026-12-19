@@ -233,6 +233,8 @@ $L_CARD = Ar 'd983d8a7d8b1d8aa'
 $L_WALLET = Ar 'd985d8add981d8b8d8a9'
 $L_INSTA = Ar 'd8a5d986d8b3d8aad8a720d8a8d8a7d98a'
 $L_VODA = Ar 'd981d988d8afd8a7d981d988d98620d983d8a7d8b4'
+$L_QTY = Ar 'd8a7d984d983d985d98ad8a9'
+$L_PRICE = Ar 'd8a7d984d8b3d8b9d8b1'
 
 function Load-Config {
   $path = Join-Path $PSScriptRoot "bridge.config.json"
@@ -265,6 +267,10 @@ function Draw-Receipt {
   $r22 = New-Object System.Drawing.Font("Tahoma", 22, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
   $b60 = New-Object System.Drawing.Font("Tahoma", 60, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
   $b32 = New-Object System.Drawing.Font("Tahoma", 32, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+  $b24 = New-Object System.Drawing.Font("Tahoma", 24, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+  $b22 = New-Object System.Drawing.Font("Tahoma", 22, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+  $b20 = New-Object System.Drawing.Font("Tahoma", 20, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+  $r20 = New-Object System.Drawing.Font("Tahoma", 20, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
   $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::Black, 2)
   $black = [System.Drawing.Brushes]::Black
   $pad = 10
@@ -287,8 +293,15 @@ function Draw-Receipt {
   $y += 6
   $g.DrawLine($pen, $pad, $y, ($W - $pad), $y); $y += 10
 
-  $xSign = [string][char]0x00D7
   $inv = [System.Globalization.CultureInfo]::InvariantCulture
+  $priceW = 120
+  $qtyW = 64
+  $qtyX = $pad + $priceW + 12
+  $nameX = $qtyX + $qtyW + 12
+  $nameW = [single]($W - $pad - $nameX)
+  $g.DrawString($L_QTY, $r20, $black, (New-Object System.Drawing.RectangleF($qtyX, $y, $qtyW, 26)), $fmtC)
+  $g.DrawString($L_PRICE, $r20, $black, (New-Object System.Drawing.RectangleF($pad, $y, $priceW, 26)), $fmtL)
+  $y += 30
   foreach ($it in $items) {
     $name = [string]$it.name
     if ($name -eq "") { continue }
@@ -298,17 +311,24 @@ function Draw-Receipt {
     if ([Math]::Abs($q - [Math]::Round($q)) -gt 0.001) { $qtyTxt = $q.ToString("0.###", $inv) }
     $pr = 0.0
     try { $pr = [double]$it.price } catch { $pr = 0.0 }
-    $priceTxt = $pr.ToString("0.00", $inv)
-    $numTxt = $qtyTxt + " " + $xSign + " " + $priceTxt
-    if ($it.pct -and [double]$it.pct -gt 0) { $numTxt = $numTxt + " (" + [string]$it.line + ")" }
-    $numW = 150.0
-    try { $numW = [Math]::Max(150.0, [double]($g.MeasureString($numTxt, $b26).Width) + 4) } catch { $numW = 150.0 }
-    if ($numW -gt 240.0) { $numW = 240.0 }
-    $nameW = [single]($W - 2 * $pad - $numW - 16)
+    $eff = $pr
+    if ($it.pct -and [double]$it.pct -gt 0) { $eff = $pr * (1.0 - ([double]$it.pct / 100.0)) }
+    $priceTxt = $eff.ToString("0.00", $inv)
+    $nameFont = $b26
     $hName = 34.0
-    try { $hName = [Math]::Max(34.0, [double]($g.MeasureString($name, $b26, $nameW).Height) + 4) } catch { $hName = 34.0 }
-    $g.DrawString($name, $b26, $black, (New-Object System.Drawing.RectangleF($pad, $y, $nameW, ([single]$hName))), $fmtR)
-    $g.DrawString($numTxt, $b26, $black, (New-Object System.Drawing.RectangleF(($W - $pad - $numW), $y, ([single]$numW), ([single]$hName))), $fmtL)
+    $hh = 0.0
+    foreach ($f in @($b26, $b24, $b22, $b20)) {
+      $hh = 0.0
+      try { $hh = [double]($g.MeasureString($name, $f, $nameW).Height) } catch { $hh = 0.0 }
+      $nameFont = $f
+      $hName = [Math]::Max(30.0, $hh + 4)
+      if ($hh -le 64.0) { break }
+    }
+    $nameOff = [single]([Math]::Max(0, ($hName - $hh) / 2))
+    $numOff = [single]([Math]::Max(0, ($hName - 32) / 2))
+    $g.DrawString($name, $nameFont, $black, (New-Object System.Drawing.RectangleF($nameX, ($y + $nameOff), $nameW, ([single]$hName))), $fmtR)
+    $g.DrawString($qtyTxt, $b26, $black, (New-Object System.Drawing.RectangleF($qtyX, ($y + $numOff), $qtyW, ([single]$hName))), $fmtC)
+    $g.DrawString($priceTxt, $b26, $black, (New-Object System.Drawing.RectangleF($pad, ($y + $numOff), $priceW, ([single]$hName))), $fmtL)
     $y += $hName + 6
   }
   $y += 4
