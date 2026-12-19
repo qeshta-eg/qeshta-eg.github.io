@@ -422,14 +422,14 @@ function drawSale(){
   var items=m.items.filter(function(i){
     if(SF.q)return i.name_ar.indexOf(SF.q)>-1;
     if(SF.grp)return i.group_id===SF.grp;
-    return grps.some(function(g){return g.id===i.group_id});
+    return false;
   });
   var h='<div class="sale"><div class="sl"><input id="sq" class="sq" placeholder="ابحث عن صنف..." value="'+esc(SF.q)+'">';
   if(!SF.q){
     h+='<div class="chips">'+cats.map(function(c){return '<button data-c="'+c.id+'" class="'+(SF.cat===c.id?'on':'')+'">'+esc(c.name_ar)+'</button>'}).join('')+'</div>';
     h+='<div class="chips sm">'+grps.map(function(g){return '<button data-g="'+g.id+'" class="'+(SF.grp===g.id?'on':'')+'">'+esc(g.name_ar)+'</button>'}).join('')+'</div>';
   }
-  h+='<div class="items">'+(items.length?items.map(function(i){var p=itemPct(i);return '<button class="it" data-i="'+i.id+'">'+(i.image_url?'<img src="'+esc(i.image_url)+'" style="width:100%;height:52px;object-fit:cover;border-radius:8px;margin-bottom:4px">':'')+'<span>'+esc(i.name_ar)+'</span><b>'+money(priceOf(i))+(i.unit==='kilo'?' / كيلو':'')+'</b>'+(p?'<em>خصم '+nf(p)+'%</em>':'')+'</button>'}).join(''):'<div class="note">مفيش أصناف.</div>')+'</div></div>';
+  h+='<div class="items">'+(!SF.q&&!SF.grp?'<div class="note">اختار قسم فرعي عشان تشوف أصنافه.</div>':items.length?items.map(function(i){var p=itemPct(i);return '<button class="it" data-i="'+i.id+'">'+(i.image_url?'<img src="'+esc(i.image_url)+'" style="width:100%;height:52px;object-fit:cover;border-radius:8px;margin-bottom:4px">':'')+'<span>'+esc(i.name_ar)+'</span><b>'+money(priceOf(i))+(i.unit==='kilo'?' / كيلو':'')+'</b>'+(p?'<em>خصم '+nf(p)+'%</em>':'')+'</button>'}).join(''):'<div class="note">مفيش أصناف.</div>')+'</div></div>';
   h+='<div class="cr"><h2 style="margin:0 0 8px">السلة</h2><div id="cartL"></div></div></div>';
   body(h);
   $('sq').oninput=function(){SF.q=this.value.trim();var p=this.selectionStart;drawSale();var e=$('sq');e.focus();try{e.setSelectionRange(p,p)}catch(x){}};
