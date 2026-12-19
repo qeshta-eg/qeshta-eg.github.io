@@ -9,6 +9,11 @@ to the Chrome print window.
 
 NO INSTALL NEEDED. Windows PowerShell is already on the PC.
 
+Auto-printing: the bridge also polls the backend every few seconds and prints
+any new order for its branch by itself, so the cashier needs no dialog at all.
+The settings live in bridge.config.json - do not edit it unless the branch
+changes.
+
 Setup (once):
 1) Put all these files in one folder, for example C:\qeshta-print-bridge
 2) Double-click start-bridge.bat
@@ -20,6 +25,7 @@ Setup (once):
 
 Files:
   bridge.ps1            the bridge itself (PowerShell)
+  bridge.config.json    backend + branch settings (already filled in)
   start-bridge.bat      double-click this
   print-bridge.js       same bridge for PCs that have Node.js installed
   start-bridge-node.bat runs the Node version instead
