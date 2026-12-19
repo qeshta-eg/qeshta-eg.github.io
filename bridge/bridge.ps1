@@ -145,6 +145,71 @@ function Send-ToTcp {
   }
 }
 
+function Get-PrinterList {
+  $list = @()
+  try {
+    $list = @(Get-Printer -ErrorAction Stop | ForEach-Object { New-Object psobject -Property @{ Name = [string]$_.Name; Driver = [string]$_.DriverName } })
+  }
+  catch {
+    try {
+      $list = @(Get-WmiObject -Class Win32_Printer -ErrorAction Stop | ForEach-Object { New-Object psobject -Property @{ Name = [string]$_.Name; Driver = [string]$_.DriverName } })
+    }
+    catch {
+      try {
+        $list = @(Get-CimInstance -ClassName Win32_Printer -ErrorAction Stop | ForEach-Object { New-Object psobject -Property @{ Name = [string]$_.Name; Driver = [string]$_.DriverName } })
+      }
+      catch { $list = @() }
+    }
+  }
+  return $list
+}
+
+function Normalize-QueueName {
+  param([string]$Name)
+  if ($null -eq $Name) { return "" }
+  return (($Name -replace '[\s\-_\.]', '')).ToLower()
+}
+
+function Resolve-Queue {
+  param([string]$Want)
+  $list = Get-PrinterList
+  Log-Line ("printers installed: " + $list.Count)
+  foreach ($p in $list) {
+    Log-Line ("  printer: '" + $p.Name + "' driver='" + $p.Driver + "'")
+  }
+  if ($list.Count -eq 0) {
+    Log-Line "could not enumerate printers - keeping configured name"
+    return $Want
+  }
+  $norm = Normalize-QueueName $Want
+  $hits = @($list | Where-Object { (Normalize-QueueName $_.Name) -eq $norm })
+  if ($hits.Count -eq 0) {
+    $hits = @($list | Where-Object { (Normalize-QueueName $_.Name).Contains($norm) -or $norm.Contains((Normalize-QueueName $_.Name)) })
+  }
+  if ($hits.Count -eq 0) {
+    Log-Line ("no printer matched '" + $Want + "' - keeping configured name")
+    return $Want
+  }
+  $choice = $hits[0]
+  if ($hits.Count -gt 1) {
+    $generic = @($hits | Where-Object { ([string]$_.Driver) -match "Generic" -and ([string]$_.Driver) -match "Text" })
+    if ($generic.Count -gt 0) { $choice = $generic[0] }
+  }
+  Log-Line ("resolved queue '" + $Want + "' -> '" + $choice.Name + "' (driver '" + $choice.Driver + "', matches=" + $hits.Count + ")")
+  return [string]$choice.Name
+}
+
+function Send-Receipt {
+  param([byte[]]$Bytes)
+  $err = [QeshtaRaw]::Send($script:ResolvedQueue, $Bytes)
+  if ($err -ne "" -and $err -match "1801") {
+    Log-Line ("OpenPrinter 1801 for '" + $script:ResolvedQueue + "' - re-resolving")
+    $script:ResolvedQueue = Resolve-Queue $Queue
+    $err = [QeshtaRaw]::Send($script:ResolvedQueue, $Bytes)
+  }
+  return $err
+}
+
 function New-TestReceipt {
   Add-Type -AssemblyName System.Drawing
   $W = 576
@@ -181,6 +246,8 @@ function New-TestReceipt {
 $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
 $listener.Start()
 Log-Line ("BRIDGE STARTED on port " + $Port + " | queue=" + $Queue + " | tcp=" + $TcpIp + ":" + $TcpPort)
+$script:ResolvedQueue = Resolve-Queue $Queue
+Log-Line ("using queue: " + $script:ResolvedQueue)
 
 function Decode-Chunked {
   param([string]$Raw)
@@ -309,16 +376,16 @@ while ($true) {
       Write-HttpResponse $stream 204 "No Content" ""
     }
     elseif ($method -eq "GET" -and $path.StartsWith("/ping")) {
-      $json = '{"ok":true,"queue":"' + $Queue + '","tcp":"' + $TcpIp + ':' + $TcpPort + '","runtime":"powershell"}'
+      $json = '{"ok":true,"queue":"' + $Queue + '","resolved":"' + $script:ResolvedQueue + '","tcp":"' + $TcpIp + ':' + $TcpPort + '","runtime":"powershell"}'
       Log-Line ("GET " + $path + " -> 200")
       Write-HttpResponse $stream 200 "OK" $json
     }
     elseif ($method -eq "GET" -and $path.StartsWith("/test")) {
       try {
         $testBytes = New-TestReceipt
-        $testErr = [QeshtaRaw]::Send($Queue, $testBytes)
+        $testErr = Send-Receipt $testBytes
         if ($testErr -eq "") {
-          Log-Line ("TEST -> printed " + $testBytes.Length + " bytes to " + $Queue)
+          Log-Line ("TEST -> printed " + $testBytes.Length + " bytes to " + $script:ResolvedQueue)
           Write-HttpResponse $stream 200 "OK" ('{"ok":true,"test":true,"bytes":' + $testBytes.Length + '}')
         }
         else {
@@ -363,7 +430,8 @@ while ($true) {
           Write-HttpResponse $stream 400 "Bad Request" '{"ok":false,"error":"bad base64 data"}'
         }
         else {
-          $queueError = [QeshtaRaw]::Send($queueName, $data)
+          $script:ResolvedQueue = $queueName
+          $queueError = Send-Receipt $data
           if ($queueError -eq "") {
             Log-Line ("POST " + $path + " bytes=" + $data.Length + " -> 200 queue " + $queueName)
             $json = '{"ok":true,"via":"queue","queue":"' + $queueName + '","bytes":' + $data.Length + '}'
