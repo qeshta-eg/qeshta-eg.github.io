@@ -292,7 +292,7 @@ function applyBrand(role){
   var hb=document.getElementById('hdrBrand');
   if(hb)hb.textContent=owner?'لوحة تحكم قشطة':'قشطة';
 }
-function savedRole(){try{return localStorage.getItem(ROLESK)||'cashier'}catch(e){return 'cashier'}}
+function savedRole(){try{return localStorage.getItem(ROLESK)||'cashier'}catch(e){return 'owner'}}
 
 /* ---------- start ---------- */
 function start(){
@@ -527,10 +527,10 @@ function printReceipt(o,lines){
     '<div class="rl big"><span>الإجمالي</span><b>'+nf(o.total)+' ج.م</b></div><div class="rs">الدفع: '+PAY_AR[o.payment_method]+'</div><hr><div class="rs">شكراً لزيارتكم</div></div>';
   r.innerHTML=h;
   var ip=S.prof.branches&&S.prof.branches.printer_ip;
+  var btn=' <button class="mini" id="ppr" style="margin-inline-start:6px">طباعة</button>';
   if(ip){
     var box=document.createElement('div');box.className='note';box.id='pstat';box.textContent='بيسجل طلب الطباعة...';
     var cl=$('cartL');if(cl)cl.insertBefore(box,cl.firstChild);
-    var btn=' <button class="mini" id="ppr" style="margin-inline-start:6px">طباعة من المتصفح</button>';
     printJob('sale',o.id,null,ip,rcCanvas(receiptRows(o,lines)),true,function(st){
       if(!box.parentNode)return;
       if(st.state==='printed'){box.className='note';box.innerHTML='<b style="color:#0a7a3d">اتطبع ✓</b>'+btn}
@@ -541,6 +541,10 @@ function printReceipt(o,lines){
     });
     return;
   }
+  var box2=document.createElement('div');box2.className='note';box2.id='pstat';
+  box2.innerHTML='<b>طباعة الفاتورة</b>'+btn;
+  var cl2=$('cartL');if(cl2)cl2.insertBefore(box2,cl2.firstChild);
+  var pb2=$('ppr');if(pb2)pb2.onclick=function(){window.print()};
   setTimeout(function(){window.print()},150);
 }
 
@@ -786,6 +790,26 @@ function editBranch(b){
 
 /* ---------- call center ---------- */
 var CF={br:null,cart:{},prices:{},type:'pickup',pay:'cash',name:'',phone:''};
+var CFSK='qeshta.call.draft.v1';
+function cfSave(){
+  try{localStorage.setItem(CFSK,JSON.stringify({cart:CF.cart||{},notes:CF.notes||{},type:CF.type,pay:CF.pay,name:CF.name||'',phone:CF.phone||'',br:CF.br||null}))}catch(e){}
+}
+function cfLoad(){
+  try{
+    var d=JSON.parse(localStorage.getItem(CFSK)||'null');
+    if(d&&typeof d==='object'){
+      CF.cart=d.cart||{};CF.notes=d.notes||{};
+      if(d.type)CF.type=d.type;
+      if(d.pay)CF.pay=d.pay;
+      CF.name=d.name||'';CF.phone=d.phone||'';
+      if(d.br)CF.br=d.br;
+    }
+  }catch(e){}
+}
+function cfClear(){
+  try{localStorage.removeItem(CFSK)}catch(e){}
+  CF.cart={};CF.notes={};CF.name='';CF.phone='';
+}
 function loadCallPrices(){
   return api('/rest/v1/item_prices?branch_id=eq.'+CF.br+'&select=item_id,price').then(function(r){
     CF.prices={};(r||[]).forEach(function(x){CF.prices[x.item_id]=Number(x.price)});
@@ -798,6 +822,7 @@ function viewCall(){
     loadMenu()
   ]).then(function(r){
     var brs=r[0]||[];
+    cfLoad();
     if(!CF.br&&brs.length)CF.br=brs[0].id;
     return loadCallPrices().then(function(){drawCall(brs)});
   }).catch(fail);
@@ -844,9 +869,9 @@ function drawCall(brs){
   h+='<div class="note">الطلب بيتسجل باسم الموظف اللي خده، ويظهر في الطلبات والتقارير.</div></div></div>';
   body(h);
   $('cBr').onchange=function(){CF.br=this.value;loadCallPrices().then(function(){drawCall(brs)})};
-  $('cType').onchange=function(){CF.type=this.value};
-  $('cName').oninput=function(){CF.name=this.value};
-  $('cPhone').oninput=function(){CF.phone=this.value};
+  $('cType').onchange=function(){CF.type=this.value;cfSave()};
+  $('cName').oninput=function(){CF.name=this.value;cfSave()};
+  $('cPhone').oninput=function(){CF.phone=this.value;cfSave()};
   if($('cQ'))$('cQ').oninput=function(){CF.q=this.value;var v=this.value;drawCall(brs);var e=$('cQ');if(e){e.focus();e.setSelectionRange(v.length,v.length)}};
   if($('cLook'))$('cLook').onclick=function(){
     var ph=(CF.phone||'').trim();
@@ -858,9 +883,9 @@ function drawCall(brs){
       else{var e2=$('cLookMsg');if(e2)e2.textContent='مفيش عميل بالرقم ده قبل كده — اكتب الاسم'}
     }).catch(function(){var e3=$('cLookMsg');if(e3)e3.textContent='مش قادر أدور دلوقتي'});
   };
-  Array.prototype.forEach.call(document.querySelectorAll('[data-add]'),function(b){b.onclick=function(){var id=b.getAttribute('data-add');CF.cart[id]=(CF.cart[id]||0)+1;drawCall(brs)}});
-  Array.prototype.forEach.call(document.querySelectorAll('[data-plus]'),function(b){b.onclick=function(){var id=b.getAttribute('data-plus');CF.cart[id]=(Number(CF.cart[id])||0)+1;drawCall(brs)}});
-  Array.prototype.forEach.call(document.querySelectorAll('[data-minus]'),function(b){b.onclick=function(){var id=b.getAttribute('data-minus');CF.cart[id]=(Number(CF.cart[id])||0)-1;if(CF.cart[id]<=0){delete CF.cart[id];delete CF.notes[id]}drawCall(brs)}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-add]'),function(b){b.onclick=function(){var id=b.getAttribute('data-add');CF.cart[id]=(CF.cart[id]||0)+1;cfSave();drawCall(brs)}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-plus]'),function(b){b.onclick=function(){var id=b.getAttribute('data-plus');CF.cart[id]=(Number(CF.cart[id])||0)+1;cfSave();drawCall(brs)}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-minus]'),function(b){b.onclick=function(){var id=b.getAttribute('data-minus');CF.cart[id]=(Number(CF.cart[id])||0)-1;if(CF.cart[id]<=0){delete CF.cart[id];delete CF.notes[id]}cfSave();drawCall(brs)}});
   Array.prototype.forEach.call(document.querySelectorAll('[data-qty]'),function(inp){inp.onchange=function(){
     var id=inp.getAttribute('data-qty'),v=parseFloat(String(inp.value).replace(',','.'));
     if(!isFinite(v)||v<=0){delete CF.cart[id];delete CF.notes[id];drawCall(brs);return}
@@ -882,7 +907,7 @@ function sendCall(brs){
       p_payment:CF.pay,p_customer_name:CF.name,p_customer_phone:CF.phone||null,
       p_notes:null,p_branch_id:CF.br,p_channel:'callcenter',p_order_type:CF.type}});
   }).then(function(o){
-    CF.cart={};CF.name='';CF.phone='';
+    cfClear();
     var bn=(brs||[]).filter(function(z){return z.id===CF.br})[0];
     body('<div class="card" style="max-width:560px;margin:0 auto"><div class="msg">اتسجل الطلب رقم '+esc(String(o.order_no||''))+' — '+(bn?esc(bn.name_ar):'')+'<br>الإجمالي '+money(o.total)+'</div>'+
       '<button class="btn" id="cNew">طلب جديد</button></div>');
