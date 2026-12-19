@@ -204,15 +204,7 @@ function Send-Receipt {
   $err = [QeshtaRaw]::Send($script:ResolvedQueue, $Bytes)
   if ($err -ne "" -and $err -match "1801") {
     Log-Line ("OpenPrinter 1801 for '" + $script:ResolvedQueue + "' - re-resolving")
-    $script:Cfg = Load-Config
-$script:Headers = @{}
-if ($script:Cfg) { $script:Headers = @{ apikey = $script:Cfg.anonKey; Authorization = ('Bearer ' + $script:Cfg.anonKey) } }
-$script:PollSeconds = 3
-if ($script:Cfg -and $script:Cfg.pollSeconds) { $script:PollSeconds = [int]$script:Cfg.pollSeconds }
-$script:lastPoll = (Get-Date).AddSeconds(-10)
-$script:Skip = @{}
-$script:Tries = @{}
-$script:ResolvedQueue = Resolve-Queue $Queue
+    $script:ResolvedQueue = Resolve-Queue $Queue
     $err = [QeshtaRaw]::Send($script:ResolvedQueue, $Bytes)
   }
   return $err
@@ -351,41 +343,56 @@ function Mark-Printed {
 
 function Poll-Orders {
   if (-not $script:Cfg) { return }
+  if ($null -eq $script:Skip) { $script:Skip = @{} }
+  if ($null -eq $script:Tries) { $script:Tries = @{} }
+  if ($null -eq $script:Done) { $script:Done = @{} }
   $url = $script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_print_queue'
   foreach ($br in @($script:Branches)) {
-  $body = '{"p_branch":"' + $br + '","p_limit":5}'
-  $orders = $null
-  try {
-    $orders = Invoke-RestMethod -Uri $url -Method Post -Body $body -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 12
-  } catch {
-    Log-Line ("POLL failed: " + $_.Exception.Message)
-    continue
-  }
-  foreach ($o in @($orders)) {
-    $id = [string]$o.id
-    if (-not $id -or $id -eq "") { continue }
-    if ($script:Skip.ContainsKey($id)) { continue }
+    if (-not $br) { continue }
+    $body = '{"p_branch":"' + [string]$br + '","p_limit":5}'
+    $orders = $null
     try {
-      $bmp = New-ReceiptBitmap $o
-      $bytes = [QeshtaRaw]::EscPosFromBitmap($bmp)
-      $bmp.Dispose()
-      $err = Send-Receipt $bytes
-      if ($err -eq "") {
-        Mark-Printed $id
-        Log-Line ("ORDER " + [string]$o.order_no + " printed " + $bytes.Length + " bytes")
-      }
-      else {
+      $orders = Invoke-RestMethod -Uri $url -Method Post -Body $body -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 12
+    } catch {
+      Log-Line ("POLL failed for " + [string]$br + ": " + $_.Exception.Message)
+      continue
+    }
+    foreach ($o in @($orders)) {
+      $id = ""
+      try { $id = [string]$o.id } catch { $id = "" }
+      if ($id -eq "") { continue }
+      if ($script:Done.ContainsKey($id)) { continue }
+      if ($script:Skip.ContainsKey($id)) { continue }
+      $no = "?"
+      try { $no = [string]$o.order_no } catch { $no = "?" }
+      try {
+        $bmp = New-ReceiptBitmap $o
+        $bytes = [QeshtaRaw]::EscPosFromBitmap($bmp)
+        try { $bmp.Dispose() } catch {}
+        $err = Send-Receipt $bytes
+        if ($err -eq "") {
+          $script:Done[$id] = $true
+          Mark-Printed $id
+          Log-Line ("ORDER " + $no + " (" + $id + ") printed " + $bytes.Length + " bytes")
+        }
+        else {
+          $n = 0
+          if ($script:Tries.ContainsKey($id)) { $n = [int]$script:Tries[$id] }
+          $n = $n + 1
+          $script:Tries[$id] = $n
+          if ($n -ge 3) { $script:Skip[$id] = $true; Log-Line ("ORDER " + $no + " (" + $id + ") GAVE UP after " + $n + " tries: " + $err) }
+          else { Log-Line ("ORDER " + $no + " (" + $id + ") print failed (try " + $n + "): " + $err) }
+        }
+      } catch {
         $n = 0
         if ($script:Tries.ContainsKey($id)) { $n = [int]$script:Tries[$id] }
         $n = $n + 1
         $script:Tries[$id] = $n
-        if ($n -ge 3) { $script:Skip[$id] = $true; Log-Line ("ORDER " + [string]$o.order_no + " GAVE UP after " + $n + " tries: " + $err) }
-        else { Log-Line ("ORDER " + [string]$o.order_no + " print failed (try " + $n + "): " + $err) }
+        $msg = [string]$_.Exception.Message
+        if ($n -ge 3) { $script:Skip[$id] = $true; Log-Line ("ORDER " + $no + " (" + $id + ") GAVE UP after " + $n + " render errors: " + $msg) }
+        else { Log-Line ("ORDER " + $no + " (" + $id + ") render failed (try " + $n + "): " + $msg) }
       }
-    } catch {
-      Log-Line ("ORDER render failed: " + $_.Exception.Message)
     }
-  }
   }
 }
 
@@ -449,10 +456,36 @@ function Decode-Chunked {
   return $out.ToArray()
 }
 
+# ---- auto-print (polling) setup -------------------------------------------
+try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
+$script:PollSeconds = 3
+$script:lastPoll = (Get-Date).AddSeconds(-10)
+$script:Skip = @{}
+$script:Tries = @{}
+$script:Done = @{}
+$script:LastErr = ""
+$script:LastErrAt = Get-Date
+$script:ErrRepeat = 0
+$script:Headers = @{}
+$script:Cfg = Load-Config
+if ($script:Cfg) {
+  $script:Headers = @{ apikey = [string]$script:Cfg.anonKey; Authorization = ('Bearer ' + [string]$script:Cfg.anonKey) }
+  $wantPoll = 0
+  try { $wantPoll = [int]$script:Cfg.pollSeconds } catch { $wantPoll = 0 }
+  if ($wantPoll -ge 1) { $script:PollSeconds = $wantPoll }
+  $brList = @($script:Branches)
+  Log-Line ("auto-print ON: every " + $script:PollSeconds + "s, branches=" + ($brList -join ","))
+} else {
+  Log-Line "auto-print OFF: no bridge.config.json next to the script"
+}
+
 while ($true) {
   $client = $null
   try {
-    if (((Get-Date) - $script:lastPoll).TotalSeconds -ge $script:PollSeconds) {
+    if ($null -eq $script:lastPoll) { $script:lastPoll = (Get-Date).AddSeconds(-$script:PollSeconds) }
+    $elapsed = 0.0
+    try { $elapsed = ((Get-Date) - $script:lastPoll).TotalSeconds } catch { $elapsed = [double]$script:PollSeconds }
+    if ($elapsed -ge $script:PollSeconds) {
       $script:lastPoll = Get-Date
       Poll-Orders
     }
@@ -646,7 +679,17 @@ while ($true) {
     }
   }
   catch {
-    Log-Line ("EXCEPTION " + $_.Exception.Message)
+    $msg = [string]$_.Exception.Message
+    $now = Get-Date
+    if ($msg -eq $script:LastErr) { $script:ErrRepeat = $script:ErrRepeat + 1 }
+    else { $script:LastErr = $msg; $script:ErrRepeat = 1 }
+    $age = 999
+    try { $age = ($now - $script:LastErrAt).TotalSeconds } catch { $age = 999 }
+    if ($script:ErrRepeat -eq 1 -or $age -ge 60 -or ($script:ErrRepeat % 60) -eq 0) {
+      Log-Line ("EXCEPTION " + $msg + " (repeated " + $script:ErrRepeat + "x)")
+      $script:LastErrAt = $now
+    }
+    Start-Sleep -Milliseconds 500
   }
   finally {
     if ($client -ne $null) { try { $client.Close() } catch {} }
