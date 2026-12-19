@@ -96,11 +96,15 @@ td.dt{background:#f9fcfc;white-space:normal;line-height:1.9}
 @media(max-width:820px){.sale{grid-template-columns:1fr}}
 .sq{margin-bottom:10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;overflow:visible;padding-bottom:8px}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 2px;border-top:1px solid #eee}
+.setrow:first-child{border-top:0}
 .bnav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;align-items:center;justify-content:center;background:#fff;border-top:1px solid var(--bd);padding:6px 10px;z-index:55;box-shadow:0 -2px 10px rgba(11,74,79,.06)}
 .bnav button{flex:0 0 auto;min-height:38px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);background:#fff;border-radius:999px;font-family:inherit;font-weight:700;font-size:13px;color:var(--td);cursor:pointer;white-space:nowrap}
 .bnav button i{font-style:normal;font-size:15px;line-height:1}
 .bnav button.on{background:var(--td);color:#fff;border-color:var(--td)}
 .bnav button.plus{background:#0a7a3d;color:#fff;border-color:#0a7a3d}
+.bnav button.main{background:var(--td);color:#fff;border-color:var(--td);font-weight:800}
+.bnav button.main.on{box-shadow:0 0 0 2px rgba(11,74,79,.25)}
 .bnav b{font-weight:800;font-size:11px;opacity:.85}
 body{padding-bottom:58px}
 .chips button{flex:0 0 auto;white-space:nowrap}
@@ -324,7 +328,7 @@ function start(){
     $('whoRole').textContent=(ROLE_AR[p.role]||p.role)+(p.branches?' | '+p.branches.name_ar:'');
     S.tab=(p.role==='owner'||p.role==='admin')?'home':(p.role==='cashier'?'sale':(p.role==='callcenter'?'call':'shift'));
     var ht=hashTab();
-    if(ht&&((p.role==='owner'||p.role==='admin')?['home','reports','shifts','orders','customers','call','menu','offers','visits','social','drivers','bset','attend','attendadm','users','branches','account'].indexOf(ht)>-1:['sale','shift','call','held','tables'].indexOf(ht)>-1))S.tab=ht;
+    if(ht&&((p.role==='owner'||p.role==='admin')?['home','reports','shifts','orders','customers','call','menu','offers','visits','social','drivers','bset','attend','attendadm','users','branches','account'].indexOf(ht)>-1:['sale','shift','call','held','tables','settings'].indexOf(ht)>-1))S.tab=ht;
     loadPerms();loadCloseFlag();initSync();show(true);render();
   });
 }
@@ -334,7 +338,7 @@ function render(){
   var p=S.prof,h='';
   if(isMgr()){if(['home','reports','shifts','orders','customers','call','menu','offers','visits','social','drivers','bset','attend','attendadm','users','branches','account'].indexOf(S.tab)<0)S.tab='home';viewManager();return}
   var tabs=[];
-  if(p.role==='cashier'){tabs.push(['sale','البيع']);tabs.push(['held','الطلبات']);tabs.push(['shift','الشيفت'])}
+  /* cashier: no top tabs — the bottom bar is the navigation */
   if(p.role==='callcenter'){tabs.push(['call','الكول سنتر']);tabs.push(['shift','الشيفت'])}
   if(isMgr()){tabs.push(['reports','التقارير']);}
   if(p.role==='owner')tabs.push(['users','المستخدمين']);
@@ -346,6 +350,7 @@ function render(){
   else if(S.tab==='call')viewCall();
   else if(S.tab==='held')viewHeld();
   else if(S.tab==='tables')viewTables();
+  else if(S.tab==='settings')viewSettings();
   else if(S.tab==='shift')viewShift();
   else if(S.tab==='reports')viewReports();
   else if(S.tab==='users')viewUsers();
@@ -390,10 +395,11 @@ function heldTotal(o){
 function heldBar(){
   var n=heldLoad().length;
   return '<div class="bnav">'
+   +'<button type="button" data-bn="home" class="main'+(S.tab==='sale'?' on':'')+'"><i>\u2302</i>الرئيسية</button>'
    +'<button type="button" data-bn="new" class="plus"><i>+</i>جديد</button>'
    +'<button type="button" data-bn="tables" class="'+(S.tab==='tables'?'on':'')+'"><i>\u25A6</i>الطاولات</button>'
    +'<button type="button" data-bn="held" class="'+(S.tab==='held'?'on':'')+'"><i>\u2630</i>الطلبات'+(n?' <b>('+n+')</b>':'')+'</button>'
-   +'<button type="button" data-bn="home" class="'+(S.tab==='sale'?'on':'')+'"><i>\u2302</i>الرئيسية</button>'
+   +'<button type="button" data-bn="settings" class="'+(S.tab==='settings'?'on':'')+'"><i>\u2699</i>إعدادات</button>'
    +'</div>';
 }
 function bindHeldBar(){
@@ -403,7 +409,38 @@ function bindHeldBar(){
       if(k==='new'){parkCurrent();return}
       if(k==='held'){setTab('held');render();return}
       if(k==='tables'){setTab('tables');render();return}
+      if(k==='settings'){setTab('settings');render();return}
       setTab('sale');render();
+    };
+  });
+}
+function viewSettings(){
+  if(S.shiftState===undefined){
+    body('<div class="note">جاري التحميل...</div>');
+    api('/rest/v1/shifts?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=id,shift_name,opened_at').then(function(r){
+      var x=r&&r[0];
+      S.shiftState=x?{open:true,name:x.shift_name,at:new Date(x.opened_at).toLocaleString('ar-EG')}:{open:false};
+      viewSettings();
+    }).catch(function(){S.shiftState={open:false};viewSettings()});
+    return;
+  }
+  var sh=S.shiftState||null;
+  var out='<h2 style="margin-top:0">إعدادات</h2><div class="card">';
+  out+='<div class="setrow"><div><b>الشيفت</b><div class="note" style="margin:0">'+(sh&&sh.open?('مفتوح · '+esc(sh.name||'')+' · اتفتح '+esc(sh.at||'')):'مقفول')+'</div></div>'
+     +'<button class="btnp" type="button" data-set="shift">'+(sh&&sh.open?'إغلاق الشيفت':'فتح الشيفت')+'</button></div>';
+  out+='<div class="setrow"><div><b>مزامنة البيانات</b><div class="note" style="margin:0">ينزّل أي أصناف أو أسعار جديدة من الداشبورد</div></div>'
+     +'<button class="btnp" type="button" data-set="sync">مزامنة</button></div>';
+  out+='<div class="setrow"><div><b>الأجهزة</b><div class="note" style="margin:0">آي بي الطابعة — لسه هتتظبط</div></div><span class="note" style="margin:0">قريب</span></div>';
+  out+='<div class="setrow"><div><b>فتح الدرج</b><div class="note" style="margin:0">فتح الدرج من غير طلب — لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
+  out+='<div class="setrow"><div><b>نهاية اليوم</b><div class="note" style="margin:0">لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
+  out+='<div class="setrow"><div><b>إغلاق العهدة</b><div class="note" style="margin:0">لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
+  out+='</div>'+heldBar();
+  body(out);bindHeldBar();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-set]'),function(b){
+    b.onclick=function(){
+      var k=b.getAttribute('data-set');
+      if(k==='shift'){setTab('shift');render();return}
+      if(k==='sync'){S.menu=null;loadMenu().then(function(){toastMsg('اتزامنت الأصناف');viewSettings()}).catch(function(){toastMsg('المزامنة فشلت')});return}
     };
   });
 }
@@ -1935,7 +1972,7 @@ else show(false);
 <script id="qshAutoupdate">
 (function(){
   var KEY='cashier';
-  var BUILD='2026-12-19.2035';
+  var BUILD='2026-12-19.2045';
   var VURL='version.json';
   function check(){
     fetch(VURL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
