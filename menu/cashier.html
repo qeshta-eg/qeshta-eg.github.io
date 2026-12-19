@@ -962,22 +962,14 @@ function b64bytes(arr){var CH=8192,parts=[];for(var i=0;i<arr.length;i+=CH){part
 function bridgePrint(cv,ip,cb){
   var body={queue:printerQueue(),ip:ip,port:9100,data:b64bytes(escposBytes(cv))};
   var done=false,fin=function(e){if(done)return;done=true;cb(e)};
-  var c1=(typeof AbortController!=='undefined')?new AbortController():null;
-  var t1=setTimeout(function(){if(c1){try{c1.abort()}catch(e){}};fin('bridge not running')},1800);
+  var c2=(typeof AbortController!=='undefined')?new AbortController():null;
+  var t2=setTimeout(function(){if(c2){try{c2.abort()}catch(e){}};fin('bridge timeout (20s)')},20000);
   try{
-    fetch('http://127.0.0.1:9111/ping',{method:'GET',signal:c1?c1.signal:undefined})
-      .then(function(r){return r.json()})
-      .then(function(){
-        clearTimeout(t1);
-        var c2=(typeof AbortController!=='undefined')?new AbortController():null;
-        var t2=setTimeout(function(){if(c2){try{c2.abort()}catch(e){}};fin('bridge timeout (15s)')},15000);
-        fetch('http://127.0.0.1:9111/print',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c2?c2.signal:undefined})
-          .then(function(r){return r.json().then(function(j){return {s:r.status,j:j}}).catch(function(){return {s:r.status,j:null}})})
-          .then(function(x){clearTimeout(t2);fin((x.j&&x.j.ok)?null:((x.j&&x.j.error)||('HTTP '+x.s)))})
-          .catch(function(e){clearTimeout(t2);fin((e&&e.message)||'print request failed')});
-      })
-      .catch(function(){clearTimeout(t1);fin('bridge not running')});
-  }catch(e){clearTimeout(t1);fin('bridge not running')}
+    fetch('http://127.0.0.1:9111/print',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c2?c2.signal:undefined})
+      .then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}return {s:r.status,j:j,t:t}})})
+      .then(function(x){clearTimeout(t2);fin((x.j&&x.j.ok)?null:((x.j&&x.j.error)||('HTTP '+x.s+' '+(x.t||'').slice(0,120))))})
+      .catch(function(e){clearTimeout(t2);fin((e&&e.message)||'bridge not running')});
+  }catch(e){clearTimeout(t2);fin('bridge not running')}
 }
 function printMode(){try{return localStorage.getItem('qeshta.pos.print.mode')||'browser'}catch(e){return 'browser'}}
 function printReceipt(o,lines){
@@ -2248,7 +2240,7 @@ else show(false);
 <script id="qshAutoupdate">
 (function(){
   var KEY='cashier';
-  var BUILD='2026-12-19.2350';
+  var BUILD='2026-12-19.2400';
   var VURL='version.json';
   function check(){
     fetch(VURL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
