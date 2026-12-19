@@ -181,19 +181,25 @@ body{padding-bottom:58px}
 .xbtn{position:sticky;top:0;float:left;border:0;background:transparent;font-size:26px;line-height:1;color:var(--mu);cursor:pointer;padding:0 4px}
 .bg2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.bg2>div{min-width:0}@media(max-width:620px){.bg2{grid-template-columns:1fr}}
 
-/* ---- branch share pill (percentages only, no money) ---- */
-.qshare{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:4px 10px 4px 8px;font-size:12.5px;line-height:1.15;min-height:34px;max-width:46vw;overflow:hidden}
+/* ---- branch race strip (percentages only, no money) ---- */
+.qshare{display:flex;align-items:center;gap:10px;background:#0b4a4f;color:#eaf6f5;padding:7px 14px;font-size:12.5px;line-height:1.2;border-bottom:1px solid rgba(255,255,255,.08);flex-wrap:wrap;row-gap:6px}
 .qshare.hide{display:none}
-.qshare svg{width:26px;height:26px;flex:0 0 26px;display:block}
-.qshare .qsl{display:flex;align-items:center;gap:9px;min-width:0;overflow:hidden;white-space:nowrap}
-.qshare .qsb{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto}
-.qshare .qdot{width:8px;height:8px;border-radius:2px;display:inline-block;flex:0 0 8px}
-.qshare .qnm{opacity:.95;max-width:9.5em;overflow:hidden;text-overflow:ellipsis}
-.qshare .qpc{font-weight:800}
-.qshare .qmore{opacity:.8;font-weight:700;flex:0 0 auto}
-.qshare .qempty{opacity:.85;font-size:12px}
-@media(max-width:1100px){.qshare .qsb:nth-child(n+3){display:none}}
-@media(max-width:820px){.qshare{max-width:100%;font-size:12px}.qshare .qsb:nth-child(n+2){display:none}.qshare .qnm{max-width:7.5em}}
+.qshare svg.qsd{width:24px;height:24px;flex:0 0 24px;display:block}
+.qmine{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.95);color:#0b4a4f;border-radius:999px;padding:4px 10px;font-weight:800;flex:0 0 auto}
+.qmine .qlbl{font-size:11px;font-weight:700;opacity:.75}
+.qmine .qpc{font-weight:900}
+.qmine .qrk{font-size:11px;font-weight:700;opacity:.8;background:rgba(11,74,79,.1);border-radius:999px;padding:1px 6px}
+.qgap{opacity:.85;font-size:12px}
+.qrank{display:flex;align-items:center;gap:12px;margin-inline-start:auto;flex-wrap:wrap;row-gap:4px}
+.qsb{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto}
+.qdot{width:8px;height:8px;border-radius:2px;display:inline-block;flex:0 0 8px}
+.qno{opacity:.55;font-size:11px;font-weight:700}
+.qnm{opacity:.95;max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qpc2{font-weight:800}
+.qmore{opacity:.7;font-weight:700}
+.qempty{opacity:.8}
+@media(max-width:900px){.qshare{font-size:12px;gap:8px}.qrank{gap:9px}.qnm{max-width:6em}.qgap{display:none}}
+@media(max-width:620px){.qrank{display:none}}
 </style>
 <style id="qs-launch-css">
 #qsLaunch{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:1;transition:opacity .34s ease;background:radial-gradient(120% 82% at 50% 34%,#ffffff 0%,#eefbfb 46%,#ddf1f2 100%)}
@@ -249,7 +255,6 @@ body{padding-bottom:58px}
   <div class="top">
     <button id="bNav" type="button" class="navbtn" aria-label="القائمة">☰</button>
     <b id="hdrBrand">قشطة</b>
-    <div id="qShare" class="qshare hide" aria-label="حصة الفروع من المبيعات"></div>
     <div class="bless" aria-hidden="true">
       <svg viewBox="0 0 520 58" preserveAspectRatio="xMidYMid meet" role="img">
         <defs>
@@ -270,6 +275,7 @@ body{padding-bottom:58px}
     <button id="bAcct" type="button" title="حسابي" aria-label="حسابي">👤</button>
     <button id="bOut" type="button">خروج</button>
   </div>
+  <div id="qShare" class="qshare hide" aria-label="ترتيب الفروع بالنسبة المئوية"></div>
   <div id="navBd" class="navbd"></div>
   <div class="wrap" id="main"></div>
 </section>
@@ -2296,63 +2302,80 @@ else show(false);
 </script>
 
 <script>
-/* branch share pill: percentages only. Reads the same 7-day window as the dashboard donut. */
+/* Branch race strip: percentages only, never money. Same 7-day window as the dashboard donut. */
 (function(){
   var U='https://ndcgsiafpgpzilpvtvbi.supabase.co';
   var K='sb_publishable_8ye8GRgK9sMKGNZLlX0lsA_k2qHsvjO';
   var SK='qeshta.pos.session.cashier.v1';
-  var COL=['#0d6f74','#40adb3','#e8a33d','#7a5cc0','#c94f4f','#3f8f5f','#8d6e63','#4a6fa5'];
+  var COL=['#7fd6d9','#40adb3','#e8a33d','#b39ddb','#ef9a9a','#a5d6a7','#bcaaa4','#90caf9'];
   var BOX=document.getElementById('qShare');
   if(!BOX)return;
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function cairoDay(d){return new Date(d.getTime()+2*3600e3).toISOString().slice(0,10)}
   function sess(){try{return JSON.parse(localStorage.getItem(SK)||'null')}catch(e){return null}}
   function ring(list,shown){
-    var r=13,c=2*Math.PI*r,off=0,seg='';
-    if(!shown){seg='<circle r="'+r+'" cx="18" cy="18" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="7"></circle>'}
+    var r=12,c=2*Math.PI*r,off=0,seg='';
+    if(!shown){seg='<circle r="'+r+'" cx="18" cy="18" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="6"></circle>'}
     else list.forEach(function(b,i){
-      var frac=b.sales/shown,len=c*frac;
-      if(len<=0)return;
-      seg+='<circle r="'+r+'" cx="18" cy="18" fill="none" stroke="'+COL[i%COL.length]+'" stroke-width="7" stroke-dasharray="'+len+' '+(c-len)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 18 18)"></circle>';
+      var len=c*(b.sales/shown);if(len<=0)return;
+      seg+='<circle r="'+r+'" cx="18" cy="18" fill="none" stroke="'+COL[i%COL.length]+'" stroke-width="6" stroke-dasharray="'+len+' '+(c-len)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 18 18)"></circle>';
       off+=len;
     });
-    return '<svg viewBox="0 0 36 36" aria-hidden="true">'+seg+'<circle r="6.5" cx="18" cy="18" fill="rgba(255,255,255,.9)"></circle></svg>';
+    return '<svg class="qsd" viewBox="0 0 36 36" aria-hidden="true">'+seg+'</svg>';
   }
-  function paint(list,shown){
-    var wide=window.innerWidth>1100?3:(window.innerWidth>820?2:1);
-    var head='';
-    if(!shown){head='<div class="qsl"><span class="qempty">مفيش مبيعات في آخر ٧ أيام</span></div>'}
-    else{
-      var top=list.slice(0,wide),rest=list.length-top.length;
-      head='<div class="qsl">'+top.map(function(b,i){
-        var pct=shown>0?(b.sales/shown*100):0;
-        return '<span class="qsb"><i class="qdot" style="background:'+COL[i%COL.length]+'"></i><span class="qnm">'+esc(b.name)+'</span><span class="qpc">'+pct.toFixed(1)+'%</span></span>';
-      }).join('')+(rest>0?'<span class="qmore">+'+rest+'</span>':'')+'</div>';
+  function paint(list,shown,me){
+    if(!shown){
+      BOX.innerHTML=ring([],0)+'<span class="qempty">الترتيب بيتحدّث أول ما تبدأ مبيعات الفروع</span>';
+      BOX.classList.remove('hide');return;
     }
-    BOX.innerHTML=ring(list,shown)+head;
+    var idx=-1;
+    for(var i=0;i<list.length;i++){if(list[i].name===me){idx=i;break}}
+    var own=idx>=0?list[idx]:null;
+    var wide=window.innerWidth>900?3:2;
+    var top=list.slice(0,wide);
+    if(own&&idx>=wide)top.push(own);
+    var mineHtml='';
+    if(own){
+      var pct=own.sales/shown*100;
+      var rank=(idx+1)+' من '+list.length;
+      var gap='';
+      if(idx>0){var above=list[idx-1].sales/shown*100;gap='<span class="qgap">فاضل '+(above-pct).toFixed(1)+' نقطة للمركز اللي قبله</span>'}
+      else if(list.length>1){var below=list[1].sales/shown*100;gap='<span class="qgap">متقدم بـ '+(pct-below).toFixed(1)+' نقطة</span>'}
+      mineHtml='<span class="qmine"><span class="qlbl">فرعك</span><span>'+esc(own.name)+'</span><span class="qpc">'+pct.toFixed(1)+'%</span><span class="qrk">'+rank+'</span></span>'+gap;
+    }
+    var rankHtml=top.map(function(b){
+      var pct=b.sales/shown*100;
+      return '<span class="qsb"><i class="qdot" style="background:'+COL[(list.indexOf(b))%COL.length]+'"></i><span class="qno">'+(list.indexOf(b)+1)+'</span><span class="qnm">'+esc(b.name)+'</span><span class="qpc2">'+pct.toFixed(1)+'%</span></span>';
+    }).join('');
+    var rest=list.length-top.length;
+    BOX.innerHTML=ring(list,shown)+mineHtml+'<span class="qrank">'+rankHtml+(rest>0?'<span class="qmore">+'+rest+'</span>':'')+'</span>';
     BOX.classList.remove('hide');
   }
+  var PREVIEW=null;
   function load(){
     var s=sess();
     if(!s||!s.access_token){BOX.classList.add('hide');return}
+    if(/[?&]preview=1/.test(location.search)){
+      var pv=[{name:'العشرين',sales:20290},{name:'صفط اللبن',sales:920}];
+      paint(pv,21210,'العشرين');return;
+    }
     var t=new Date(),to=cairoDay(t),from=cairoDay(new Date(t.getTime()-6*864e5));
-    if(/[?&]empty=1/.test(location.search)){paint([],0);return}
     var H={apikey:K,Authorization:'Bearer '+s.access_token};
-    fetch(U+'/rest/v1/branch_daily?select=branch,total_sales&day=gte.'+from+'&day=lte.'+to,{headers:H})
-      .then(function(r){if(!r.ok)throw new Error('x'+r.status);return r.json()})
-      .then(function(rows){
-        var by={},tot=0;
-        (rows||[]).forEach(function(x){var n=x.branch||'—';if(!by[n])by[n]=0;by[n]+=Number(x.total_sales)||0;tot+=Number(x.total_sales)||0});
-        var list=Object.keys(by).map(function(n){return {name:n,sales:by[n]}}).filter(function(b){return b.sales>0}).sort(function(a,b){return b.sales-a.sales});
-        paint(list,tot);
-      })
-      .catch(function(){BOX.classList.add('hide')});
+    var Q='/rest/v1/branch_daily?select=branch,total_sales&day=gte.'+from+'&day=lte.'+to;
+    var M='/rest/v1/profiles?id=eq.'+s.uid+'&select=branches(name_ar)';
+    Promise.all([
+      fetch(U+Q,{headers:H}).then(function(r){if(!r.ok)throw new Error('x');return r.json()}),
+      fetch(U+M,{headers:H}).then(function(r){return r.json()}).catch(function(){return []})
+    ]).then(function(res){
+      var rows=res[0]||[],me=(res[1]&&res[1][0]&&res[1][0].branches)?res[1][0].branches.name_ar:'';
+      var by={},tot=0;
+      rows.forEach(function(x){var n=x.branch||'—';if(!by[n])by[n]=0;by[n]+=Number(x.total_sales)||0;tot+=Number(x.total_sales)||0});
+      var list=Object.keys(by).map(function(n){return {name:n,sales:by[n]}}).filter(function(b){return b.sales>0}).sort(function(a,b){return b.sales-a.sales});
+      paint(list,tot,me);
+    }).catch(function(){BOX.classList.add('hide')});
   }
-  var t0=null;
-  function tick(){if(t0&&Date.now()-t0<5000)return;t0=Date.now();load()}
   addEventListener('resize',function(){load()});
   setInterval(load,300000);
-  setInterval(tick,4000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
   load();
 })();
