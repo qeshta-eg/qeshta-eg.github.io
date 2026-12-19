@@ -204,10 +204,189 @@ function Send-Receipt {
   $err = [QeshtaRaw]::Send($script:ResolvedQueue, $Bytes)
   if ($err -ne "" -and $err -match "1801") {
     Log-Line ("OpenPrinter 1801 for '" + $script:ResolvedQueue + "' - re-resolving")
-    $script:ResolvedQueue = Resolve-Queue $Queue
+    $script:Cfg = Load-Config
+$script:Headers = @{}
+if ($script:Cfg) { $script:Headers = @{ apikey = $script:Cfg.anonKey; Authorization = ('Bearer ' + $script:Cfg.anonKey) } }
+$script:PollSeconds = 3
+if ($script:Cfg -and $script:Cfg.pollSeconds) { $script:PollSeconds = [int]$script:Cfg.pollSeconds }
+$script:lastPoll = (Get-Date).AddSeconds(-10)
+$script:Skip = @{}
+$script:Tries = @{}
+$script:ResolvedQueue = Resolve-Queue $Queue
     $err = [QeshtaRaw]::Send($script:ResolvedQueue, $Bytes)
   }
   return $err
+}
+
+function Ar {
+  param([string]$Hex)
+  $b = @()
+  for ($i = 0; $i -lt $Hex.Length; $i += 2) { $b += [Convert]::ToByte($Hex.Substring($i, 2), 16) }
+  return [System.Text.Encoding]::UTF8.GetString([byte[]]$b)
+}
+$L_BRAND = Ar 'd982d8b4d8b7d8a9'
+$L_INV = Ar 'd981d8a7d8aad988d8b1d8a920d8b1d982d985'
+$L_PICK = Ar 'd8a7d8b3d8aad984d8a7d985'
+$L_DELIV = Ar 'd8aad988d8b5d98ad984'
+$L_CALL = Ar 'd8b1d982d98520d8a7d984d986d8afd8a7d8a1'
+$L_CASHIER = Ar 'd8a7d984d983d8a7d8b4d98ad8b13a'
+$L_SUB = Ar 'd8a7d984d985d8acd985d988d8b9'
+$L_DISC = Ar 'd8a7d984d8aed8b5d985'
+$L_TOT = Ar 'd8a7d984d8a5d8acd985d8a7d984d98a'
+$L_PAY = Ar 'd8a7d984d8afd981d8b93a'
+$L_NOTE = Ar 'd985d984d8a7d8add8b8d8a7d8aa3a'
+$L_THANKS = Ar 'd8b4d983d8b1d8a7d98b20d984d8b2d98ad8a7d8b1d8aad983d985'
+$L_CASH = Ar 'd983d8a7d8b4'
+$L_CARD = Ar 'd983d8a7d8b1d8aa'
+$L_WALLET = Ar 'd985d8add981d8b8d8a9'
+$L_INSTA = Ar 'd8a5d986d8b3d8aad8a720d8a8d8a7d98a'
+$L_VODA = Ar 'd981d988d8afd8a7d981d988d98620d983d8a7d8b4'
+
+function Load-Config {
+  $path = Join-Path $PSScriptRoot "bridge.config.json"
+  if (-not (Test-Path $path)) { Log-Line ("no bridge.config.json - polling disabled"); return $null }
+  try {
+    $c = Get-Content -Path $path -Raw -Encoding UTF8 | ConvertFrom-Json
+    $script:Branches = @()
+    if ($c.branchIds) { $script:Branches = @($c.branchIds) }
+    elseif ($c.branchId) { $script:Branches = @($c.branchId) }
+    Log-Line ("config: branches=" + ($script:Branches -join ",") + " poll=" + $c.pollSeconds + "s")
+    return $c
+  } catch {
+    Log-Line ("config parse failed: " + $_.Exception.Message)
+    return $null
+  }
+}
+
+function New-ReceiptBitmap {
+  param($Order)
+  Add-Type -AssemblyName System.Drawing
+  $items = @($Order.items)
+  $W = 576
+  $H = 420 + ($items.Count * 64)
+  $bmp = New-Object System.Drawing.Bitmap($W, $H)
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $g.Clear([System.Drawing.Color]::White)
+  $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAlias
+  $fmtR = New-Object System.Drawing.StringFormat
+  $fmtR.FormatFlags = [System.Drawing.StringFormatFlags]::DirectionRightToLeft
+  $fmtR.Alignment = [System.Drawing.StringAlignment]::Near
+  $fmtC = New-Object System.Drawing.StringFormat
+  $fmtC.Alignment = [System.Drawing.StringAlignment]::Center
+  $fmtL = New-Object System.Drawing.StringFormat
+  $fmtL.Alignment = [System.Drawing.StringAlignment]::Near
+  $b40 = New-Object System.Drawing.Font("Tahoma", 40, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+  $b26 = New-Object System.Drawing.Font("Tahoma", 26, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+  $r22 = New-Object System.Drawing.Font("Tahoma", 22, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+  $b60 = New-Object System.Drawing.Font("Tahoma", 60, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+  $b32 = New-Object System.Drawing.Font("Tahoma", 32, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+  $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::Black, 2)
+  $black = [System.Drawing.Brushes]::Black
+  $pad = 10
+  $y = 10
+
+  $g.DrawString($L_BRAND, $b40, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 54)), $fmtC); $y += 56
+  if ($Order.branch_name) { $g.DrawString([string]$Order.branch_name, $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 32)), $fmtC); $y += 34 }
+  $kind = $L_PICK
+  if ([string]$Order.order_type -eq "delivery") { $kind = $L_DELIV }
+  $invLine = $L_INV + " " + [string]$Order.order_no + " - " + $kind
+  $g.DrawString($invLine, $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 32)), $fmtC); $y += 34
+  if ($Order.call_no) {
+    $g.DrawString([string]$Order.call_no, $b60, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 72)), $fmtC); $y += 72
+    $g.DrawString($L_CALL, $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 30)), $fmtC); $y += 32
+  }
+  $when = ""
+  try { $when = ([datetime]$Order.created_at).ToLocalTime().ToString("dd/MM/yyyy hh:mm tt") } catch { $when = [string]$Order.created_at }
+  $g.DrawString($when, $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 30)), $fmtC); $y += 30
+  if ($Order.cashier_name) { $g.DrawString(($L_CASHIER + " " + [string]$Order.cashier_name), $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 30)), $fmtC); $y += 30 }
+  $y += 6
+  $g.DrawLine($pen, $pad, $y, ($W - $pad), $y); $y += 10
+
+  foreach ($it in $items) {
+    $name = [string]$it.name
+    $lineTotal = [string]$it.line
+    $g.DrawString($name, $b26, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad - 120), 34)), $fmtR)
+    $g.DrawString($lineTotal, $b26, $black, (New-Object System.Drawing.RectangleF(($W - $pad - 120), $y, 120, 34)), $fmtL)
+    $y += 34
+    $sub = ([string]$it.qty) + " x " + ([string]$it.price)
+    if ($it.pct -and [double]$it.pct -gt 0) { $sub = $sub + "  (" + [string]$it.pct + "%)" }
+    $g.DrawString($sub, $r22, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad), 30)), $fmtR)
+    $y += 30
+  }
+  $y += 4
+  $g.DrawLine($pen, $pad, $y, ($W - $pad), $y); $y += 10
+
+  $g.DrawString($L_SUB, $r22, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad - 140), 30)), $fmtR)
+  $g.DrawString(([string]$Order.subtotal), $r22, $black, (New-Object System.Drawing.RectangleF(($W - $pad - 140), $y, 140, 30)), $fmtL); $y += 30
+  if ([double]$Order.discount_total -gt 0) {
+    $g.DrawString($L_DISC, $r22, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad - 140), 30)), $fmtR)
+    $g.DrawString(([string]$Order.discount_total), $r22, $black, (New-Object System.Drawing.RectangleF(($W - $pad - 140), $y, 140, 30)), $fmtL); $y += 30
+  }
+  $g.DrawString($L_TOT, $b32, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad - 170), 40)), $fmtR)
+  $g.DrawString(([string]$Order.total + " EGP"), $b32, $black, (New-Object System.Drawing.RectangleF(($W - $pad - 170), $y, 170, 40)), $fmtL); $y += 44
+  $payAr = $L_CASH
+  if ([string]$Order.payment_method -eq "card") { $payAr = $L_CARD }
+  elseif ([string]$Order.payment_method -eq "wallet") { $payAr = $L_WALLET }
+  elseif ([string]$Order.payment_method -eq "instapay") { $payAr = $L_INSTA }
+  elseif ([string]$Order.payment_method -eq "vodafone") { $payAr = $L_VODA }
+  $g.DrawString(($L_PAY + " " + $payAr), $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 30)), $fmtC); $y += 34
+  if ($Order.notes) { $g.DrawString(($L_NOTE + " " + [string]$Order.notes), $r22, $black, (New-Object System.Drawing.RectangleF($pad, $y, ($W - 2 * $pad), 60)), $fmtR); $y += 64 }
+  $g.DrawLine($pen, $pad, $y, ($W - $pad), $y); $y += 10
+  $g.DrawString($L_THANKS, $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 30)), $fmtC); $y += 40
+  $g.Dispose()
+  return $bmp
+}
+
+function Mark-Printed {
+  param([string]$OrderId)
+  if (-not $script:Cfg) { return }
+  $body = '{"p_order":"' + $OrderId + '"}'
+  $url = $script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_mark_printed'
+  try {
+    Invoke-RestMethod -Uri $url -Method Post -Body $body -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 10 | Out-Null
+  } catch {
+    Log-Line ("mark printed failed for " + $OrderId + ": " + $_.Exception.Message)
+  }
+}
+
+function Poll-Orders {
+  if (-not $script:Cfg) { return }
+  $url = $script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_print_queue'
+  foreach ($br in @($script:Branches)) {
+  $body = '{"p_branch":"' + $br + '","p_limit":5}'
+  $orders = $null
+  try {
+    $orders = Invoke-RestMethod -Uri $url -Method Post -Body $body -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 12
+  } catch {
+    Log-Line ("POLL failed: " + $_.Exception.Message)
+    continue
+  }
+  foreach ($o in @($orders)) {
+    $id = [string]$o.id
+    if (-not $id -or $id -eq "") { continue }
+    if ($script:Skip.ContainsKey($id)) { continue }
+    try {
+      $bmp = New-ReceiptBitmap $o
+      $bytes = [QeshtaRaw]::EscPosFromBitmap($bmp)
+      $bmp.Dispose()
+      $err = Send-Receipt $bytes
+      if ($err -eq "") {
+        Mark-Printed $id
+        Log-Line ("ORDER " + [string]$o.order_no + " printed " + $bytes.Length + " bytes")
+      }
+      else {
+        $n = 0
+        if ($script:Tries.ContainsKey($id)) { $n = [int]$script:Tries[$id] }
+        $n = $n + 1
+        $script:Tries[$id] = $n
+        if ($n -ge 3) { $script:Skip[$id] = $true; Log-Line ("ORDER " + [string]$o.order_no + " GAVE UP after " + $n + " tries: " + $err) }
+        else { Log-Line ("ORDER " + [string]$o.order_no + " print failed (try " + $n + "): " + $err) }
+      }
+    } catch {
+      Log-Line ("ORDER render failed: " + $_.Exception.Message)
+    }
+  }
+  }
 }
 
 function New-TestReceipt {
@@ -273,6 +452,11 @@ function Decode-Chunked {
 while ($true) {
   $client = $null
   try {
+    if (((Get-Date) - $script:lastPoll).TotalSeconds -ge $script:PollSeconds) {
+      $script:lastPoll = Get-Date
+      Poll-Orders
+    }
+    if (-not $listener.Server.Poll(200000, [System.Net.Sockets.SelectMode]::SelectRead)) { continue }
     $client = $listener.AcceptTcpClient()
     $remote = "?"
     try { $remote = [string]$client.Client.RemoteEndPoint } catch {}
