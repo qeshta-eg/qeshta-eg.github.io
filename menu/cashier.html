@@ -348,13 +348,15 @@ function fail(e){body('<div class="err">'+esc(arErr(e))+'</div>')}
 /* ---------- sale (cashier) ---------- */
 var cart=[],SF={cat:null,grp:null,q:'',pay:'cash'};
 var SALESK='qeshta.sale.draft.v1';
-function saleSave(){try{localStorage.setItem(SALESK,JSON.stringify({lines:cart.map(function(l){return {id:l.it.id,qty:l.qty}}),pay:SF.pay}))}catch(e){}}
+function saleSave(){try{localStorage.setItem(SALESK,JSON.stringify({lines:cart.map(function(l){return {id:l.it.id,qty:l.qty}}),pay:SF.pay,cat:SF.cat,grp:SF.grp}))}catch(e){}}
 function saleClear(){try{localStorage.removeItem(SALESK)}catch(e){}}
 function saleLoad(){
   try{
     var d=JSON.parse(localStorage.getItem(SALESK)||'null');
     if(!d||!d.lines||!d.lines.length)return;
     if(d.pay)SF.pay=d.pay;
+    if(d.cat)SF.cat=d.cat;
+    if(d.grp)SF.grp=d.grp;
     var its=(S.menu&&S.menu.items)||[];
     cart=d.lines.map(function(x){
       var it=its.filter(function(i){return i.id===x.id})[0];
@@ -444,8 +446,8 @@ function drawSale(){
   h+='<div class="cr"><h2 style="margin:0 0 8px">السلة</h2><div id="cartL"></div></div></div>';
   body(h);
   $('sq').oninput=function(){SF.q=this.value.trim();var p=this.selectionStart;drawSale();var e=$('sq');e.focus();try{e.setSelectionRange(p,p)}catch(x){}};
-  Array.prototype.forEach.call(document.querySelectorAll('[data-c]'),function(b){b.onclick=function(){SF.cat=b.getAttribute('data-c');SF.grp=null;drawSale()}});
-  Array.prototype.forEach.call(document.querySelectorAll('[data-g]'),function(b){b.onclick=function(){SF.grp=b.getAttribute('data-g')||null;drawSale()}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-c]'),function(b){b.onclick=function(){SF.cat=b.getAttribute('data-c');SF.grp=null;saleSave();drawSale()}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-g]'),function(b){b.onclick=function(){SF.grp=b.getAttribute('data-g')||null;saleSave();drawSale()}});
   Array.prototype.forEach.call(document.querySelectorAll('[data-i]'),function(b){b.onclick=function(){addItem(b.getAttribute('data-i'))}});
   drawCart();
 }
