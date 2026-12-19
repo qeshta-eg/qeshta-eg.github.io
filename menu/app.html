@@ -941,13 +941,21 @@ function sendCall(brs){
   if(!ks.length){x.textContent='السلة فاضية';x.classList.remove('hide');return}
   if(!CF.name){x.textContent='اكتب اسم العميل';x.classList.remove('hide');return}
   b.disabled=true;b.textContent='بيبعت...';
-  api('/rest/v1/shifts?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=id').then(function(sh){
-    if(!sh||!sh.length)throw new Error('لازم تفتح شيفت الأول');
-    return api('/rest/v1/rpc/create_order',{method:'POST',body:{
-      p_items:ks.map(function(k){return {item_id:k,qty:CF.cart[k],note:(CF.notes[k]||'').trim()||null}}),
+  api('/rest/v1/shifts?branch_id=eq.'+CF.br+'&status=eq.open&select=id&order=opened_at.desc&limit=1').then(function(sh){
+    var sid=(sh&&sh[0]&&sh[0].id)||null;CF.shiftId=sid;
+    var base={p_items:ks.map(function(k){return {item_id:k,qty:CF.cart[k],note:(CF.notes[k]||'').trim()||null}}),
       p_payment:CF.pay,p_customer_name:CF.name,p_customer_phone:CF.phone||null,
-      p_notes:null,p_branch_id:CF.br,p_channel:'callcenter',p_order_type:CF.type}});
+      p_notes:null,p_branch_id:CF.br,p_channel:'callcenter',p_order_type:CF.type};
+    var send=function(pl){return api('/rest/v1/rpc/create_order',{method:'POST',body:pl})};
+    var withShift=Object.assign({},base);
+    if(sid)withShift.p_shift_id=sid;
+    return send(withShift).catch(function(e){
+      var m=String((e&&e.message)||'');
+      if(sid&&/p_shift_id|does not exist|Could not find|schema cache/i.test(m))return send(base);
+      throw e;
+    });
   }).then(function(o){
+    if(CF.shiftId&&o&&o.id){api('/rest/v1/orders?id=eq.'+o.id,{method:'PATCH',body:{shift_id:CF.shiftId}}).catch(function(){})}
     cfClear();
     var bn=(brs||[]).filter(function(z){return z.id===CF.br})[0];
     body('<div class="card" style="max-width:560px;margin:0 auto"><div class="msg">اتسجل الطلب رقم '+esc(String(o.order_no||''))+' — '+(bn?esc(bn.name_ar):'')+'<br>الإجمالي '+money(o.total)+'</div>'+
