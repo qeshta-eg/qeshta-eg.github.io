@@ -7,7 +7,7 @@
 param(
   [int]$Port = 9111,
   [string]$Queue = "XP-80",
-  [string]$TcpIp = "192.168.1.150",
+  [string]$TcpIp = "192.168.1.151",
   [int]$TcpPort = 9100
 )
 
