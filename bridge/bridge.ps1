@@ -311,9 +311,14 @@ function Draw-Receipt {
     if ([Math]::Abs($q - [Math]::Round($q)) -gt 0.001) { $qtyTxt = $q.ToString("0.###", $inv) }
     $pr = 0.0
     try { $pr = [double]$it.price } catch { $pr = 0.0 }
-    $eff = $pr
-    if ($it.pct -and [double]$it.pct -gt 0) { $eff = $pr * (1.0 - ([double]$it.pct / 100.0)) }
-    $priceTxt = $eff.ToString("0.00", $inv)
+    $lineAmt = 0.0
+    try { $lineAmt = [double]$it.line } catch { $lineAmt = 0.0 }
+    if ($lineAmt -le 0.0) {
+      $eff = $pr
+      if ($it.pct -and [double]$it.pct -gt 0) { $eff = $pr * (1.0 - ([double]$it.pct / 100.0)) }
+      $lineAmt = $q * $eff
+    }
+    $priceTxt = $lineAmt.ToString("0.00", $inv)
     $nameFont = $b26
     $hName = 34.0
     $hh = 0.0
