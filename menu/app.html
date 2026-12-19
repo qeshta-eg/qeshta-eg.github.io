@@ -122,6 +122,7 @@ td.dt{background:#f9fcfc;white-space:normal;line-height:1.9}
 .radios button{flex:1;min-height:48px;border:1.5px solid var(--bd);background:#fff;border-radius:12px;font-weight:700;cursor:pointer}
 .radios button.on{border-color:var(--t);background:var(--tl);color:var(--td)}
 .xbtn{position:sticky;top:0;float:left;border:0;background:transparent;font-size:26px;line-height:1;color:var(--mu);cursor:pointer;padding:0 4px}
+.bg2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.bg2>div{min-width:0}@media(max-width:620px){.bg2{grid-template-columns:1fr}}
 </style>
 <style id="qs-launch-css">
 #qsLaunch{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:1;transition:opacity .34s ease;background:radial-gradient(120% 82% at 50% 34%,#ffffff 0%,#eefbfb 46%,#ddf1f2 100%)}
@@ -233,8 +234,8 @@ function start(){
     S.prof=p;
     $('whoName').textContent=p.full_name||p.username;
     $('whoRole').textContent=(ROLE_AR[p.role]||p.role)+(p.branches?' | '+p.branches.name_ar:'');
-    S.tab=(p.role==='owner'||p.role==='admin')?'reports':(p.role==='cashier'?'sale':'shift');
-    initSync();show(true);render();
+    S.tab=(p.role==='owner'||p.role==='admin')?'reports':(p.role==='cashier'?'sale':(p.role==='callcenter'?'call':'shift'));
+    loadPerms();loadCloseFlag();initSync();show(true);render();
   });
 }
 function isMgr(){return S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')}
@@ -244,6 +245,7 @@ function render(){
   if(isMgr()){if(['reports','shifts','orders','menu','offers','users','branches'].indexOf(S.tab)<0)S.tab='reports';viewManager();return}
   var tabs=[];
   if(p.role==='cashier'){tabs.push(['sale','البيع']);tabs.push(['shift','الشيفت'])}
+  if(p.role==='callcenter'){tabs.push(['call','الكول سنتر']);tabs.push(['shift','الشيفت'])}
   if(isMgr()){tabs.push(['reports','التقارير']);}
   if(p.role==='owner')tabs.push(['users','المستخدمين']);
   if(tabs.length>1){h+='<div class="tabs">'+tabs.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div>'}
@@ -251,6 +253,7 @@ function render(){
   $('main').innerHTML=h;
   Array.prototype.forEach.call($('main').querySelectorAll('[data-tab]'),function(b){b.onclick=function(){S.tab=b.getAttribute('data-tab');render()}});
   if(S.tab==='sale')viewSale();
+  else if(S.tab==='call')viewCall();
   else if(S.tab==='shift')viewShift();
   else if(S.tab==='reports')viewReports();
   else if(S.tab==='users')viewUsers();
@@ -601,61 +604,194 @@ function receiptRows(o,lines){
   r.push({t:'c',a:'الدفع: '+PAY_AR[o.payment_method],sz:22});r.push({t:'hr'});r.push({t:'c',a:'شكراً لزيارتكم',sz:24});
   return r;
 }
+
+/* ---------- perms + branch settings ---------- */
+var S_PERMS=null,S_CLOSE=null;
+function loadPerms(){
+  return api('/rest/v1/profiles?id=eq.'+S.sess.uid+'&select=perms').then(function(r){
+    S_PERMS=(r&&r[0]&&r[0].perms)||{};
+  }).catch(function(){S_PERMS={}});
+}
+function permsOf(p){
+  p=p||S.prof||{};
+  if(S_PERMS&&Object.keys(S_PERMS).length)return S_PERMS;
+  var mgr=(p.role==='owner'||p.role==='admin');
+  return {items:mgr,offers:mgr,reports:mgr,callcenter:(mgr||p.role==='callcenter'),cashier:(mgr||p.role==='cashier')};
+}
+function can(k){return !!permsOf()[k]}
+function loadCloseFlag(){
+  return api('/rest/v1/branches?select=id,close_numbers_visible').then(function(rs){
+    S_CLOSE=(rs||[]).some(function(b){return b.close_numbers_visible===true});
+  }).catch(function(){S_CLOSE=false});
+}
+function hideCloseNumbers(){return (S_CLOSE===false)&&!isMgr()}
 function viewBranches(){
-  api('/rest/v1/branches?select=id,name_ar,printer_ip&order=sort_order').then(function(bs){
-    var h='<h2 style="margin-top:0">الفروع والطابعات</h2><div class="note">الطباعة بتمر على جهاز الطباعة الصغير اللي في الفرع (تابلت أو موبايل أندرويد شغال على نفس شبكة الطابعة). عمود <b>جهاز الطباعة</b> بيقولك شغال ولا لأ. لو مش شغال، استخدم زرار <b>طباعة من المتصفح</b> في شاشة البيع.</div><div class="scroll"><table><tr><th>الفرع</th><th>آي بي الطابعة</th><th>جهاز الطباعة</th><th></th><th></th></tr>';
-    bs.forEach(function(b){h+='<tr data-b="'+b.id+'"><td>'+esc(b.name_ar)+'</td><td><input class="ti ip" dir="ltr" placeholder="192.168.1.50" value="'+esc(b.printer_ip||'')+'"></td><td class="bst" data-bs="'+b.id+'" style="font-size:13px">—</td><td><button class="mini" data-sv="'+b.id+'">احفظ</button></td><td><button class="mini" data-tp="'+b.id+'">تجربة طباعة</button></td></tr>'+
-      '<tr data-tpr="'+b.id+'" class="hide"><td colspan="5" class="tpout" style="font-size:13.5px;line-height:1.7;text-align:start;background:#fbfdfd"></td></tr>'});
-    h+='</table></div><div id="serr" class="err hide"></div>';
+  Promise.all([
+    api('/rest/v1/branches?select=id,code,name_ar,address_ar,phone,active,sort_order,printer_ip&order=sort_order'),
+    api('/rest/v1/rpc/bridge_status',{method:'POST',body:{}}).catch(function(){return []}),
+    api('/rest/v1/branches?select=id,close_numbers_visible').catch(function(){return null})
+  ]).then(function(r){
+    var bs=r[0]||[],st=r[1]||[],fl=r[2];
+    var shown=fl?(fl.some(function(x){return x.close_numbers_visible===true})):null;
+    var bst={};st.forEach(function(x){bst[x.branch_id]=x});
+    var h='<h2 style="margin-top:0">الفروع</h2>';
+    h+='<div class="note">تقدر تضيف فرع جديد من هنا، وتعدّل اسمه وعنوانه وتليفونه وآي بي طابعة الفرع. الفرع الموقوف مش بيظهر في الكاشير ولا في التقارير. بعد ما تضيف الفرع، روح لـ <b>المستخدمين</b> واعمله كاشير بيوزر وباسورد.</div>';
+    h+='<div class="card" style="max-width:640px;margin:0 auto 16px"><h2 style="margin-top:0">إعدادات الكاشير</h2>'+
+      '<label>أرقام التقفيلة (إجمالي اليوم والفرق) تظهر للكاشير؟</label>'+
+      '<select id="sClose"><option value="false"'+((shown===false||shown===null)?' selected':'')+'>مخفية عن الكاشير</option><option value="true"'+(shown===true?' selected':'')+'>ظاهرة للكاشير</option></select>'+
+      '<div class="note">لما تكون مخفية، الكاشير بيفتح ويقفل الشيفت من غير ما يشوف إجمالي المبيعات ولا الفرق. إنت واللي عنده صلاحية «تقارير الفروع» بتشوفوا كل حاجة.</div>'+
+      (fl===null?'<div class="msg">الإعداد ده محتاج يتفعّل من قاعدة البيانات الأول (عمود close_numbers_visible).</div>':'')+
+      '<button class="btn" id="sSave">احفظ الإعداد</button></div>';
+    h+='<div class="scroll"><table><tr><th>الفرع</th><th>الكود</th><th>العنوان</th><th>التليفون</th><th>آي بي الطابعة</th><th>جهاز الطباعة</th><th>الحالة</th><th></th></tr>';
+    bs.forEach(function(b){
+      var s2=bst[b.id];
+      var dev=s2?(s2.online?'<b style="color:#0a7a3d">شغال</b>':'<b style="color:#c00">مش شغال</b>'+(s2.last_seen?'<br><small style="opacity:.7">آخر مرة: '+esc(tm(s2.last_seen))+'</small>':'')):'<span style="opacity:.55">مفيش جهاز</span>';
+      h+='<tr><td><b>'+esc(b.name_ar)+'</b></td><td dir="ltr" style="font-size:13px;opacity:.8">'+esc(b.code)+'</td>'+
+        '<td style="font-size:13.5px">'+esc(b.address_ar||'—')+'</td><td dir="ltr" style="font-size:13.5px">'+esc(b.phone||'—')+'</td>'+
+        '<td dir="ltr" style="font-size:13.5px">'+esc(b.printer_ip||'—')+'</td><td style="font-size:13px">'+dev+'</td>'+
+        '<td><span class="pill '+(b.active?'o':'c')+'">'+(b.active?'شغال':'موقوف')+'</span></td>'+
+        '<td><button class="mini" data-ed="'+b.id+'">تعديل</button></td></tr>';
+    });
+    h+='</table></div>';
+    h+='<div class="card" style="max-width:640px;margin:18px auto 0"><h2 style="margin-top:0">إضافة فرع جديد</h2>'+
+      '<label>اسم الفرع</label><input id="bN" placeholder="مثال: قشطة - المهندسين">'+
+      '<div class="bg2"><div><label>الكود (إنجليزي، مش بيتكرر)</label><input id="bC" dir="ltr" autocapitalize="none" spellcheck="false" placeholder="mohandessin"></div>'+
+      '<div><label>الترتيب في القايمة</label><input id="bS" type="number" min="1" step="1" dir="ltr" value="'+(bs.length+1)+'"></div></div>'+
+      '<label>العنوان</label><input id="bA" placeholder="الشارع والمنطقة">'+
+      '<div class="bg2"><div><label>التليفون</label><input id="bP" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div>'+
+      '<div><label>آي بي الطابعة (اختياري)</label><input id="bI" dir="ltr" placeholder="192.168.1.50"></div></div>'+
+      '<div id="bErr" class="err hide"></div><button class="btn" id="bAdd">أضف الفرع</button></div>';
     body(h);
-    var ipOf=function(id){return document.querySelector('[data-b="'+id+'"] .ip').value.trim()};
-    var codes={};
-    var codeHtml=function(id){
-      if(!codes[id])return '';
-      return '<br><small dir="ltr" style="opacity:.85;font-size:12px">'+esc(codes[id])+'</small> <button class="mini" data-rot="'+id+'" style="font-size:11px;padding:2px 6px">كود جديد</button>';
+    var ipOk=function(ip){return !ip||/^[0-9a-zA-Z.\-]+$/.test(ip)};
+    $('sSave').onclick=function(){
+      var b=this;b.disabled=true;b.textContent='بيحفظ...';
+      api('/rest/v1/branches?id=not.is.null',{method:'PATCH',body:{close_numbers_visible:($('sClose').value==='true')}})
+        .then(function(){S_CLOSE=($('sClose').value==='true');b.disabled=false;b.textContent='اتحفظ ✓'})
+        .catch(function(e){b.disabled=false;b.textContent='احفظ الإعداد';alert(arErr(e))});
     };
-    var paintBridge=function(){
-      if(!document.querySelector('[data-bs]'))return;
-      api('/rest/v1/rpc/bridge_status',{method:'POST',body:{}}).then(function(rs){
-        Array.prototype.forEach.call(document.querySelectorAll('[data-bs]'),function(td){
-          td.innerHTML='<span style="opacity:.55">مفيش جهاز</span>'+codeHtml(td.getAttribute('data-bs'));
-        });
-        (rs||[]).forEach(function(r){
-          var td=document.querySelector('[data-bs="'+r.branch_id+'"]');if(!td)return;
-          if(r.online)td.innerHTML='<b style="color:#0a7a3d">شغال</b>'+(r.last_seen?'<br><small style="opacity:.7">'+esc(tm(r.last_seen))+'</small>':'')+codeHtml(r.branch_id);
-          else td.innerHTML='<b style="color:#c00">مش شغال</b>'+(r.last_seen?'<br><small style="opacity:.7">آخر مرة: '+esc(tm(r.last_seen))+'</small>':'')+codeHtml(r.branch_id);
-        });
-        Array.prototype.forEach.call(document.querySelectorAll('[data-rot]'),function(b){b.onclick=function(){
-          if(!confirm('كود جديد؟ الجهاز اللي شغال بالكود القديم هيقف لحد ما تحط الجديد.'))return;
-          b.disabled=true;
-          api('/rest/v1/rpc/bridge_rotate',{method:'POST',body:{p_branch_id:b.getAttribute('data-rot')}}).then(function(tok){
-            codes[b.getAttribute('data-rot')]=tok;paintBridge();
-          }).catch(function(e){b.disabled=false;alert(arErr(e))});
-        }});
-      }).catch(function(){});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ed]'),function(btn){
+      btn.onclick=function(){editBranch(bs.filter(function(x){return x.id===btn.getAttribute('data-ed')})[0])};
+    });
+    $('bAdd').onclick=function(){
+      var b=this,x=$('bErr');x.classList.add('hide');
+      var nm=$('bN').value.trim(),code=$('bC').value.trim().toLowerCase(),ip=$('bI').value.trim();
+      if(!nm){x.textContent='اكتب اسم الفرع';x.classList.remove('hide');return}
+      if(!/^[a-z0-9\-_]{2,}$/.test(code)){x.textContent='الكود لازم حروف إنجليزي أو أرقام، ٢ حرف على الأقل، من غير مسافات';x.classList.remove('hide');return}
+      if(!ipOk(ip)){x.textContent='الآي بي مش مظبوط';x.classList.remove('hide');return}
+      b.disabled=true;b.textContent='بيضيف...';
+      api('/rest/v1/branches',{method:'POST',body:{code:code,name_ar:nm,address_ar:$('bA').value.trim()||null,phone:$('bP').value.trim()||null,printer_ip:ip||null,sort_order:parseInt($('bS').value,10)||99,active:true}})
+        .then(function(){viewBranches()})
+        .catch(function(e){b.disabled=false;b.textContent='أضف الفرع';x.textContent=arErr(e);x.classList.remove('hide')});
     };
-    api('/rest/v1/rpc/bridge_token',{method:'POST',body:{}}).then(function(rs){
-      (rs||[]).forEach(function(r){codes[r.branch_id]=r.token});
-    }).catch(function(){}).then(function(){paintBridge();setInterval(paintBridge,20000)});
-    Array.prototype.forEach.call(document.querySelectorAll('[data-sv]'),function(b){b.onclick=function(){var id=b.getAttribute('data-sv'),ip=ipOf(id);
-      if(ip&&!/^[0-9a-zA-Z.\-]+$/.test(ip)){alert('الآي بي مش مظبوط');return}
-      b.disabled=true;api('/rest/v1/branches?id=eq.'+id,{method:'PATCH',body:{printer_ip:ip||null}}).then(function(){b.disabled=false;b.textContent='اتحفظ'}).catch(function(e){b.disabled=false;alert(arErr(e))})}});
-    Array.prototype.forEach.call(document.querySelectorAll('[data-tp]'),function(b){b.onclick=function(){
-      var id=b.getAttribute('data-tp'),ip=ipOf(id);
-      var trow=document.querySelector('[data-tpr="'+id+'"]');
-      var cell=trow?trow.querySelector('.tpout'):null;
-      if(trow)trow.classList.remove('hide');
-      if(!ip){if(cell)cell.textContent='اكتب الآي بي الأول';return}
-      b.disabled=true;b.textContent='بيجرب...';
-      printJob('test',null,id,ip,rcCanvas([{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:'تجربة طباعة',sz:28},{t:'c',a:'123456 ج.م',sz:30,b:1}]),false,function(st){
-        if(!cell)return;
-        if(st.state==='printed'){b.disabled=false;b.textContent='اتطبع ✓';cell.innerHTML='<b style="color:#0a7a3d">الطابعة استلمت وطبعت</b><br><small>لو مفيش ورق: شوف ورق/غطا الطابعة.</small>'}
-        else if(st.state==='sending'||st.state==='pending'){cell.innerHTML='<span style="opacity:.8">'+esc(printMsg(st))+'</span>'}
-        else if(st.state==='failed'){b.disabled=false;b.textContent='تجربة طباعة';cell.innerHTML='<b style="color:#c00">فشلت</b><br>'+esc(st.error||'')+'<br><small>اتأكد إن الطابعة مفتوحة وعلى نفس الشبكة.</small>'}
-        else {b.disabled=false;b.textContent='تجربة طباعة';cell.innerHTML='<b style="color:#c00">'+esc(printMsg(st))+'</b><br><small>بص على شاشة جهاز الطباعة (Termux) وشوف آخر سطر.</small>'}
-      });
-    }});
   }).catch(fail);
+}
+function editBranch(b){
+  if(!b)return;
+  var h='<h2 style="margin-top:0">تعديل: '+esc(b.name_ar)+'</h2>'+
+    '<label>اسم الفرع</label><input id="eN" value="'+esc(b.name_ar)+'">'+
+    '<div class="bg2"><div><label>الكود</label><input id="eC" dir="ltr" value="'+esc(b.code)+'"></div>'+
+    '<div><label>الترتيب</label><input id="eS" type="number" min="1" step="1" dir="ltr" value="'+(b.sort_order||1)+'"></div></div>'+
+    '<label>العنوان</label><input id="eA" value="'+esc(b.address_ar||'')+'">'+
+    '<div class="bg2"><div><label>التليفون</label><input id="eP" dir="ltr" inputmode="tel" value="'+esc(b.phone||'')+'"></div>'+
+    '<div><label>آي بي الطابعة</label><input id="eI" dir="ltr" placeholder="192.168.1.50" value="'+esc(b.printer_ip||'')+'"></div></div>'+
+    '<label>الحالة</label><select id="eAct"><option value="true"'+(b.active?' selected':'')+'>شغال</option><option value="false"'+(!b.active?' selected':'')+'>موقوف</option></select>'+
+    '<div id="eErr" class="err hide"></div>'+
+    '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn" id="eSave" style="flex:1;margin-top:0">احفظ</button><button class="btn sec" id="eCancel" style="flex:1;margin-top:0">إلغاء</button></div>';
+  modal(h);
+  $('eCancel').onclick=closeModal;
+  $('eSave').onclick=function(){
+    var btn=this,x=$('eErr');x.classList.add('hide');
+    var nm=$('eN').value.trim(),ip=$('eI').value.trim();
+    if(!nm){x.textContent='اكتب اسم الفرع';x.classList.remove('hide');return}
+    if(ip&&!/^[0-9a-zA-Z.\-]+$/.test(ip)){x.textContent='الآي بي مش مظبوط';x.classList.remove('hide');return}
+    btn.disabled=true;btn.textContent='بيحفظ...';
+    api('/rest/v1/branches?id=eq.'+b.id,{method:'PATCH',body:{name_ar:nm,code:$('eC').value.trim().toLowerCase(),address_ar:$('eA').value.trim()||null,phone:$('eP').value.trim()||null,printer_ip:ip||null,sort_order:parseInt($('eS').value,10)||b.sort_order,active:$('eAct').value==='true'}})
+      .then(function(){closeModal();viewBranches()})
+      .catch(function(e){btn.disabled=false;btn.textContent='احفظ';x.textContent=arErr(e);x.classList.remove('hide')});
+  };
+}
+
+
+/* ---------- call center ---------- */
+var CF={br:null,cart:{},prices:{},type:'pickup',pay:'cash',name:'',phone:''};
+function loadCallPrices(){
+  return api('/rest/v1/item_prices?branch_id=eq.'+CF.br+'&select=item_id,price').then(function(r){
+    CF.prices={};(r||[]).forEach(function(x){CF.prices[x.item_id]=Number(x.price)});
+  }).catch(function(){CF.prices={}});
+}
+function callPrice(it){return CF.prices[it.id]!=null?CF.prices[it.id]:Number(it.price)}
+function viewCall(){
+  Promise.all([
+    api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order'),
+    loadMenu()
+  ]).then(function(r){
+    var brs=r[0]||[];
+    if(!CF.br&&brs.length)CF.br=brs[0].id;
+    return loadCallPrices().then(function(){drawCall(brs)});
+  }).catch(fail);
+}
+function drawCall(brs){
+  var m=S.menu,its=(m&&m.items)||[],gs=(m&&m.grps)||[],cats=(m&&m.cats)||[];
+  var h='<h2 style="margin-top:0">الكول سنتر</h2>';
+  h+='<div class="card" style="max-width:900px;margin:0 auto 14px">'+
+    '<div class="bg2"><div><label>الفرع</label><select id="cBr">'+brs.map(function(b){return '<option value="'+b.id+'"'+(b.id===CF.br?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join('')+'</select></div>'+
+    '<div><label>نوع الطلب</label><select id="cType"><option value="pickup"'+(CF.type==='pickup'?' selected':'')+'>استلام من الفرع</option><option value="delivery"'+(CF.type==='delivery'?' selected':'')+'>توصيل</option></select></div></div>'+
+    '<div class="bg2"><div><label>اسم العميل</label><input id="cName" value="'+esc(CF.name)+'" placeholder="اسم العميل"></div>'+
+    '<div><label>تليفون العميل</label><input id="cPhone" dir="ltr" inputmode="tel" value="'+esc(CF.phone)+'" placeholder="01xxxxxxxxx"></div></div></div>';
+  h+='<div style="display:grid;grid-template-columns:1fr 340px;gap:14px;align-items:start"><div>';
+  cats.forEach(function(c){
+    var cg=gs.filter(function(x){return x.category_id===c.id});
+    var ci=its.filter(function(i){return cg.some(function(x){return x.id===i.group_id})});
+    if(!ci.length)return;
+    h+='<h3 style="margin:14px 0 6px">'+esc(c.name_ar)+'</h3><div class="itgrid">';
+    ci.forEach(function(i){h+='<button class="itcard" data-add="'+i.id+'"><b>'+esc(i.name_ar)+'</b><span class="pr">'+money(callPrice(i))+(i.unit==='kilo'?' <small>/ كيلو</small>':'')+'</span></button>'});
+    h+='</div>';
+  });
+  h+='</div><div class="card" style="position:sticky;top:70px"><h3 style="margin-top:0">السلة</h3>';
+  var ks=Object.keys(CF.cart),tot=0;
+  ks.forEach(function(k){var it=its.filter(function(x){return x.id===k})[0];if(it)tot+=callPrice(it)*CF.cart[k]});
+  if(!ks.length)h+='<div class="note">اضغط على صنف يضاف للسلة.</div>';
+  ks.forEach(function(k){
+    var it=its.filter(function(x){return x.id===k})[0];if(!it)return;
+    h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #e6efee">'+
+      '<span>'+esc(it.name_ar)+'</span><span style="display:flex;gap:6px;align-items:center">'+
+      '<button class="mini" data-minus="'+k+'">−</button><b>'+CF.cart[k]+'</b><button class="mini" data-plus="'+k+'">+</button>'+
+      '<b style="min-width:70px;text-align:left">'+money(callPrice(it)*CF.cart[k])+'</b></span></div>';
+  });
+  h+='<label style="margin-top:12px">طريقة الدفع</label><select id="cPay"><option value="cash"'+(CF.pay==='cash'?' selected':'')+'>كاش</option><option value="card"'+(CF.pay==='card'?' selected':'')+'>كارت</option><option value="wallet"'+(CF.pay==='wallet'?' selected':'')+'>محفظة</option></select>';
+  h+='<div style="display:flex;justify-content:space-between;margin:12px 0;font-size:20px"><b>الإجمالي</b><b>'+money(tot)+'</b></div>';
+  h+='<div id="cErr" class="err hide"></div><button class="btn" id="cSend">أرسل الطلب</button>';
+  h+='<div class="note">الطلب بيتسجل باسم الموظف اللي خده، ويظهر في الطلبات والتقارير.</div></div></div>';
+  body(h);
+  $('cBr').onchange=function(){CF.br=this.value;loadCallPrices().then(function(){drawCall(brs)})};
+  $('cType').onchange=function(){CF.type=this.value};
+  $('cName').oninput=function(){CF.name=this.value};
+  $('cPhone').oninput=function(){CF.phone=this.value};
+  Array.prototype.forEach.call(document.querySelectorAll('[data-add]'),function(b){b.onclick=function(){var id=b.getAttribute('data-add');CF.cart[id]=(CF.cart[id]||0)+1;drawCall(brs)}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-plus]'),function(b){b.onclick=function(){CF.cart[b.getAttribute('data-plus')]++;drawCall(brs)}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-minus]'),function(b){b.onclick=function(){var id=b.getAttribute('data-minus');CF.cart[id]--;if(CF.cart[id]<=0)delete CF.cart[id];drawCall(brs)}});
+  $('cSend').onclick=function(){sendCall(brs)};
+}
+function sendCall(brs){
+  var b=$('cSend'),x=$('cErr');x.classList.add('hide');
+  CF.name=$('cName').value.trim();CF.phone=$('cPhone').value.trim();CF.pay=$('cPay').value;CF.type=$('cType').value;
+  var ks=Object.keys(CF.cart);
+  if(!ks.length){x.textContent='السلة فاضية';x.classList.remove('hide');return}
+  if(!CF.name){x.textContent='اكتب اسم العميل';x.classList.remove('hide');return}
+  b.disabled=true;b.textContent='بيبعت...';
+  api('/rest/v1/shifts?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=id').then(function(sh){
+    if(!sh||!sh.length)throw new Error('لازم تفتح شيفت الأول');
+    return api('/rest/v1/rpc/create_order',{method:'POST',body:{
+      p_items:ks.map(function(k){return {item_id:k,qty:CF.cart[k]}}),
+      p_payment:CF.pay,p_customer_name:CF.name,p_customer_phone:CF.phone||null,
+      p_notes:null,p_branch_id:CF.br,p_channel:'callcenter',p_order_type:CF.type}});
+  }).then(function(o){
+    CF.cart={};CF.name='';CF.phone='';
+    var bn=(brs||[]).filter(function(z){return z.id===CF.br})[0];
+    body('<div class="card" style="max-width:560px;margin:0 auto"><div class="msg">اتسجل الطلب رقم '+esc(String(o.order_no||''))+' — '+(bn?esc(bn.name_ar):'')+'<br>الإجمالي '+money(o.total)+'</div>'+
+      '<button class="btn" id="cNew">طلب جديد</button></div>');
+    $('cNew').onclick=function(){viewCall()};
+  }).catch(function(e){b.disabled=false;b.textContent='أرسل الطلب';x.textContent=arErr(e);x.classList.remove('hide')});
 }
 
 /* ---------- shift (cashier) ---------- */
@@ -680,12 +816,13 @@ function viewShift(){
       };
       return;
     }
+    var hide=hideCloseNumbers();
     var h='<div class="card" style="max-width:640px;margin:0 auto"><h2 style="margin-top:0">الشيفت ال'+esc(s.shift_name)+' <span class="pill o">مفتوح</span></h2>'+
       '<div class="note">اتفتح: '+esc(tm(s.opened_at))+' | كاش البداية: '+esc(money(s.opening_cash))+'</div>'+
-      '<div class="grid"><div class="kpi"><small>الطلبات</small><b>'+nf(s.orders_count)+'</b></div>'+
+      (hide?'':'<div class="grid"><div class="kpi"><small>الطلبات</small><b>'+nf(s.orders_count)+'</b></div>'+
       '<div class="kpi"><small>إجمالي المبيعات</small><b>'+money(s.total_sales)+'</b></div>'+
       '<div class="kpi"><small>كاش</small><b>'+money(s.cash_sales)+'</b></div>'+
-      '<div class="kpi"><small>المتوقع في الدرج</small><b>'+money(Number(s.opening_cash)+Number(s.cash_sales))+'</b></div></div>'+
+      '<div class="kpi"><small>المتوقع في الدرج</small><b>'+money(Number(s.opening_cash)+Number(s.cash_sales))+'</b></div></div>')+
       '<label for="cc">الكاش اللي عديته في الدرج (اختياري)</label><input id="cc" type="number" inputmode="decimal" min="0" step="0.5" dir="ltr">'+
       '<label for="cn">ملاحظات (اختياري)</label><input id="cn" type="text">'+
       '<div id="serr" class="err hide"></div><button class="btn red" id="bClose">اقفل الشيفت</button></div>';
@@ -695,8 +832,8 @@ function viewShift(){
       var b=this;b.disabled=true;var v=$('cc').value;
       api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:s.shift_id,p_closing_cash:v===''?null:parseFloat(v),p_notes:$('cn').value||null}})
         .then(function(r){
-          var d=r&&r.closing_cash!=null?('<br>الفرق: '+money(r.cash_difference)):'';
-          body('<div class="card" style="max-width:520px;margin:0 auto"><div class="msg">الشيفت اتقفل. إجمالي المبيعات '+money(s.total_sales)+d+'</div><button class="btn" id="bNew">رجوع</button></div>');
+          var d=(hide||!r||r.closing_cash==null)?'':('<br>الفرق: '+money(r.cash_difference));
+          body('<div class="card" style="max-width:520px;margin:0 auto"><div class="msg">'+(hide?'الشيفت اتقفل.':'الشيفت اتقفل. إجمالي المبيعات '+money(s.total_sales)+d)+'</div><button class="btn" id="bNew">رجوع</button></div>');
           $('bNew').onclick=viewShift;
         })
         .catch(function(e){b.disabled=false;var x=$('serr');x.textContent=arErr(e);x.classList.remove('hide')});
@@ -707,36 +844,95 @@ function viewShift(){
 /* ---------- users (owner) ---------- */
 var UF={edit:null,msg:''};
 function viewUsers(){
-  Promise.all([api('/rest/v1/rpc/admin_users',{method:'POST',body:{}}),api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order')]).then(function(r){
-    var us=r[0]||[],br=r[1]||[];
-    var bo=function(sel){return '<option value="">بدون فرع</option>'+br.map(function(b){return '<option value="'+b.id+'"'+(sel===b.id?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join('')};
-    var ro=function(sel){return ['cashier','callcenter','admin','owner'].map(function(k){return '<option value="'+k+'"'+(sel===k?' selected':'')+'>'+ROLE_AR[k]+'</option>'}).join('')};
+  Promise.all([
+    api('/rest/v1/rpc/admin_users',{method:'POST',body:{}}),
+    api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order'),
+    api('/rest/v1/profiles?select=id,perms').catch(function(){return []})
+  ]).then(function(r){
+    var us=r[0]||[],br=r[1]||[],pmap={};
+    (r[2]||[]).forEach(function(x){pmap[x.id]=x.perms||{}});
+    us.forEach(function(u){u.perms=pmap[u.id]||null});
+    var PERMS=[['items','تعديل الأصناف والمنتجات'],['offers','الفعالية المؤقتة'],['reports','تقارير الفروع'],['callcenter','الكول سنتر'],['cashier','الكاشير']];
+    var pOf=function(u){
+      if(u.perms&&Object.keys(u.perms).length)return u.perms;
+      var mgr=(u.role==='owner'||u.role==='admin');
+      return {items:mgr,offers:mgr,reports:mgr,callcenter:(mgr||u.role==='callcenter'),cashier:(mgr||u.role==='cashier')};
+    };
+    var roleFor=function(u,pm){
+      if(u&&u.role==='owner')return 'owner';
+      if(pm.items||pm.offers||pm.reports)return 'admin';
+      if(pm.cashier)return 'cashier';
+      return 'callcenter';
+    };
+    var boxes=function(pfx,cur){
+      return '<div class="bg2">'+PERMS.map(function(x){
+        return '<label style="display:flex;align-items:center;gap:8px;margin:7px 0;font-weight:600;font-size:16px;cursor:pointer">'+
+          '<input type="checkbox" id="'+pfx+x[0]+'" style="width:22px;height:22px;min-height:0;flex:0 0 auto"'+(cur[x[0]]?' checked':'')+'> '+x[1]+'</label>';
+      }).join('')+'</div>';
+    };
+    var readBoxes=function(pfx){var o={};PERMS.forEach(function(x){var el=$(pfx+x[0]);o[x[0]]=!!(el&&el.checked)});return o};
+    var chipsOf=function(u){var p=pOf(u),on=PERMS.filter(function(x){return p[x[0]]}).map(function(x){return x[1]});return on.length?on.join(' · '):'<span style="opacity:.5">مفيش</span>'};
     var h=(UF.msg?'<div class="msg">'+esc(UF.msg)+'</div>':'');UF.msg='';
-    h+='<h2>المستخدمين</h2><div class="scroll"><table><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور</th><th>الفرع</th><th>الحالة</th><th></th></tr>';
-    us.forEach(function(u){h+='<tr><td>'+esc(u.full_name||u.username)+'</td><td dir="ltr">'+esc(u.username||u.email)+'</td><td>'+esc(ROLE_AR[u.role]||u.role)+'</td><td>'+esc(u.branch||'—')+'</td><td><span class="pill '+(u.active?'o':'c')+'">'+(u.active?'شغال':'موقوف')+'</span></td><td><button class="mini" data-ed="'+u.id+'">تعديل</button></td></tr>'});
+    h+='<h2 style="margin-top:0">المستخدمين</h2><div class="note">علّم على اللي الشخص ده يشوفه. اللي مش متعلّم مش هيظهر له خالص، ولا في الكاشير ولا في الداشبورد.</div>';
+    h+='<div class="scroll"><table><tr><th>الاسم</th><th>اسم المستخدم</th><th>الفرع</th><th>الصلاحيات</th><th>الحالة</th><th></th></tr>';
+    us.forEach(function(u){
+      h+='<tr><td><b>'+esc(u.full_name||u.username)+'</b></td><td dir="ltr" style="font-size:13.5px">'+esc(u.username||'')+'</td>'+
+        '<td>'+esc(u.branch||'—')+'</td><td style="font-size:13px">'+chipsOf(u)+'</td>'+
+        '<td><span class="pill '+(u.active?'o':'c')+'">'+(u.active?'شغال':'موقوف')+'</span></td>'+
+        '<td><button class="mini" data-ed="'+u.id+'">تعديل</button></td></tr>';
+    });
     h+='</table></div>';
-    var e=UF.edit?us.filter(function(u){return u.id===UF.edit})[0]:null;
-    h+='<div class="card" style="max-width:560px;margin:18px auto 0"><h2 style="margin-top:0">'+(e?'تعديل: '+esc(e.full_name||e.username):'إضافة مستخدم جديد')+'</h2>'+
-      '<label>الاسم</label><input id="uN" value="'+esc(e?e.full_name:'')+'">'+
-      '<label>اسم المستخدم</label><input id="uE" type="text" dir="ltr" autocapitalize="none" spellcheck="false" value="'+esc(e?(e.username||e.email):'')+'">'+
-      '<label>'+(e?'كلمة سر جديدة (سيبها فاضية لو مش هتغيرها)':'كلمة السر (8 حروف على الأقل)')+'</label><div style="display:flex;gap:8px;align-items:center"><input id="uP" type="password" dir="ltr" autocomplete="new-password" style="flex:1"><button type="button" class="mini" id="uPeye" style="white-space:nowrap">إظهار</button></div>'+
-      '<label>الدور</label><select id="uR">'+ro(e?e.role:'cashier')+'</select>'+
-      '<label>الفرع</label><select id="uB">'+bo(e?e.branch_id:'')+'</select>'+
-      (e?'<label>الحالة</label><select id="uA"><option value="true"'+(e.active?' selected':'')+'>شغال</option><option value="false"'+(!e.active?' selected':'')+'>موقوف</option></select>':'')+
-      '<div id="serr" class="err hide"></div><button class="btn" id="uSave">'+(e?'احفظ التعديل':'أضف المستخدم')+'</button>'+(e?'<button class="btn sec" id="uCancel">إلغاء</button>':'')+'</div>';
+    h+='<div class="card" style="max-width:640px;margin:18px auto 0"><h2 style="margin-top:0">إضافة مستخدم</h2>'+
+      '<label>الاسم</label><input id="uN" placeholder="مثال: محمود">'+
+      '<div class="bg2"><div><label>اسم المستخدم</label><input id="uE" dir="ltr" autocapitalize="none" spellcheck="false"></div>'+
+      '<div><label>الفرع</label><select id="uB"><option value="">بدون فرع</option>'+br.map(function(b){return '<option value="'+b.id+'">'+esc(b.name_ar)+'</option>'}).join('')+'</select></div></div>'+
+      '<label>كلمة السر (٨ حروف على الأقل)</label><div style="display:flex;gap:8px;align-items:center"><input id="uP" type="password" dir="ltr" autocomplete="new-password" style="flex:1"><button type="button" class="mini" id="uPeye" style="white-space:nowrap">إظهار</button></div>'+
+      '<label style="margin-top:14px">الصلاحيات</label>'+boxes('n_',{})+
+      '<div id="serr" class="err hide"></div><button class="btn" id="uSave">أضف المستخدم</button></div>';
     body(h);
-    Array.prototype.forEach.call(document.querySelectorAll('[data-ed]'),function(b){b.onclick=function(){UF.edit=b.getAttribute('data-ed');viewUsers();window.scrollTo(0,document.body.scrollHeight)}});
-    if($('uCancel'))$('uCancel').onclick=function(){UF.edit=null;viewUsers()};
-    if($('uPeye'))$('uPeye').onclick=function(){var i=$('uP'),s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'إخفاء':'إظهار'};
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ed]'),function(b){b.onclick=function(){editUser(us.filter(function(x){return x.id===b.getAttribute('data-ed')})[0],br,PERMS,pOf,roleFor,boxes,readBoxes)}});
+    $('uPeye').onclick=function(){var i=$('uP'),s2=i.type==='password';i.type=s2?'text':'password';this.textContent=s2?'إخفاء':'إظهار'};
     $('uSave').onclick=function(){
-      var b=this;b.disabled=true;var x=$('serr');x.classList.add('hide');
-      var br=$('uB').value||null,p=$('uP').value;
-      var call=e?api('/rest/v1/rpc/admin_update_user',{method:'POST',body:{p_user_id:e.id,p_username:$('uE').value,p_password:p||null,p_full_name:$('uN').value,p_role:$('uR').value,p_branch_id:br,p_active:$('uA').value==='true'}})
-               :api('/rest/v1/rpc/admin_create_user',{method:'POST',body:{p_username:$('uE').value,p_password:p,p_full_name:$('uN').value,p_role:$('uR').value,p_branch_id:br}});
-      call.then(function(){UF.msg=e?'اتحفظ التعديل':'اتضاف المستخدم. يدخل باسم المستخدم وكلمة السر اللي كتبتها.';UF.edit=null;viewUsers()})
-        .catch(function(er){b.disabled=false;x.textContent=arErr(er);x.classList.remove('hide')});
+      var b=this,x=$('serr');x.classList.add('hide');
+      var nm=$('uN').value.trim(),un=$('uE').value.trim(),pw=$('uP').value,brv=$('uB').value||null,pm=readBoxes('n_');
+      if(!nm){x.textContent='اكتب الاسم';x.classList.remove('hide');return}
+      if(!/^[A-Za-z0-9._\- ]{3,}$/.test(un)){x.textContent='اسم المستخدم حروف إنجليزي أو أرقام، ٣ على الأقل';x.classList.remove('hide');return}
+      if((pw||'').length<8){x.textContent='كلمة السر ٨ حروف على الأقل';x.classList.remove('hide');return}
+      b.disabled=true;b.textContent='بيضيف...';
+      api('/rest/v1/rpc/admin_create_user',{method:'POST',body:{p_username:un,p_password:pw,p_full_name:nm,p_role:roleFor(null,pm),p_branch_id:brv}})
+        .then(function(){return api('/rest/v1/profiles?username=eq.'+encodeURIComponent(un)+'&select=id')})
+        .then(function(rows){var id=rows&&rows[0]&&rows[0].id;if(!id)throw new Error('اتعمل بس مش لاقي الصف');return api('/rest/v1/profiles?id=eq.'+id,{method:'PATCH',body:{perms:pm}}).then(function(){return true}).catch(function(){return false})})
+        .then(function(ok){UF.msg=ok?'اتضاف المستخدم. يدخل باسم المستخدم وكلمة السر اللي كتبتها.':'اتضاف المستخدم. الصلاحيات هتتحفظ بعد ما عمود الصلاحيات يتفعل في قاعدة البيانات.';viewUsers()})
+        .catch(function(e){b.disabled=false;b.textContent='أضف المستخدم';x.textContent=arErr(e);x.classList.remove('hide')});
     };
   }).catch(fail);
+}
+function editUser(u,br,PERMS,pOf,roleFor,boxes,readBoxes){
+  if(!u)return;
+  var pm=pOf(u);
+  var h='<h2 style="margin-top:0">تعديل: '+esc(u.full_name||u.username)+'</h2>'+
+    '<label>الاسم</label><input id="eN" value="'+esc(u.full_name||'')+'">'+
+    '<div class="bg2"><div><label>اسم المستخدم</label><input id="eU" dir="ltr" value="'+esc(u.username||'')+'"></div>'+
+    '<div><label>الفرع</label><select id="eB"><option value="">بدون فرع</option>'+br.map(function(b){return '<option value="'+b.id+'"'+((u.branch_id===b.id)?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join('')+'</select></div></div>'+
+    '<label>كلمة سر جديدة (سيبها فاضية لو مش هتغيرها)</label><div style="display:flex;gap:8px;align-items:center"><input id="eP" type="password" dir="ltr" autocomplete="new-password" style="flex:1"><button type="button" class="mini" id="eEye" style="white-space:nowrap">إظهار</button></div>'+
+    '<label style="margin-top:14px">الصلاحيات</label>'+boxes('e_',pm)+
+    '<label>الحالة</label><select id="eA"><option value="true"'+(u.active?' selected':'')+'>شغال</option><option value="false"'+(!u.active?' selected':'')+'>موقوف</option></select>'+
+    '<div id="eErr" class="err hide"></div>'+
+    '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn" id="eSave" style="flex:1;margin-top:0">احفظ</button><button class="btn sec" id="eCancel" style="flex:1;margin-top:0">إلغاء</button></div>';
+  modal(h);
+  $('eCancel').onclick=closeModal;
+  $('eEye').onclick=function(){var i=$('eP'),s2=i.type==='password';i.type=s2?'text':'password';this.textContent=s2?'إخفاء':'إظهار'};
+  $('eSave').onclick=function(){
+    var b=this,x=$('eErr');x.classList.add('hide');
+    var nm=$('eN').value.trim(),pw=$('eP').value,brv=$('eB').value||null,pm2=readBoxes('e_'),act=$('eA').value==='true';
+    if(!nm){x.textContent='اكتب الاسم';x.classList.remove('hide');return}
+    if(pw&&pw.length<8){x.textContent='كلمة السر ٨ حروف على الأقل';x.classList.remove('hide');return}
+    b.disabled=true;b.textContent='بيحفظ...';
+    api('/rest/v1/rpc/admin_update_user',{method:'POST',body:{p_user_id:u.id,p_username:$('eU').value.trim(),p_password:pw||null,p_full_name:nm,p_role:roleFor(u,pm2),p_branch_id:brv,p_active:act}})
+      .then(function(){return api('/rest/v1/profiles?id=eq.'+u.id,{method:'PATCH',body:{perms:pm2}}).then(function(){return true}).catch(function(){return false})})
+      .then(function(ok){closeModal();UF.msg=ok?'اتحفظ التعديل':'اتحفظ المستخدم. الصلاحيات هتتحفظ بعد ما عمود الصلاحيات يتفعل في قاعدة البيانات.';viewUsers()})
+      .catch(function(e){b.disabled=false;b.textContent='احفظ';x.textContent=arErr(e);x.classList.remove('hide')});
+  };
 }
 
 /* ---------- owner shell ---------- */
