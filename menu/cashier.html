@@ -146,12 +146,16 @@ body{padding-bottom:58px}
 .pay{margin:8px 0}.pay button{min-height:52px;font-size:18px}
 #rcpt{display:none}
 @media print{
+ html,body{background:#fff!important;margin:0!important;padding:0!important}
  body>*:not(#rcpt){display:none!important}
- #rcpt{display:block!important;width:72mm;margin:0;font-size:13px;color:#000;background:#fff}
- @page{size:80mm auto;margin:3mm}
- .rc{direction:rtl}.rt{text-align:center;font-size:26px;font-weight:800}.rs{text-align:center;font-size:12px}
- .rl{display:flex;justify-content:space-between;gap:6px;margin:3px 0}.rl.big{font-size:18px;font-weight:800}
- hr{border:0;border-top:1px dashed #000}
+ #rcpt{display:block!important;width:76mm;margin:0 auto;padding:2mm 1mm 6mm;font-size:13px;line-height:1.35;color:#000;background:#fff;font-family:Tahoma,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ @page{size:80mm auto;margin:0}
+ .rc{direction:rtl}
+ .rt{text-align:center;font-size:24px;font-weight:800;margin:1mm 0}
+ .rs{text-align:center;font-size:12px}
+ .rl{display:flex;justify-content:space-between;gap:6px;margin:2px 0;font-size:13px}
+ .rl.big{font-size:17px;font-weight:800;margin-top:2mm}
+ hr{border:0;border-top:1px dashed #000;margin:2mm 0}
 }
 
 .mdl{position:fixed;inset:0;background:rgba(10,40,40,.45);display:flex;align-items:flex-start;justify-content:center;padding:16px;z-index:50;overflow:auto}
@@ -914,17 +918,22 @@ function drawCart(){
   };
 }
 var PAY_AR={cash:'كاش',card:'كارت',wallet:'محفظة',instapay:'إنستا باي',vodafone:'فودافون كاش'};
+function printMode(){try{return localStorage.getItem('qeshta.pos.print.mode')||'browser'}catch(e){return 'browser'}}
 function printReceipt(o,lines){
   var r=$('rcpt');if(!r){r=document.createElement('div');r.id='rcpt';document.body.appendChild(r)}
-  var h='<div class="rc"><div class="rt">قشطة</div><div class="rs">'+esc(S.prof.branches?S.prof.branches.name_ar:'')+'</div>'+
-    '<div class="rs">فاتورة رقم '+esc(o.order_no)+'</div>'+(o.call_no?'<div class="rt" style="font-size:34px">'+esc(o.call_no)+'</div><div class="rs">رقم النداء</div>':'')+'<div class="rs">'+esc(new Date(o.created_at).toLocaleString('ar-EG'))+'</div><div class="rs">الكاشير: '+esc(S.prof.full_name||S.prof.username)+'</div><hr>';
+  var brName=S.prof.branches?S.prof.branches.name_ar:'';
+  var typ=(o.order_type==='delivery')?'توصيل':'استلام';
+  var note=(o.notes||SF.note||'').trim();
+  var h='<div class="rc"><div class="rt">قشطة</div><div class="rs">'+esc(brName)+'</div>'+
+    '<div class="rs">فاتورة رقم '+esc(o.order_no)+' · '+typ+'</div>'+(o.call_no?'<div class="rt" style="font-size:32px">'+esc(o.call_no)+'</div><div class="rs">رقم النداء</div>':'')+'<div class="rs">'+esc(new Date(o.created_at).toLocaleString('ar-EG'))+'</div><div class="rs">الكاشير: '+esc(S.prof.full_name||S.prof.username)+'</div><hr>';
   lines.forEach(function(l){h+='<div class="rl"><span>'+esc(l.it.name_ar)+'<br><small>'+nf(l.qty)+(l.it.unit==='kilo'?' كجم':'')+' × '+nf(priceOf(l.it))+(l.pct?' (خصم '+nf(l.pct)+'%)':'')+'</small></span><b>'+nf(l.line)+'</b></div>'});
   h+='<hr><div class="rl"><span>المجموع</span><b>'+nf(o.subtotal)+'</b></div>'+(Number(o.discount_total)>0?'<div class="rl"><span>الخصم</span><b>'+nf(o.discount_total)+'</b></div>':'')+
-    '<div class="rl big"><span>الإجمالي</span><b>'+nf(o.total)+' ج.م</b></div><div class="rs">الدفع: '+PAY_AR[o.payment_method]+'</div><hr><div class="rs">شكراً لزيارتكم</div></div>';
+    '<div class="rl big"><span>الإجمالي</span><b>'+nf(o.total)+' ج.م</b></div><div class="rs">الدفع: '+(PAY_AR[o.payment_method]||o.payment_method)+'</div>'+
+    (note?'<hr><div class="rs" style="text-align:right">ملاحظات: '+esc(note)+'</div>':'')+'<hr><div class="rs">شكراً لزيارتكم</div></div>';
   r.innerHTML=h;
   var ip=S.prof.branches&&S.prof.branches.printer_ip;
   var btn=' <button class="mini" id="ppr" style="margin-inline-start:6px">طباعة</button>';
-  if(ip){
+  if(ip&&printMode()==='epos'){
     var box=document.createElement('div');box.className='note';box.id='pstat';box.textContent='بيسجل طلب الطباعة...';
     var cl=$('cartL');if(cl)cl.insertBefore(box,cl.firstChild);
     printJob('sale',o.id,null,ip,rcCanvas(receiptRows(o,lines)),true,function(st){
@@ -2167,7 +2176,7 @@ else show(false);
 <script id="qshAutoupdate">
 (function(){
   var KEY='cashier';
-  var BUILD='2026-12-19.2125';
+  var BUILD='2026-12-19.2140';
   var VURL='version.json';
   function check(){
     fetch(VURL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
