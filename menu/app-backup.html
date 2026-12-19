@@ -75,6 +75,8 @@ h2{margin:18px 0 8px;font-size:20px}
 .side{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:10px;position:sticky;top:76px}
 .navbtn{display:none}
 .navbd{display:none}
+.sm{display:none}
+.lg{display:inline}
 .nvh{display:flex;align-items:center;justify-content:space-between;width:100%;margin:10px 6px 4px;padding:0;background:transparent;border:0;font-family:inherit;font-size:13px;color:var(--mu);font-weight:700;cursor:pointer;text-align:right}
 .navg{margin-bottom:2px}
 .navg .chev{font-size:10px;opacity:.7;transition:transform .16s}
@@ -288,7 +290,7 @@ function isMgr(){return S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')}
 
 function render(){
   var p=S.prof,h='';
-  if(isMgr()){if(['home','reports','shifts','orders','customers','call','menu','offers','attend','users','branches','account'].indexOf(S.tab)<0)S.tab='home';viewManager();return}
+  if(isMgr()){if(['home','reports','shifts','orders','customers','call','menu','offers','visits','social','drivers','bset','attend','users','branches','account'].indexOf(S.tab)<0)S.tab='home';viewManager();return}
   var tabs=[];
   if(p.role==='cashier'){tabs.push(['sale','البيع']);tabs.push(['shift','الشيفت'])}
   if(p.role==='callcenter'){tabs.push(['call','الكول سنتر']);tabs.push(['shift','الشيفت'])}
@@ -1008,7 +1010,7 @@ function editUser(u,br,PERMS,pOf,roleFor,boxes,readBoxes){
 /* ---------- owner shell ---------- */
 var SHORT={home:'الرئيسية',orders:'الطلبات',call:'الاتصال',customers:'العملاء',reports:'التقارير',shifts:'الشيفتات',menu:'المنتجات',offers:'العروض',users:'المستخدمين',branches:'الفروع',attend:'الحضور',account:'حسابي',visits:'زيارات',social:'فيسبوك',appmenu:'المنيو',puzzle:'بازل',notif:'الإشعارات',attendadm:'انصراف',bset:'الحجز',cart:'السلة',drivers:'الطيارين',ratings:'التقييم',branchdata:'الفروع'};
 var APP='https://qeshta-eg.github.io/orders/', ATT='https://qeshta-eg.github.io/attendance/admin.html';
-var NAV=[['الطلبات',[['orders','كل الطلبات']]],['مركز الاتصال',[['call','الكول سنتر']]],['العملاء',[['customers','العملاء']]],['التقارير',[['home','الرئيسية'],['reports','إيراد الفروع اليومي'],['shifts','تقرير الشيفتات'],['visits','زيارات التطبيق',APP+'#s=visits'],['social','ضغطات فيسبوك وتيك توك',APP+'#s=social']]],['قائمة المنتجات',[['menu','الأصناف والأقسام'],['appmenu','منيو التطبيق',APP+'#menu']]],['التسويق',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],['الحضور',[['attend','الحضور'],['attendadm','الحضور والانصراف',ATT]]],['إدارة',[['users','المستخدمين'],['branches','الفروع والطابعات'],['bset','إعدادات الحجز',APP+'#s=bset'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين',APP+'#s=drivers'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['account','حسابي']]]];
+var NAV=[['الطلبات',[['orders','كل الطلبات']]],['مركز الاتصال',[['call','الكول سنتر']]],['العملاء',[['customers','العملاء']]],['التقارير',[['home','الرئيسية'],['reports','إيراد الفروع اليومي'],['shifts','تقرير الشيفتات'],['visits','زيارات التطبيق'],['social','ضغطات فيسبوك وتيك توك']]],['قائمة المنتجات',[['menu','الأصناف والأقسام'],['appmenu','منيو التطبيق',APP+'#menu']]],['التسويق',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],['الحضور',[['attend','الحضور'],['attendadm','الحضور والانصراف',ATT]]],['إدارة',[['users','المستخدمين'],['branches','الفروع والطابعات'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['account','حسابي']]]];
 function cairoDay(d){return new Date(d.getTime()+2*3600e3).toISOString().slice(0,10)}
 function viewManager(){
   var tabs=NAV.map(function(g){
@@ -1020,7 +1022,7 @@ function viewManager(){
   $('main').innerHTML='<div class="shell"><nav class="side">'+tabs+'</nav><div id="body"><div class="note">جاري التحميل...</div></div></div>';
   Array.prototype.forEach.call($('main').querySelectorAll('.nvh'),function(h){h.onclick=function(){h.parentNode.classList.toggle('open')}});
   Array.prototype.forEach.call($('main').querySelectorAll('[data-tab]'),function(b){b.onclick=function(){var u=b.getAttribute('data-url');if(u){window.open(u,'_blank','noopener');return}S.tab=b.getAttribute('data-tab');navClose();viewManager()}});
-  ({home:viewHome,reports:viewDaily,shifts:viewReports,orders:viewOrders,customers:viewCustomers,call:viewCall,menu:viewMenu,offers:viewOffers,attend:viewAttend,users:viewUsers,branches:viewBranches,account:viewAccount}[S.tab]||viewDaily)();
+  ({home:viewHome,reports:viewDaily,shifts:viewReports,orders:viewOrders,customers:viewCustomers,call:viewCall,menu:viewMenu,offers:viewOffers,visits:viewVisits,social:viewSocial,drivers:viewDrivers,bset:viewBooking,attend:viewAttend,users:viewUsers,branches:viewBranches,account:viewAccount}[S.tab]||viewDaily)();
 }
 var DAY=null;
 var HOME={from:null,to:null,branch:''};
@@ -1126,6 +1128,145 @@ function viewCustomers(){
     }
     body(h);
   }).catch(fail);
+}
+var APPB='https://llpvfjpnrcyklgtdobwi.supabase.co/functions/v1/qsh-owner-bridge';
+function appRpc(fn,args){
+  var t=S.sess&&S.sess.access_token;
+  if(!t)return Promise.reject(new Error('no session'));
+  var a=Object.assign({p_token:t},args||{});
+  return fetch(APPB,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({method:'rpc',fn:fn,args:a})})
+    .then(function(r){return r.text().then(function(x){var j=null;try{j=x?JSON.parse(x):null}catch(e){}
+      if(!r.ok){var e2=new Error((j&&(j.error||j.message))||('HTTP '+r.status));e2.status=r.status;throw e2}
+      return j})});
+}
+function kpiBox(l,v,s){return '<div class="card" style="padding:14px"><div class="note" style="margin:0">'+esc(l)+'</div><div style="font-size:24px;font-weight:900;margin:4px 0">'+v+'</div>'+(s?'<div class="note" style="margin:0">'+s+'</div>':'')+'</div>'}
+function viewVisits(){
+  body('<h2 style="margin-top:0">زيارات التطبيق</h2><div class="note">جاري التحميل...</div>');
+  appRpc('qsh_stats',{p_days:30}).then(function(d){
+    if(!d||d.ok===false)throw new Error('no');
+    var k=d.kpi||{},daily=d.daily||[];
+    var h='<h2 style="margin-top:0">زيارات التطبيق</h2>';
+    h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px">';
+    h+=kpiBox('زيارات النهاردة',nf(k.visits_today))+kpiBox('زيارات ٧ أيام',nf(k.visits_7))+kpiBox('زيارات ٣٠ يوم',nf(k.visits_30))+kpiBox('طلبات ٣٠ يوم',nf(k.orders_30))+kpiBox('مبيعات ٣٠ يوم',money(k.sales_30));
+    h+='</div>';
+    var act=daily.filter(function(r){return (Number(r.visits)||0)||(Number(r.orders)||0)||(Number(r.sales)||0)});
+    if(!act.length)h+='<div class="msg">مفيش زيارات مسجلة في آخر ٣٠ يوم.</div>';
+    else{
+      h+='<div class="scroll"><table class="rtbl"><tr><th>اليوم</th><th>الزيارات</th><th>الطلبات</th><th>المبيعات</th></tr>';
+      act.slice().reverse().forEach(function(r){h+='<tr><td>'+esc(r.day)+'</td><td>'+nf(r.visits)+'</td><td>'+nf(r.orders)+'</td><td>'+money(r.sales)+'</td></tr>'});
+      h+='</table></div>';
+    }
+    body(h);
+  }).catch(function(e){fail(e)});
+}
+function viewSocial(){
+  body('<h2 style="margin-top:0">ضغطات فيسبوك وتيك توك</h2><div class="note">جاري التحميل...</div>');
+  appRpc('social_stats',{p_days:30}).then(function(d){
+    if(!d||d.ok===false)throw new Error('no');
+    var t=d.today||{},a=d.d7||{},b=d.d30||{};
+    var h='<h2 style="margin-top:0">ضغطات فيسبوك وتيك توك</h2>';
+    h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">';
+    h+=kpiBox('فيسبوك — النهاردة',nf(t.fb||0),'٧ أيام: '+nf(a.fb||0)+' · ٣٠ يوم: '+nf(b.fb||0));
+    h+=kpiBox('تيك توك — النهاردة',nf(t.tt||0),'٧ أيام: '+nf(a.tt||0)+' · ٣٠ يوم: '+nf(b.tt||0));
+    h+='</div>';
+    body(h);
+  }).catch(function(e){fail(e)});
+}
+function viewDrivers(){
+  body('<h2 style="margin-top:0">الطيارين</h2><div class="note">جاري التحميل...</div>');
+  appRpc('qsh_branch_list',{}).then(function(r){
+    var list=(r&&r.branches)||[];
+    return Promise.all(list.map(function(b){
+      return appRpc('qsh_driver_list',{p_branch_key:b.key}).then(function(x){return {b:b,ds:(x&&x.drivers)||[]}}).catch(function(){return {b:b,ds:[]}});
+    }));
+  }).then(function(out){
+    var h='<h2 style="margin-top:0">الطيارين</h2>';
+    if(!out.length)h+='<div class="msg">مفيش فروع.</div>';
+    out.forEach(function(x){
+      h+='<div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 8px">'+esc(x.b.name||x.b.key)+'</h3>';
+      if(!x.ds.length)h+='<div class="note">مفيش طيارين في الفرع ده.</div>';
+      x.ds.forEach(function(d){
+        h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #eef4f4">'+
+           '<b style="flex:1;min-width:120px">'+esc(d.name)+'</b>'+
+           '<span class="note" style="margin:0">'+esc(d.username||'')+(d.phone?' · '+esc(d.phone):'')+(d.active?'':' · موقوف')+'</span>'+
+           '<button class="mini" data-rst="'+esc(d.id)+'">باسورد جديد</button>'+
+           '<button class="mini" data-del="'+esc(d.id)+'">حذف</button></div>';
+      });
+      h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+
+         '<input class="ti" data-nm="'+esc(x.b.key)+'" placeholder="اسم الطيار">'+
+         '<input class="ti" data-ph="'+esc(x.b.key)+'" placeholder="الموبايل" dir="ltr">'+
+         '<button class="mini" data-add="'+esc(x.b.key)+'">إضافة طيار</button></div></div>';
+    });
+    body(h);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-add]'),function(btn){
+      btn.onclick=function(){
+        var k=btn.getAttribute('data-add');
+        var nm=document.querySelector('[data-nm="'+k+'"]').value.trim();
+        var ph=document.querySelector('[data-ph="'+k+'"]').value.trim();
+        if(!nm){alert('اكتب اسم الطيار');return}
+        btn.disabled=true;
+        appRpc('qsh_driver_add',{p_name:nm,p_phone:ph,p_branch:k,p_username:'',p_password:''}).then(function(r){
+          if(r&&r.ok){viewDrivers();return}
+          alert('مش قادر أضيف الطيار: '+((r&&r.error)||''));btn.disabled=false;
+        }).catch(function(){alert('مش قادر أوصل للسيرفر');btn.disabled=false});
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rst]'),function(btn){
+      btn.onclick=function(){
+        if(!confirm('باسورد جديد للطيار ده؟'))return;
+        btn.disabled=true;
+        appRpc('qsh_driver_reset',{p_id:Number(btn.getAttribute('data-rst'))}).then(function(r){
+          if(r&&r.ok){alert('الباسورد الجديد: '+(r.password||''));viewDrivers();return}
+          alert('مش قادر أغير الباسورد');btn.disabled=false;
+        }).catch(function(){alert('مش قادر أوصل للسيرفر');btn.disabled=false});
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-del]'),function(btn){
+      btn.onclick=function(){
+        if(!confirm('حذف الطيار؟'))return;
+        btn.disabled=true;
+        appRpc('qsh_driver_delete',{p_id:Number(btn.getAttribute('data-del'))}).then(function(r){
+          if(r&&r.ok){viewDrivers();return}
+          alert('مش قادر أحذف الطيار');btn.disabled=false;
+        }).catch(function(){alert('مش قادر أوصل للسيرفر');btn.disabled=false});
+      };
+    });
+  }).catch(function(e){fail(e)});
+}
+function viewBooking(){
+  body('<h2 style="margin-top:0">إعدادات الحجز</h2><div class="note">جاري التحميل...</div>');
+  appRpc('qsh_branch_booking_list',{}).then(function(r){
+    var list=(r&&r.branches)||[];
+    var h='<h2 style="margin-top:0">إعدادات الحجز</h2>';
+    if(!list.length)h+='<div class="msg">مفيش بيانات.</div>';
+    list.forEach(function(b){
+      h+='<div class="card" style="margin-bottom:12px" data-k="'+esc(b.key)+'">'+
+         '<h3 style="margin:0 0 8px">'+esc(b.name||b.key)+'</h3>'+
+         '<div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+         '<label>رقم فودافون كاش<input class="ti vc" dir="ltr" inputmode="numeric" value="'+esc(b.vcash||'')+'" placeholder="010xxxxxxxx"></label>'+
+         '<label>رقم إنستاباي<input class="ti ip" dir="ltr" inputmode="numeric" value="'+esc(b.instapay||'')+'" placeholder="010xxxxxxxx"></label>'+
+         '<label>نسبة العربون %<input class="ti pc" type="number" min="0" max="100" value="'+(b.dep_pct==null?'':b.dep_pct)+'"></label></div>'+
+         '<div class="cb" style="margin:10px 0"><label class="cb"><input type="checkbox" class="vcon"'+(b.vcash_on?' checked':'')+'> فودافون كاش مفتوح</label>'+
+         '<label class="cb"><input type="checkbox" class="ipon"'+(b.instapay_on?' checked':'')+'> إنستاباي مفتوح</label></div>'+
+         '<button class="mini sv">حفظ</button><span class="note" style="margin-inline-start:8px"></span></div>';
+    });
+    body(h);
+    Array.prototype.forEach.call(document.querySelectorAll('.card[data-k]'),function(row){
+      var k=row.getAttribute('data-k');
+      var btn=row.querySelector('.sv');
+      btn.onclick=function(){
+        btn.disabled=true;
+        appRpc('qsh_pay_save',{p_branch:k,p_vcash:row.querySelector('.vc').value.trim(),p_vcash_on:row.querySelector('.vcon').checked,p_instapay:row.querySelector('.ip').value.trim(),p_instapay_on:row.querySelector('.ipon').checked,p_dep_pct:row.querySelector('.pc').value.trim()===''?null:Number(row.querySelector('.pc').value)})
+          .then(function(r){
+            var n=row.querySelector('.note');
+            if(r&&r.ok){if(n)n.textContent='اتحفظ';btn.disabled=false;return}
+            var e2=(r&&r.error)||'';
+            if(n)n.textContent=e2==='bad_pct'?'النسبة لازم تكون بين 0 و100':e2==='bad_vcash'?'رقم فودافون كاش مش صحيح':'مش قادر أحفظ';
+            btn.disabled=false;
+          }).catch(function(){var n=row.querySelector('.note');if(n)n.textContent='مش قادر أوصل للسيرفر';btn.disabled=false});
+      };
+    });
+  }).catch(function(e){fail(e)});
 }
 function viewAttend(){
   body('<h2 style="margin-top:0">الحضور</h2><div class="msg">شاشة الحضور مكانها هنا، ولسه هتتوصل.</div>');
