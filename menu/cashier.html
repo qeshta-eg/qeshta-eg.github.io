@@ -468,7 +468,7 @@ function viewSettings(){
      +'<button class="btnp" type="button" data-set="shift">'+(sh&&sh.open?'إغلاق الشيفت':'فتح الشيفت')+'</button></div>';
   out+='<div class="setrow"><div><b>مزامنة البيانات</b><div class="note" style="margin:0">ينزّل أي أصناف أو أسعار جديدة من الداشبورد</div></div>'
      +'<button class="btnp" type="button" data-set="sync">مزامنة</button></div>';
-  out+='<div class="setrow"><div><b>الأجهزة</b><div class="note" style="margin:0">آي بي الطابعة: '+esc(printerIp())+'</div></div><button class="btnp" type="button" data-set="printer">تغيير</button></div>';
+  out+='<div class="setrow"><div><b>الأجهزة</b><div class="note" style="margin:0">الطابعة: '+esc(printerQueue())+' · آي بي: '+esc(printerIp())+'</div></div><button class="btnp" type="button" data-set="printer">تغيير</button></div>';
   out+='<div class="setrow"><div><b>فتح الدرج</b><div class="note" style="margin:0">فتح الدرج من غير طلب — لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
   out+='<div class="setrow"><div><b>نهاية اليوم</b><div class="note" style="margin:0">لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
   out+='<div class="setrow"><div><b>إغلاق العهدة</b><div class="note" style="margin:0">لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
@@ -479,7 +479,7 @@ function viewSettings(){
       var k=b.getAttribute('data-set');
       if(k==='shift'){setTab('shift');render();return}
       if(k==='sync'){S.menu=null;loadMenu().then(function(){toastMsg('اتزامنت الأصناف');viewSettings()}).catch(function(){toastMsg('المزامنة فشلت')});return}
-      if(k==='printer'){var cur=printerIp();var v=window.prompt('آي بي الطابعة',cur);if(v===null)return;v=v.trim();if(!/^\d{1,3}(\.\d{1,3}){3}$/.test(v)){toastMsg('آي بي غلط');return}setPrinterIp(v);viewSettings();return}
+      if(k==='printer'){var q=window.prompt('اسم الطابعة في ويندوز',printerQueue());if(q===null)return;q=q.trim();if(q)setPrinterQueue(q);var ip2=window.prompt('آي بي الطابعة للشبكة (اختياري)',printerIp());if(ip2===null){viewSettings();return}ip2=ip2.trim();if(ip2&&!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip2)){toastMsg('آي بي غلط');viewSettings();return}setPrinterIp(ip2);viewSettings();return}
     };
   });
 }
@@ -623,7 +623,7 @@ function viewSettings(){
      +'<button class="btnp" type="button" data-set="shift">'+(sh&&sh.open?'إغلاق الشيفت':'فتح الشيفت')+'</button></div>';
   out+='<div class="setrow"><div><b>مزامنة البيانات</b><div class="note" style="margin:0">ينزّل أي أصناف أو أسعار جديدة من الداشبورد</div></div>'
      +'<button class="btnp" type="button" data-set="sync">مزامنة</button></div>';
-  out+='<div class="setrow"><div><b>الأجهزة</b><div class="note" style="margin:0">آي بي الطابعة: '+esc(printerIp())+'</div></div><button class="btnp" type="button" data-set="printer">تغيير</button></div>';
+  out+='<div class="setrow"><div><b>الأجهزة</b><div class="note" style="margin:0">الطابعة: '+esc(printerQueue())+' · آي بي: '+esc(printerIp())+'</div></div><button class="btnp" type="button" data-set="printer">تغيير</button></div>';
   out+='<div class="setrow"><div><b>فتح الدرج</b><div class="note" style="margin:0">فتح الدرج من غير طلب — لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
   out+='<div class="setrow"><div><b>نهاية اليوم</b><div class="note" style="margin:0">لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
   out+='<div class="setrow"><div><b>إغلاق العهدة</b><div class="note" style="margin:0">لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
@@ -634,7 +634,7 @@ function viewSettings(){
       var k=b.getAttribute('data-set');
       if(k==='shift'){setTab('shift');render();return}
       if(k==='sync'){S.menu=null;loadMenu().then(function(){toastMsg('اتزامنت الأصناف');viewSettings()}).catch(function(){toastMsg('المزامنة فشلت')});return}
-      if(k==='printer'){var cur=printerIp();var v=window.prompt('آي بي الطابعة',cur);if(v===null)return;v=v.trim();if(!/^\d{1,3}(\.\d{1,3}){3}$/.test(v)){toastMsg('آي بي غلط');return}setPrinterIp(v);viewSettings();return}
+      if(k==='printer'){var q=window.prompt('اسم الطابعة في ويندوز',printerQueue());if(q===null)return;q=q.trim();if(q)setPrinterQueue(q);var ip2=window.prompt('آي بي الطابعة للشبكة (اختياري)',printerIp());if(ip2===null){viewSettings();return}ip2=ip2.trim();if(ip2&&!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip2)){toastMsg('آي بي غلط');viewSettings();return}setPrinterIp(ip2);viewSettings();return}
     };
   });
 }
@@ -939,6 +939,8 @@ function printerIp(){
   return DEF_PRINTER;
 }
 function setPrinterIp(v){try{if(v)localStorage.setItem('qeshta.pos.printer.ip',v);else localStorage.removeItem('qeshta.pos.printer.ip')}catch(e){}}
+function printerQueue(){var v=null;try{v=localStorage.getItem('qeshta.pos.printer.queue')}catch(e){}return v||'XP-80'}
+function setPrinterQueue(v){try{if(v)localStorage.setItem('qeshta.pos.printer.queue',v);else localStorage.removeItem('qeshta.pos.printer.queue')}catch(e){}}
 function escposBytes(cv){
   var ctx=cv.getContext('2d'),w=cv.width,h=cv.height,img=ctx.getImageData(0,0,w,h).data;
   var bpr=Math.ceil(w/8),out=[0x1B,0x40];
@@ -958,7 +960,7 @@ function escposBytes(cv){
 }
 function b64bytes(arr){var CH=8192,parts=[];for(var i=0;i<arr.length;i+=CH){parts.push(String.fromCharCode.apply(null,arr.slice(i,i+CH)))}return btoa(parts.join(''))}
 function bridgePrint(cv,ip,cb){
-  var body={ip:ip,port:9100,data:b64bytes(escposBytes(cv))};
+  var body={queue:printerQueue(),ip:ip,port:9100,data:b64bytes(escposBytes(cv))};
   var done=false,fin=function(e){if(done)return;done=true;cb(e)};
   var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
   var t=setTimeout(function(){if(ctl){try{ctl.abort()}catch(e){}};fin('timeout')},3500);
@@ -2237,7 +2239,7 @@ else show(false);
 <script id="qshAutoupdate">
 (function(){
   var KEY='cashier';
-  var BUILD='2026-12-19.2255';
+  var BUILD='2026-12-19.2315';
   var VURL='version.json';
   function check(){
     fetch(VURL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
