@@ -2,7 +2,7 @@
 # Listens on http://127.0.0.1:9111/ and prints receipts two ways:
 #   1) Windows print queue (USB): raw ESC/POS through winspool WritePrinter
 #   2) Network printer: raw ESC/POS over TCP port 9100
-# Start with start-bridge.bat. Keep the window open.
+# Logs every request to bridge.log next to this script.
 
 param(
   [int]$Port = 9111,
@@ -12,10 +12,13 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$LogFile = Join-Path $PSScriptRoot "bridge.log"
+$MaxBody = 4 * 1024 * 1024
 
 Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
+using System.ComponentModel;
 public class QeshtaRaw {
   [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
   public class DOCINFOA { public string pDocName; public string pOutputFile; public string pDataType; }
@@ -33,28 +36,46 @@ public class QeshtaRaw {
   public static extern bool EndPagePrinter(IntPtr hPrinter);
   [DllImport("winspool.Drv", EntryPoint="WritePrinter", SetLastError=true)]
   public static extern bool WritePrinter(IntPtr hPrinter, IntPtr pBytes, int dwCount, out int dwWritten);
-  public static bool Send(string printer, byte[] bytes) {
+
+  static string Err(int code) {
+    try { return code + " " + new Win32Exception(code).Message; } catch { return code.ToString(); }
+  }
+  public static string Send(string printer, byte[] bytes) {
     IntPtr h;
-    if (!OpenPrinter(printer, out h, IntPtr.Zero)) return false;
+    if (!OpenPrinter(printer, out h, IntPtr.Zero)) return "OpenPrinter failed: " + Err(Marshal.GetLastWin32Error());
+    string result = "";
     DOCINFOA di = new DOCINFOA();
     di.pDocName = "Qeshta Receipt";
     di.pDataType = "RAW";
-    bool ok = StartDocPrinter(h, 1, di);
-    if (ok) {
-      StartPagePrinter(h);
-      IntPtr p = Marshal.AllocCoTaskMem(bytes.Length);
-      Marshal.Copy(bytes, 0, p, bytes.Length);
-      int written;
-      ok = WritePrinter(h, p, bytes.Length, out written);
-      Marshal.FreeCoTaskMem(p);
-      EndPagePrinter(h);
+    if (!StartDocPrinter(h, 1, di)) {
+      result = "StartDocPrinter failed: " + Err(Marshal.GetLastWin32Error());
+    } else {
+      if (!StartPagePrinter(h)) result = "StartPagePrinter failed: " + Err(Marshal.GetLastWin32Error());
+      else {
+        IntPtr p = Marshal.AllocCoTaskMem(bytes.Length);
+        Marshal.Copy(bytes, 0, p, bytes.Length);
+        int written;
+        bool ok = WritePrinter(h, p, bytes.Length, out written);
+        int code = Marshal.GetLastWin32Error();
+        Marshal.FreeCoTaskMem(p);
+        EndPagePrinter(h);
+        if (!ok) result = "WritePrinter failed: " + Err(code) + " (written " + written + " of " + bytes.Length + ")";
+        else if (written < bytes.Length) result = "WritePrinter partial: " + written + " of " + bytes.Length;
+      }
       EndDocPrinter(h);
     }
     ClosePrinter(h);
-    return ok;
+    return result;
   }
 }
 "@
+
+function Log-Line {
+  param([string]$Text)
+  $line = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss") + "  " + $Text
+  try { Add-Content -Path $LogFile -Value $line -Encoding UTF8 } catch {}
+  Write-Host $line
+}
 
 function Write-HttpResponse {
   param($Stream, [int]$Code, [string]$Reason, [string]$Json)
@@ -66,16 +87,12 @@ function Write-HttpResponse {
           "Access-Control-Allow-Methods: GET,POST,OPTIONS`r`n" +
           "Access-Control-Allow-Headers: Content-Type`r`n" +
           "Access-Control-Allow-Private-Network: true`r`n" +
+          "Access-Control-Max-Age: 600`r`n" +
           "Connection: close`r`n`r`n"
   $hb = [System.Text.Encoding]::ASCII.GetBytes($head)
   $Stream.Write($hb, 0, $hb.Length)
   if ($body.Length -gt 0) { $Stream.Write($body, 0, $body.Length) }
   $Stream.Flush()
-}
-
-function Send-ToQueue {
-  param([string]$QueueName, [byte[]]$Bytes)
-  try { return [QeshtaRaw]::Send($QueueName, $Bytes) } catch { return $false }
 }
 
 function Send-ToTcp {
@@ -84,7 +101,7 @@ function Send-ToTcp {
   try {
     $client = New-Object System.Net.Sockets.TcpClient
     $iar = $client.BeginConnect($Ip, $TcpPortNumber, $null, $null)
-    if (-not $iar.AsyncWaitHandle.WaitOne(3000)) { $client.Close(); return $false }
+    if (-not $iar.AsyncWaitHandle.WaitOne(2500)) { $client.Close(); return "connect timeout" }
     $client.EndConnect($iar)
     $stream = $client.GetStream()
     $stream.Write($Bytes, 0, $Bytes.Length)
@@ -92,108 +109,133 @@ function Send-ToTcp {
     Start-Sleep -Milliseconds 200
     $stream.Close()
     $client.Close()
-    return $true
+    return ""
   } catch {
     if ($client -ne $null) { try { $client.Close() } catch {} }
-    return $false
+    return $_.Exception.Message
   }
 }
 
 $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
 $listener.Start()
-Write-Host ""
-Write-Host "Bridge running on 9111 - keep this window open" -ForegroundColor Green
-Write-Host ("Windows queue: " + $Queue)
-Write-Host ("Network fallback: " + $TcpIp + ":" + $TcpPort)
-Write-Host ""
+Log-Line ("BRIDGE STARTED on port " + $Port + " | queue=" + $Queue + " | tcp=" + $TcpIp + ":" + $TcpPort)
 
 while ($true) {
   $client = $null
   try {
     $client = $listener.AcceptTcpClient()
-    $client.ReceiveTimeout = 5000
+    $client.ReceiveTimeout = 20000
     $stream = $client.GetStream()
-    $buf = New-Object byte[] 32768
+    $buf = New-Object byte[] 65536
     $ms = New-Object System.IO.MemoryStream
-    $contentLength = 0
-    $deadline = (Get-Date).AddSeconds(10)
+    $contentLength = -1
+    $headerDone = $false
+    $deadline = (Get-Date).AddSeconds(20)
+    $tooBig = $false
 
     while ((Get-Date) -lt $deadline) {
       if ($stream.DataAvailable) {
         $n = $stream.Read($buf, 0, $buf.Length)
-        if ($n -gt 0) { $ms.Write($buf, 0, $n) }
+        if ($n -le 0) { break }
+        $ms.Write($buf, 0, $n)
       }
-      $have = [int]$ms.Length
+      if ($ms.Length -gt $MaxBody) { $tooBig = $true; break }
       $all0 = $ms.ToArray()
-      $text = [System.Text.Encoding]::ASCII.GetString($all0)
-      $idx = $text.IndexOf("`r`n`r`n")
-      if ($idx -ge 0) {
-        if ($contentLength -eq 0) {
-          $m = [regex]::Match($text.Substring(0, $idx), "(?im)^Content-Length:\s*(\d+)")
-          if ($m.Success) { $contentLength = [int]$m.Groups[1].Value }
+      $text0 = [System.Text.Encoding]::ASCII.GetString($all0)
+      if (-not $headerDone) {
+        $h0 = $text0.IndexOf("`r`n`r`n")
+        if ($h0 -ge 0) {
+          $headerDone = $true
+          $m0 = [regex]::Match($text0.Substring(0, $h0), "(?im)^Content-Length:\s*(\d+)")
+          if ($m0.Success) { $contentLength = [int]$m0.Groups[1].Value } else { $contentLength = 0 }
         }
-        if (($have - ($idx + 4)) -ge $contentLength) { break }
+      }
+      if ($headerDone) {
+        $h0 = $text0.IndexOf("`r`n`r`n")
+        if (($all0.Length - ($h0 + 4)) -ge $contentLength) { break }
       }
       Start-Sleep -Milliseconds 10
+    }
+
+    if ($tooBig) {
+      Log-Line "ERROR body too large"
+      Write-HttpResponse $stream 413 "Payload Too Large" '{"ok":false,"error":"body too large"}'
+      $client.Close(); continue
     }
 
     $all = $ms.ToArray()
     $text = [System.Text.Encoding]::ASCII.GetString($all)
     $headerEnd = $text.IndexOf("`r`n`r`n")
-    if ($headerEnd -lt 0) { Write-HttpResponse $stream 400 "Bad Request" '{"ok":false,"error":"bad request"}'; $client.Close(); continue }
+    if ($headerEnd -lt 0) {
+      Log-Line "ERROR incomplete request"
+      Write-HttpResponse $stream 400 "Bad Request" '{"ok":false,"error":"incomplete request"}'
+      $client.Close(); continue
+    }
 
     $head = $text.Substring(0, $headerEnd)
     $firstLine = ($head -split "`r`n")[0]
     $parts = $firstLine -split " "
-    $method = $parts[0]
+    $method = [string]$parts[0]
     $path = ""
     if ($parts.Length -gt 1) { $path = [string]$parts[1] }
     $bodyStart = $headerEnd + 4
+    $bodyLen = [Math]::Max(0, $all.Length - $bodyStart)
     $bodyText = ""
-    if (($all.Length - $bodyStart) -gt 0 -and $contentLength -gt 0) {
-      $take = [Math]::Min($contentLength, $all.Length - $bodyStart)
-      $bodyText = [System.Text.Encoding]::UTF8.GetString($all, $bodyStart, $take)
-    }
+    if ($bodyLen -gt 0) { $bodyText = [System.Text.Encoding]::UTF8.GetString($all, $bodyStart, $bodyLen) }
 
     if ($method -eq "OPTIONS") {
-      Write-HttpResponse $stream 200 "OK" '{"ok":true}'
+      Log-Line ("OPTIONS " + $path + " -> 204")
+      Write-HttpResponse $stream 204 "No Content" ""
     }
     elseif ($method -eq "GET" -and $path.StartsWith("/ping")) {
       $json = '{"ok":true,"queue":"' + $Queue + '","tcp":"' + $TcpIp + ':' + $TcpPort + '","runtime":"powershell"}'
+      Log-Line ("GET " + $path + " -> 200")
       Write-HttpResponse $stream 200 "OK" $json
     }
     elseif ($method -eq "POST" -and $path.StartsWith("/print")) {
-      $obj = $null
-      try { $obj = $bodyText | ConvertFrom-Json } catch { $obj = $null }
-      if ($obj -eq $null -or -not $obj.data) {
-        Write-HttpResponse $stream 400 "Bad Request" '{"ok":false,"error":"empty payload"}'
+      $dataMatch = [regex]::Match($bodyText, '"data"\s*:\s*"([A-Za-z0-9+/=\s]+)"')
+      if (-not $dataMatch.Success) {
+        Log-Line ("POST " + $path + " bytes=" + $bodyLen + " -> 400 no data field")
+        Write-HttpResponse $stream 400 "Bad Request" '{"ok":false,"error":"no data field in body"}'
       }
       else {
         $queueName = $Queue
-        if ($obj.queue) { $queueName = [string]$obj.queue }
+        $qm = [regex]::Match($bodyText, '"queue"\s*:\s*"([^"]*)"')
+        if ($qm.Success -and $qm.Groups[1].Value) { $queueName = $qm.Groups[1].Value }
         $ip = $TcpIp
-        if ($obj.ip) { $ip = [string]$obj.ip }
+        $im = [regex]::Match($bodyText, '"ip"\s*:\s*"([^"]*)"')
+        if ($im.Success -and $im.Groups[1].Value) { $ip = $im.Groups[1].Value }
         $pnum = $TcpPort
-        if ($obj.port) { $pnum = [int]$obj.port }
-        $data = [Convert]::FromBase64String([string]$obj.data)
-        if ($data.Length -eq 0) {
-          Write-HttpResponse $stream 400 "Bad Request" '{"ok":false,"error":"empty payload"}'
+        $pm = [regex]::Match($bodyText, '"port"\s*:\s*(\d+)')
+        if ($pm.Success) { $pnum = [int]$pm.Groups[1].Value }
+
+        $b64 = $dataMatch.Groups[1].Value -replace "\s", ""
+        $data = $null
+        try { $data = [Convert]::FromBase64String($b64) } catch { $data = $null }
+        if ($data -eq $null -or $data.Length -eq 0) {
+          Log-Line ("POST " + $path + " bytes=" + $bodyLen + " -> 400 bad base64")
+          Write-HttpResponse $stream 400 "Bad Request" '{"ok":false,"error":"bad base64 data"}'
         }
         else {
-          $okQueue = Send-ToQueue $queueName $data
-          if ($okQueue) {
+          $queueError = [QeshtaRaw]::Send($queueName, $data)
+          if ($queueError -eq "") {
+            Log-Line ("POST " + $path + " bytes=" + $data.Length + " -> 200 queue " + $queueName)
             $json = '{"ok":true,"via":"queue","queue":"' + $queueName + '","bytes":' + $data.Length + '}'
             Write-HttpResponse $stream 200 "OK" $json
           }
           else {
-            $okTcp = $false
-            if ($ip) { $okTcp = Send-ToTcp $ip $pnum $data }
-            if ($okTcp) {
+            Log-Line ("POST queue failed: " + $queueError)
+            $tcpError = "skipped"
+            if ($ip) { $tcpError = Send-ToTcp $ip $pnum $data }
+            if ($tcpError -eq "") {
+              Log-Line ("POST " + $path + " -> 200 tcp " + $ip + ":" + $pnum)
               $json = '{"ok":true,"via":"tcp","bytes":' + $data.Length + '}'
               Write-HttpResponse $stream 200 "OK" $json
             }
             else {
-              $json = '{"ok":false,"error":"queue: could not print to ' + $queueName + ' | tcp: ' + $ip + ':' + $pnum + ' unreachable","tried":"queue+tcp"}'
+              $safe = ($queueError + " | tcp: " + $tcpError) -replace '[\\"]', "'"
+              Log-Line ("POST " + $path + " -> 502 " + $safe)
+              $json = '{"ok":false,"error":"' + $safe + '","tried":"queue+tcp"}'
               Write-HttpResponse $stream 502 "Bad Gateway" $json
             }
           }
@@ -201,11 +243,12 @@ while ($true) {
       }
     }
     else {
+      Log-Line ("UNKNOWN " + $method + " " + $path + " -> 404")
       Write-HttpResponse $stream 404 "Not Found" '{"ok":false,"error":"not found"}'
     }
   }
   catch {
-    try { Write-Host ("error: " + $_.Exception.Message) -ForegroundColor Red } catch {}
+    Log-Line ("EXCEPTION " + $_.Exception.Message)
   }
   finally {
     if ($client -ne $null) { try { $client.Close() } catch {} }
