@@ -922,7 +922,7 @@ function drawCart(){
     var snap=cart.map(function(l){return {it:l.it,qty:l.qty,pct:itemPct(l.it),line:lineOf(l)}});
     api('/rest/v1/rpc/create_order',{method:'POST',body:{p_items:cart.map(function(l){return {item_id:l.it.id,qty:l.qty}}),p_payment:SF.pay,p_notes:SF.note||null,p_manual_discount:md2,p_manager_user:SF.mgr?SF.mgr.u:null,p_manager_pass:SF.mgr?SF.mgr.p:null}})
       .then(function(o){
-        cart=[];SF.note='';SF.disc=null;SF.mgr=null;saleClear();printReceipt(o,snap);drawCart();render();
+        cart=[];SF.note='';SF.disc=null;SF.mgr=null;saleClear();drawCart();render();bridgeQueued(o,snap);
         var n=document.createElement('div');n.className='msg';n.textContent='تم. رقم النداء '+(o.call_no||'')+' | فاتورة '+o.order_no+' | '+money(o.total);
         var c=$('cartL');c.insertBefore(n,c.firstChild);setTimeout(function(){if(n.parentNode)n.parentNode.removeChild(n)},6000);
       })
@@ -988,6 +988,14 @@ function bridgePrint(cv,ip,cb){
   }catch(e){clearTimeout(t);fin('bridge not running')}
 }
 function printMode(){try{return localStorage.getItem('qeshta.pos.print.mode')||'browser'}catch(e){return 'browser'}}
+function bridgeQueued(o,snap){
+  var box=document.createElement('div');box.className='note';
+  box.innerHTML='<b style="color:#0a7a3d">الفاتورة راحت للطابعة</b>';
+  var btn=document.createElement('button');btn.className='mini';btn.type='button';btn.textContent='طباعة';
+  btn.style.marginInlineStart='6px';btn.onclick=function(){printReceipt(o,snap)};
+  box.appendChild(btn);
+  var c=$('cartL');if(c)c.insertBefore(box,c.firstChild);
+}
 function printReceipt(o,lines){
   var r=$('rcpt');if(!r){r=document.createElement('div');r.id='rcpt';document.body.appendChild(r)}
   var brName=S.prof.branches?S.prof.branches.name_ar:'';
@@ -1007,9 +1015,8 @@ function printReceipt(o,lines){
     var clB=$('cartL');if(clB)clB.insertBefore(boxB,clB.firstChild);
     bridgePrint(rcCanvas(receiptRows(o,lines)),ip,function(err){
       if(!err){if(boxB.parentNode){boxB.className='note';boxB.innerHTML='<b style="color:#0a7a3d">اتطبع ✓</b>'+btn}var pb0=$('ppr');if(pb0)pb0.onclick=function(){window.print()};return}
-      if(boxB.parentNode){boxB.className='note';boxB.innerHTML='الطابعة مش متوصلة — '+esc(err)+'<br><small>فتحت نافذة الطباعة</small>'+btn}
+      if(boxB.parentNode){boxB.className='note';boxB.innerHTML='الطابعة مش متوصلة — '+esc(err)+'<br><small>اضغط طباعة</small>'+btn}
       var pb1=$('ppr');if(pb1)pb1.onclick=function(){window.print()};
-      setTimeout(function(){window.print()},150);
     });
     return;
   }
@@ -1030,7 +1037,6 @@ function printReceipt(o,lines){
   box2.innerHTML='<b>طباعة الفاتورة</b>'+btn;
   var cl2=$('cartL');if(cl2)cl2.insertBefore(box2,cl2.firstChild);
   var pb2=$('ppr');if(pb2)pb2.onclick=function(){window.print()};
-  setTimeout(function(){window.print()},150);
 }
 
 /* ---------- network printing (Epson ePOS-Print over HTTPS) ---------- */
@@ -2256,7 +2262,7 @@ else show(false);
 <script id="qshAutoupdate">
 (function(){
   var KEY='cashier';
-  var BUILD='2026-12-19.2415';
+  var BUILD='2026-12-19.2345';
   var VURL='version.json';
   function check(){
     fetch(VURL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
