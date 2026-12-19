@@ -33,7 +33,6 @@ input:focus,select:focus{outline:none;border-color:var(--t)}
 .top .who{margin-inline-start:auto;text-align:left;font-size:15px;opacity:.95}
 .top button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
 .wrap{max-width:1300px;margin:0 auto;padding:18px}
-@media(min-width:1025px){.wrap{max-width:none;padding:18px 246px 22px 22px}.shell{grid-template-columns:minmax(0,1fr)}.side{position:fixed!important;top:0!important;right:0!important;bottom:0!important;left:auto!important;width:230px;max-width:230px;height:100dvh;border-radius:0;border:0;border-left:1px solid var(--bd);box-shadow:none;padding:14px 12px;overflow-y:auto;z-index:40;background:#fff}.top{padding-right:246px}.nvh{justify-content:flex-start;text-align:right}.nv{text-align:right}}
 .otabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
 .otab{flex:0 0 auto;min-height:42px;padding:0 14px;border:1.5px solid var(--bd);background:#fff;border-radius:12px;font-weight:700;font-family:inherit;cursor:pointer}
 .otab.on{background:var(--t);color:#fff;border-color:var(--t)}
@@ -173,6 +172,17 @@ td.dt{background:#f9fcfc;white-space:normal;line-height:1.9}
 .lgd .sl{min-width:86px;text-align:left}
 .lgd .pc{min-width:52px;text-align:left;color:#0d6f74}
 @media(max-width:520px){.donut{flex-direction:column;gap:10px}.donut svg{width:170px;height:170px}.donut .lgdwrap{width:100%}.lgd{flex-wrap:wrap;row-gap:2px}.lgd .nm{flex:1 1 55%}.lgd .qt{order:2}.lgd .sl{order:3;min-width:0}.lgd .pc{order:4;min-width:0;margin-inline-start:auto}}
+</style>
+<style id="deskframe">
+@media(min-width:1025px){
+  .wrap{max-width:none;padding:18px 246px 22px 22px}
+  .shell{display:block}
+  .side{position:fixed;top:0;right:0;bottom:0;left:auto;width:230px;max-width:230px;height:100dvh;border-radius:0;border:0;border-left:1px solid var(--bd);box-shadow:none;padding:14px 12px;overflow-y:auto;z-index:40;background:#fff}
+  .top{padding-right:246px}
+  #body{width:auto;max-width:none}
+  .nvh{justify-content:flex-start;text-align:right}
+  .nv{text-align:right}
+}
 </style>
 </head>
 <body>
