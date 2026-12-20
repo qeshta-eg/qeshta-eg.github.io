@@ -762,7 +762,8 @@ function viewNewBranch(){
     if(!/^[a-z0-9\-_]{2,}$/.test(code)){er.textContent='الكود لازم حروف إنجليزي أو أرقام، ٢ حرف على الأقل، من غير مسافات';er.classList.remove('hide');return}
     if(ip&&!/^[0-9a-zA-Z.\-]+$/.test(ip)){er.textContent='الآي بي مش مظبوط';er.classList.remove('hide');return}
     b.disabled=true;b.textContent='بيضيف...';
-    api('/rest/v1/rpc/owner_create_branch',{method:'POST',body:{p_code:code,p_name:nm,p_address:($('nbA').value||'').trim()||null,p_phone:($('nbP').value||'').trim()||null,p_printer_ip:ip||null,p_sort:parseInt($('nbS').value,10)||99}})
+    var tk='';try{var ab=new Uint8Array(18);crypto.getRandomValues(ab);tk=Array.prototype.map.call(ab,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}catch(e){tk=''}
+    api('/rest/v1/branches',{method:'POST',body:{code:code,name_ar:nm,address_ar:($('nbA').value||'').trim()||null,phone:($('nbP').value||'').trim()||null,printer_ip:ip||null,sort_order:parseInt($('nbS').value,10)||99,active:true,print_token:tk||null}})
       .then(function(){ok.textContent='اتضاف الفرع. تقدر تلاقيه في «الفروع والطابعات» وتعمله كاشير من «المستخدمين».';ok.classList.remove('hide');$('nbN').value='';$('nbC').value='';$('nbA').value='';$('nbP').value='';$('nbI').value='';b.disabled=false;b.textContent='أضف الفرع'})
       .catch(function(e){b.disabled=false;b.textContent='أضف الفرع';var m=(e&&e.message)||'';er.textContent=/duplicate|23505/i.test(m)?'الكود ده مستخدم قبل كده':'مش قادر يضيف الفرع: '+m;er.classList.remove('hide')});
   };
