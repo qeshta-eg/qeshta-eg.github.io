@@ -1405,7 +1405,7 @@ function drawCall(brs){
   ks.forEach(function(k){
     var it=its.filter(function(x){return x.id===k})[0];if(!it)return;
     h+='<div class="cline">'+
-      '<div class="cn">'+esc(it.name_ar)+(it.unit==='kilo'?' <small class="note">(كيلو)</small>':'')+'</div>'+
+      '<div class="cn">'+esc(it.name_ar)+(it.unit==='kilo'?' <small class="note">(بالكيلو — اكتب الوزن)</small>':' <small class="note">(بالقطعة)</small>')+'</div>'+
       '<div class="cq"><button class="mini" data-minus="'+k+'">−</button><input type="text" inputmode="decimal" data-qty="'+k+'" value="'+CF.cart[k]+'"><button class="mini" data-plus="'+k+'">+</button></div>'+
       '<div class="cn2"><input type="text" data-note="'+k+'" value="'+esc(CF.notes[k]||'')+'" placeholder="ملاحظة على الصنف"></div>'+
       '<b class="cpr">'+money(callPrice(it)*CF.cart[k])+'</b></div>';
