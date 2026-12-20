@@ -416,7 +416,7 @@ function render(){
   else $('body').innerHTML='<div class="msg">الحساب ده مفيهوش شاشات لسه.</div>';
 }
 function body(h){var b=$('body');if(b)b.innerHTML=h}
-function fail(e){body('<div class="err">'+esc(arErr(e))+'</div>')}
+function fail(e){body('<div class="err">'+esc(arErr(e))+' ['+esc(String((e&&(e.message||e))||''))+' @ '+esc(String((e&&e.stack)||'').split('\n')[1]||'')+']</div>')}
 
 /* ---------- sale (cashier) ---------- */
 var cart=[],SF={cat:null,grp:null,q:'',pay:'cash',note:'',disc:null,mgr:null};
