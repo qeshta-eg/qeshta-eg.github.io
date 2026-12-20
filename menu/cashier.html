@@ -251,7 +251,7 @@ body{padding-bottom:58px}
  .pager span{font-weight:800;font-size:16px;min-width:64px;text-align:center}
 }
 @media (min-width:1025px) and (max-width:1180px){
- .sale{height:calc(100dvh - 200px)}
+ .sale{height:calc(100dvh - 236px)}
 }
 </style>
 </head>
@@ -343,7 +343,16 @@ function raw(path,opt){
 function token(){
   var s=S.sess;if(!s)return Promise.reject(new Error('no session'));
   if(Date.now()/1000<s.expires_at)return Promise.resolve(s.access_token);
-  return raw('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:s.refresh_token}}).then(function(j){save(toSess(j));return S.sess.access_token});
+  return raw('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:s.refresh_token}})
+    .then(function(j){save(toSess(j));return S.sess.access_token})
+    .catch(function(e){
+      if(e&&(e.status===400||e.status===401)&&!S._rtry){
+        S._rtry=1;
+        var cur=load();
+        if(cur&&cur.refresh_token)return raw('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:cur.refresh_token}}).then(function(j){save(toSess(j));return S.sess.access_token});
+      }
+      throw e;
+    });
 }
 function api(path,opt){
   opt=opt||{};
@@ -2421,7 +2430,15 @@ function viewReports(){
 /* ---------- boot ---------- */
 applyBrand(savedRole());
 var s0=load();
-if(s0&&s0.uid){S.sess=s0;start().catch(function(){save(null);show(false)})}
+function bootFail(e){
+  var st=e&&e.status;
+  if(st===400||st===401){save(null);show(false);return}
+  show(true);
+  try{document.getElementById('whoName').textContent='';}catch(x){}
+  body('<div class="msg">مفيش اتصال بالإنترنت. الجلسة محفوظة وهنحاول تاني تلقائي...</div>');
+  setTimeout(function(){start().catch(bootFail)},4000);
+}
+if(s0&&s0.uid){S.sess=s0;start().catch(bootFail)}
 else show(false);
 })();
 </script>
