@@ -2287,7 +2287,7 @@ function viewOffers(){
     if(isO){
       var list=items.filter(function(i){return !OF.q||i.name_ar.indexOf(OF.q)>-1});
       h+='<div class="card" style="max-width:620px;margin:18px auto 0"><h2 style="margin-top:0">عرض جديد</h2>';
-      h+='<label>الاسم (اختياري)</label><input id="oN" placeholder="مثال: خصم المولتينا">';
+      h+='<label>الاسم (اختياري)</label><input id="oN" placeholder="مثال: خصم نهاية الأسبوع">';
       h+='<label>نسبة الخصم %</label><input id="oP" type="number" min="1" max="100" step="1" dir="ltr">';
       h+='<label>هيظهر في أنهي فروع</label><div class="brpick">'+
         '<label class="brall"><input type="checkbox" id="oBall"'+(OF.allBr?' checked':'')+'> كل الفروع</label>'+
