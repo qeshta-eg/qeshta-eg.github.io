@@ -1840,6 +1840,18 @@ function uploadPhoto(itemId,file){
     });
   });
 }
+function moveIn(list,id,dir,table,done,fail){
+  var ids=list.map(function(x){return x.id});
+  var i=ids.indexOf(id);
+  if(i<0){if(fail)fail('مش لاقي العنصر');return}
+  var j=i+dir;
+  if(j<0||j>=ids.length)return;
+  var order=ids.slice();
+  var tmp=order[i];order[i]=order[j];order[j]=tmp;
+  Promise.all(order.map(function(x,k){
+    return api('/rest/v1/'+table+'?id=eq.'+x,{method:'PATCH',body:{sort_order:k+1}});
+  })).then(function(){if(done)done()}).catch(function(e){if(fail)fail(e)});
+}
 function menuOrder(arr){
   return arr.slice().sort(function(a,b){
     var sa=(a.sort_order==null?999:a.sort_order),sb=(b.sort_order==null?999:b.sort_order);
@@ -1885,7 +1897,7 @@ function viewMenu(){
         gs.forEach(function(g,k){
           var n=items.filter(function(i){return i.group_id===g.id}).length;
           h+='<div class="subtile"><button class="subopen" data-g="'+g.id+'"><b>'+esc(g.name_ar)+'</b><span>'+n+' صنف</span></button>'+
-             '<div class="updown"><button data-gu="'+g.id+'"'+''+' aria-label="فوق">▲</button><button data-gd="'+g.id+'"'+''+' aria-label="تحت">▼</button></div></div>';
+             '<div class="updown"><button data-gu="'+g.id+'"'+''+' aria-label="فوق">▲</button><button data-gd="'+g.id+'"'+''+' aria-label="تحت">▼</button><button data-gdel="'+g.id+'" aria-label="حذف القسم" style="border-color:#c0392b;color:#c0392b">✕</button></div></div>';
         });
         if(!gs.length)h+='<div class="note">مفيش أقسام فرعية هنا لسه.</div>';
         h+='</div>';
@@ -1938,6 +1950,7 @@ function viewMenu(){
         var gi=menuOrder(items.filter(function(i){return i.group_id===grp.id}));
         h+='<div class="crumb"><button class="mini" id="bk1">‹ كل الأصناف</button><h2>'+esc(grp.name_ar)+'</h2><span class="pill o">'+esc(nameOf[catOf[grp.id]]||'')+'</span></div>';
         h+='<div class="note">دوس على أي صنف عشان تعدّل الاسم أو الصورة أو السعر أو الوزن. السهمين بيغيّروا ترتيب الصنف في الكاشير.</div>';
+        h+='<div class="menuactions" style="margin-bottom:8px"><button class="mini" id="gDel">'+(gi.length?'إخفاء القسم':'حذف القسم')+'</button></div>';
         h+='<div class="itgrid">';
         gi.forEach(function(i,k){
           h+='<div class="itcard'+(i.active?'':' off')+'">'+
@@ -1950,6 +1963,20 @@ function viewMenu(){
         body(h);
         bindMenuTabs();
         $('bk1').onclick=function(){MF.grp=null;viewMenu()};
+        if($('gDel'))$('gDel').onclick=function(){
+          var n=gi.length;
+          if(n>0){
+            if(!confirm('«'+grp.name_ar+'» فيه '+n+' صنف. الإخفاء بيشيله هو وأصنافه من الكاشير والمنيو وبيحفظ الداتا. تحب تخفيه؟'))return;
+            api('/rest/v1/groups?id=eq.'+grp.id,{method:'PATCH',body:{active:false}})
+              .then(function(){MF.grp=null;MF.msg='اتخفي القسم «'+grp.name_ar+'»';viewMenu()})
+              .catch(function(er){alert(arErr(er))});
+            return;
+          }
+          if(!confirm('حذف القسم «'+grp.name_ar+'» نهائي؟ مفيش أصناف جواه.'))return;
+          api('/rest/v1/groups?id=eq.'+grp.id,{method:'DELETE'})
+            .then(function(){MF.grp=null;MF.msg='اتحذف القسم «'+grp.name_ar+'»';viewMenu()})
+            .catch(function(er){alert(arErr(er))});
+        };
         bindItemTiles(gi,items,brs,prs);
         $('nAdd').onclick=function(){
           var x=$('serr');x.classList.add('hide');var nm=$('nN').value.trim();
@@ -1972,7 +1999,7 @@ function viewMenu(){
         gs.forEach(function(g,k){
           var n=items.filter(function(i){return i.group_id===g.id}).length;
           h+='<div class="subtile"><button class="subopen" data-g="'+g.id+'"><b>'+esc(g.name_ar)+'</b><span>'+n+' صنف</span></button>'+
-             '<div class="updown"><button data-gu="'+g.id+'"'+''+' aria-label="فوق">▲</button><button data-gd="'+g.id+'"'+''+' aria-label="تحت">▼</button></div></div>';
+             '<div class="updown"><button data-gu="'+g.id+'"'+''+' aria-label="فوق">▲</button><button data-gd="'+g.id+'"'+''+' aria-label="تحت">▼</button><button data-gdel="'+g.id+'" aria-label="حذف القسم" style="border-color:#c0392b;color:#c0392b">✕</button></div></div>';
         });
         h+='</div>';
       });
@@ -2022,6 +2049,28 @@ function bindMenuTabs(){
   });
 }
 function bindSubTiles(list,items){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-gdel]'),function(b){
+    b.onclick=function(e){
+      e.preventDefault();e.stopPropagation();
+      var id=b.getAttribute('data-gdel');
+      var g=list.filter(function(x){return x.id===id})[0];
+      if(!g)return;
+      var n=items.filter(function(i){return i.group_id===g.id}).length;
+      if(n>0){
+        if(!confirm('«'+g.name_ar+'» فيه '+n+' صنف. الإخفاء بيشيله هو وأصنافه من الكاشير والمنيو وبيحفظ الداتا. تحب تخفيه؟'))return;
+        b.disabled=true;
+        api('/rest/v1/groups?id=eq.'+g.id,{method:'PATCH',body:{active:false}})
+          .then(function(){MF.msg='اتخفي القسم «'+g.name_ar+'»';viewMenu()})
+          .catch(function(er){b.disabled=false;alert(arErr(er))});
+        return;
+      }
+      if(!confirm('حذف القسم «'+g.name_ar+'» نهائي؟ مفيش أصناف جواه.'))return;
+      b.disabled=true;
+      api('/rest/v1/groups?id=eq.'+g.id,{method:'DELETE'})
+        .then(function(){MF.msg='اتحذف القسم «'+g.name_ar+'»';viewMenu()})
+        .catch(function(er){b.disabled=false;alert(arErr(er))});
+    };
+  });
   Array.prototype.forEach.call(document.querySelectorAll('[data-g]'),function(b){
     b.onclick=function(){MF.grp=b.getAttribute('data-g');MF.view='subs';viewMenu()};
   });
