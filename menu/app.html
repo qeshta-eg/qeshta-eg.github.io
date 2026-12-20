@@ -1967,13 +1967,13 @@ function viewMenu(){
           var n=gi.length;
           if(n>0){
             if(!confirm('«'+grp.name_ar+'» فيه '+n+' صنف. الإخفاء بيشيله هو وأصنافه من الكاشير والمنيو وبيحفظ الداتا. تحب تخفيه؟'))return;
-            api('/rest/v1/groups?id=eq.'+grp.id,{method:'PATCH',body:{active:false}})
+            api('/rest/v1/rpc/pos_group_action',{method:'POST',body:{p_group_id:grp.id,p_action:'hide'}})
               .then(function(){MF.grp=null;MF.msg='اتخفي القسم «'+grp.name_ar+'»';viewMenu()})
               .catch(function(er){alert(arErr(er))});
             return;
           }
           if(!confirm('حذف القسم «'+grp.name_ar+'» نهائي؟ مفيش أصناف جواه.'))return;
-          api('/rest/v1/groups?id=eq.'+grp.id,{method:'DELETE'})
+          api('/rest/v1/rpc/pos_group_action',{method:'POST',body:{p_group_id:grp.id,p_action:'delete'}})
             .then(function(){MF.grp=null;MF.msg='اتحذف القسم «'+grp.name_ar+'»';viewMenu()})
             .catch(function(er){alert(arErr(er))});
         };
@@ -2059,14 +2059,14 @@ function bindSubTiles(list,items){
       if(n>0){
         if(!confirm('«'+g.name_ar+'» فيه '+n+' صنف. الإخفاء بيشيله هو وأصنافه من الكاشير والمنيو وبيحفظ الداتا. تحب تخفيه؟'))return;
         b.disabled=true;
-        api('/rest/v1/groups?id=eq.'+g.id,{method:'PATCH',body:{active:false}})
+        api('/rest/v1/rpc/pos_group_action',{method:'POST',body:{p_group_id:g.id,p_action:'hide'}})
           .then(function(){MF.msg='اتخفي القسم «'+g.name_ar+'»';viewMenu()})
           .catch(function(er){b.disabled=false;alert(arErr(er))});
         return;
       }
       if(!confirm('حذف القسم «'+g.name_ar+'» نهائي؟ مفيش أصناف جواه.'))return;
       b.disabled=true;
-      api('/rest/v1/groups?id=eq.'+g.id,{method:'DELETE'})
+      api('/rest/v1/rpc/pos_group_action',{method:'POST',body:{p_group_id:g.id,p_action:'delete'}})
         .then(function(){MF.msg='اتحذف القسم «'+g.name_ar+'»';viewMenu()})
         .catch(function(er){b.disabled=false;alert(arErr(er))});
     };
