@@ -1359,10 +1359,12 @@ function qxBuildXlsx(rows, cols, sheetName) {
   all.forEach(function (b) { out.set(b, p); p += b.length; });
   return out;
 }
-function dailyItems(day){
+function dailyItems(day,bid){
   var s0=new Date(day+'T00:00:00+02:00').getTime();
   var f=new Date(s0).toISOString(),t=new Date(s0+864e5).toISOString();
-  return api('/rest/v1/order_items?select=name_ar,unit,qty,line_total,orders!inner(branch_id,created_at)&orders.created_at=gte.'+f+'&orders.created_at=lt.'+t+'&limit=20000').then(function(rs){return rs||[]});
+  var u='/rest/v1/order_items?select=name_ar,unit,qty,line_total,orders!inner(branch_id,created_at)&orders.created_at=gte.'+f+'&orders.created_at=lt.'+t+'&limit=20000';
+  if(bid)u+='&orders.branch_id=eq.'+bid;
+  return api(u).then(function(rs){return rs||[]});
 }
 function dailyCsvLines(day,br,by,T,its){
   var q=function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
@@ -1438,19 +1440,21 @@ function viewDaily(){
   if(!DAY)DAY=cairoDay(new Date());
   Promise.all([api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order'),api('/rest/v1/branch_daily?day=eq.'+DAY+'&select=*')]).then(function(r){
     var br=r[0]||[],rows=r[1]||[],by={};rows.forEach(function(x){by[x.branch]=x});
+    if(DAYBR)br=br.filter(function(b){return b.id===DAYBR});
     var T={o:0,t:0,c:0,k:0,w:0,d:0};
-    var h=repTabs('reports')+'<h2 style="margin-top:0">إيراد الفروع اليومي</h2><div class="dayb"><button class="mini" id="dP">اليوم اللي قبله</button><input type="date" id="dI" value="'+DAY+'"><button class="mini" id="dN">اليوم اللي بعده</button><button class="mini" id="dX">تصدير Excel</button></div>';
+    var h=repTabs('reports')+'<h2 style="margin-top:0">إيراد الفروع اليومي</h2><div class="dayb"><select id="dBr" style="min-height:44px;padding:8px 10px;border:1.5px solid var(--bd);border-radius:12px;background:#fff;font-family:inherit"><option value="">كل الفروع</option>'+((r[0]||[]).map(function(b){return '<option value="'+b.id+'"'+(DAYBR===b.id?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join(''))+'</select><button class="mini" id="dP">اليوم اللي قبله</button><input type="date" id="dI" value="'+DAY+'"><button class="mini" id="dN">اليوم اللي بعده</button><button class="mini" id="dX">تصدير Excel</button></div>';
     h+='<div class="scroll"><table class="rtbl"><tr><th>الفرع</th><th>الطلبات</th><th>الإجمالي</th><th>كاش</th><th>كارت</th><th>محفظة</th><th>خصومات</th></tr>';
     br.forEach(function(b){var x=by[b.name_ar]||{};T.o+=+x.orders_count||0;T.t+=+x.total_sales||0;T.c+=+x.cash_sales||0;T.k+=+x.card_sales||0;T.w+=+x.wallet_sales||0;T.d+=+x.discounts||0;
       h+='<tr><td>'+esc(b.name_ar)+'</td><td>'+nf(x.orders_count)+'</td><td><b>'+money(x.total_sales)+'</b></td><td>'+money(x.cash_sales)+'</td><td>'+money(x.card_sales)+'</td><td>'+money(x.wallet_sales)+'</td><td>'+money(x.discounts)+'</td></tr>'});
     h+='<tr class="tot"><td>الإجمالي</td><td>'+nf(T.o)+'</td><td>'+money(T.t)+'</td><td>'+money(T.c)+'</td><td>'+money(T.k)+'</td><td>'+money(T.w)+'</td><td>'+money(T.d)+'</td></tr></table></div>';
     body(h);
     var go=function(d){DAY=d;viewDaily()};
+    if($('dBr'))$('dBr').onchange=function(){DAYBR=this.value;viewDaily()};
     $('dI').onchange=function(){if(this.value)go(this.value)};
     $('dP').onclick=function(){go(cairoDay(new Date(new Date(DAY+'T12:00:00Z').getTime()-864e5)))};
     if($('dX'))$('dX').onclick=function(){
       var btn=this;btn.disabled=true;btn.textContent='بيجهز...';
-      dailyItems(DAY).then(function(its){
+      dailyItems(DAY,DAYBR||null).then(function(its){
         var dl=function(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()};
         try{
           var sh=dailySheetRows(DAY,br,by,T,its);
@@ -1467,6 +1471,7 @@ function viewDaily(){
   }).catch(fail);
 }
 var OPEN_O=null;
+var DAYBR='';
 function viewCustomers(){
   api('/rest/v1/orders?select=customer_name,customer_phone,total,created_at&customer_phone=not.is.null&order=created_at.desc&limit=1000').then(function(os){
     var by={};(os||[]).forEach(function(o){
