@@ -741,6 +741,32 @@ function loadCloseFlag(){
   }).catch(function(){S_CLOSE=false});
 }
 function hideCloseNumbers(){return (S_CLOSE===false)&&!isMgr()}
+function viewNewBranch(){
+  if(!S.prof||S.prof.role!=='owner'){body('<div class="err">القسم ده للمالك بس.</div>');return}
+  var h='<h2 style="margin-top:0">إضافة فرع</h2>';
+  h+='<div class="note">إضافة الفروع مقصورة على حساب المالك. لو مستخدم محتاج فرع تاني، إنت اللي تضيفه له من هنا. بعد ما تضيف الفرع، روح لـ <b>المستخدمين</b> واعمله كاشير بيوزر وباسورد.</div>';
+  h+='<div class="card" style="max-width:640px;margin:0 auto">'+
+    '<label>اسم الفرع</label><input id="nbN" placeholder="مثال: قشطة - المهندسين">'+
+    '<div class="bg2"><div><label>الكود (إنجليزي، مش بيتكرر)</label><input id="nbC" dir="ltr" autocapitalize="none" spellcheck="false" placeholder="mohandessin"></div>'+
+    '<div><label>الترتيب في القايمة</label><input id="nbS" type="number" min="1" step="1" dir="ltr" value="9"></div></div>'+
+    '<label>العنوان</label><input id="nbA" placeholder="الشارع والمنطقة">'+
+    '<div class="bg2"><div><label>التليفون</label><input id="nbP" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div>'+
+    '<div><label>آي بي الطابعة (اختياري)</label><input id="nbI" dir="ltr" placeholder="192.168.1.150"></div></div>'+
+    '<div id="nbErr" class="err hide"></div><div id="nbOk" class="msg hide"></div>'+
+    '<button class="btn" id="nbAdd">أضف الفرع</button></div>';
+  body(h);
+  $('nbAdd').onclick=function(){
+    var b=this,er=$('nbErr'),ok=$('nbOk');er.classList.add('hide');ok.classList.add('hide');
+    var nm=($('nbN').value||'').trim(),code=($('nbC').value||'').trim().toLowerCase(),ip=($('nbI').value||'').trim();
+    if(!nm){er.textContent='اكتب اسم الفرع';er.classList.remove('hide');return}
+    if(!/^[a-z0-9\-_]{2,}$/.test(code)){er.textContent='الكود لازم حروف إنجليزي أو أرقام، ٢ حرف على الأقل، من غير مسافات';er.classList.remove('hide');return}
+    if(ip&&!/^[0-9a-zA-Z.\-]+$/.test(ip)){er.textContent='الآي بي مش مظبوط';er.classList.remove('hide');return}
+    b.disabled=true;b.textContent='بيضيف...';
+    api('/rest/v1/rpc/owner_create_branch',{method:'POST',body:{p_code:code,p_name:nm,p_address:($('nbA').value||'').trim()||null,p_phone:($('nbP').value||'').trim()||null,p_printer_ip:ip||null,p_sort:parseInt($('nbS').value,10)||99}})
+      .then(function(){ok.textContent='اتضاف الفرع. تقدر تلاقيه في «الفروع والطابعات» وتعمله كاشير من «المستخدمين».';ok.classList.remove('hide');$('nbN').value='';$('nbC').value='';$('nbA').value='';$('nbP').value='';$('nbI').value='';b.disabled=false;b.textContent='أضف الفرع'})
+      .catch(function(e){b.disabled=false;b.textContent='أضف الفرع';var m=(e&&e.message)||'';er.textContent=/duplicate|23505/i.test(m)?'الكود ده مستخدم قبل كده':'مش قادر يضيف الفرع: '+m;er.classList.remove('hide')});
+  };
+}
 function viewBranches(){
   Promise.all([
     api('/rest/v1/branches?select=id,code,name_ar,address_ar,phone,active,sort_order,printer_ip&order=sort_order'),
@@ -751,7 +777,7 @@ function viewBranches(){
     var shown=fl?(fl.some(function(x){return x.close_numbers_visible===true})):null;
     var bst={};st.forEach(function(x){bst[x.branch_id]=x});
     var h='<h2 style="margin-top:0">الفروع</h2>';
-    h+='<div class="note">تقدر تضيف فرع جديد من هنا، وتعدّل اسمه وعنوانه وتليفونه وآي بي طابعة الفرع. الفرع الموقوف مش بيظهر في الكاشير ولا في التقارير. بعد ما تضيف الفرع، روح لـ <b>المستخدمين</b> واعمله كاشير بيوزر وباسورد.</div>';
+    h+='<div class="note">من هنا بتعدّل اسم الفرع وعنوانه وتليفونه وآي بي طابعة الفرع. الفرع الموقوف مش بيظهر في الكاشير ولا في التقارير. إضافة فرع جديد بقت من قسم <b>إضافة فرع</b> (للمالك بس).</div>';
     h+='<div class="card" style="max-width:640px;margin:0 auto 16px"><h2 style="margin-top:0">إعدادات الكاشير</h2>'+
       '<label>أرقام التقفيلة (إجمالي اليوم والفرق) تظهر للكاشير؟</label>'+
       '<select id="sClose"><option value="false"'+((shown===false||shown===null)?' selected':'')+'>مخفية عن الكاشير</option><option value="true"'+(shown===true?' selected':'')+'>ظاهرة للكاشير</option></select>'+
@@ -769,15 +795,6 @@ function viewBranches(){
         '<td><button class="mini" data-ed="'+b.id+'">تعديل</button></td></tr>';
     });
     h+='</table></div>';
-    h+='<div class="card" style="max-width:640px;margin:18px auto 0"><h2 style="margin-top:0">إضافة فرع جديد</h2>'+
-      '<label>اسم الفرع</label><input id="bN" placeholder="مثال: قشطة - المهندسين">'+
-      '<div class="bg2"><div><label>الكود (إنجليزي، مش بيتكرر)</label><input id="bC" dir="ltr" autocapitalize="none" spellcheck="false" placeholder="mohandessin"></div>'+
-      '<div><label>الترتيب في القايمة</label><input id="bS" type="number" min="1" step="1" dir="ltr" value="'+(bs.length+1)+'"></div></div>'+
-      '<label>العنوان</label><input id="bA" placeholder="الشارع والمنطقة">'+
-      '<div class="bg2"><div><label>التليفون</label><input id="bP" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div>'+
-      '<div><label>آي بي الطابعة (اختياري)</label><input id="bI" dir="ltr" placeholder="192.168.1.150"></div></div>'+
-      '<div class="note" style="margin:0 0 12px">اكتب آي بي الطابعة لو موصولة بالشبكة. لو موصولة USB سيبها فاضية.</div>'+
-      '<div id="bErr" class="err hide"></div><button class="btn" id="bAdd">أضف الفرع</button></div>';
     body(h);
     var ipOk=function(ip){return !ip||/^[0-9a-zA-Z.\-]+$/.test(ip)};
     $('sSave').onclick=function(){
@@ -789,17 +806,6 @@ function viewBranches(){
     Array.prototype.forEach.call(document.querySelectorAll('[data-ed]'),function(btn){
       btn.onclick=function(){editBranch(bs.filter(function(x){return x.id===btn.getAttribute('data-ed')})[0])};
     });
-    $('bAdd').onclick=function(){
-      var b=this,x=$('bErr');x.classList.add('hide');
-      var nm=$('bN').value.trim(),code=$('bC').value.trim().toLowerCase(),ip=$('bI').value.trim();
-      if(!nm){x.textContent='اكتب اسم الفرع';x.classList.remove('hide');return}
-      if(!/^[a-z0-9\-_]{2,}$/.test(code)){x.textContent='الكود لازم حروف إنجليزي أو أرقام، ٢ حرف على الأقل، من غير مسافات';x.classList.remove('hide');return}
-      if(!ipOk(ip)){x.textContent='الآي بي مش مظبوط';x.classList.remove('hide');return}
-      b.disabled=true;b.textContent='بيضيف...';
-      api('/rest/v1/branches',{method:'POST',body:{code:code,name_ar:nm,address_ar:$('bA').value.trim()||null,phone:$('bP').value.trim()||null,printer_ip:ip||null,sort_order:parseInt($('bS').value,10)||99,active:true}})
-        .then(function(){viewBranches()})
-        .catch(function(e){b.disabled=false;b.textContent='أضف الفرع';x.textContent=arErr(e);x.classList.remove('hide')});
-    };
   }).catch(fail);
 }
 function editBranch(b){
@@ -1192,11 +1198,11 @@ function editUser(u,br,PERMS,pOf,roleFor,boxes,readBoxes){
 /* ---------- owner shell ---------- */
 var SHORT={home:'الرئيسية',orders:'الطلبات',call:'الاتصال',customers:'العملاء',reports:'التقارير',shifts:'الشيفتات',menu:'المنتجات',offers:'العروض',users:'المستخدمين',branches:'الفروع',attend:'الحضور',account:'حسابي',visits:'زيارات',social:'فيسبوك',appmenu:'المنيو',menusubs:'المنتجات',menuprd:'المنتجات',puzzle:'بازل',notif:'الإشعارات',attendadm:'انصراف',bset:'الحجز',cart:'السلة',drivers:'الطيارين',ratings:'التقييم',branchdata:'الفروع'};
 var APP='https://qeshta-eg.github.io/orders/', ATT='https://qeshta-eg.github.io/attendance/admin.html';
-var NAV=[['التقارير',[['home','الرئيسية'],['reports','إيراد الفروع اليومي'],['shifts','تقرير الشيفتات']]],['الطلبات',[['orders','كل الطلبات']]],['مركز الاتصال',[['call','الكول سنتر']]],['العملاء',[['customers','العملاء']]],['قائمة المنتجات',[['menu','الأقسام'],['menusubs','الأصناف'],['menuprd','المنتجات'],['appmenu','منيو التطبيق',APP+'#menu']]],['التسويق',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],['الحضور',[['attend','الحضور'],['attendadm','الحضور والانصراف']]],['إدارة',[['users','المستخدمين'],['branches','الفروع والطابعات'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['account','حسابي']]]];
+var NAV=[['التقارير',[['home','الرئيسية'],['reports','إيراد الفروع اليومي'],['shifts','تقرير الشيفتات']]],['الطلبات',[['orders','كل الطلبات']]],['مركز الاتصال',[['call','الكول سنتر']]],['العملاء',[['customers','العملاء']]],['قائمة المنتجات',[['menu','الأقسام'],['menusubs','الأصناف'],['menuprd','المنتجات'],['appmenu','منيو التطبيق',APP+'#menu']]],['التسويق',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],['الحضور',[['attend','الحضور'],['attendadm','الحضور والانصراف']]],['إدارة',[['users','المستخدمين'],['branches','الفروع والطابعات'],['newbranch','إضافة فرع'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['account','حسابي']]]];
 function cairoDay(d){return new Date(d.getTime()+2*3600e3).toISOString().slice(0,10)}
 function viewManager(){
   var tabs=NAV.map(function(g){
-    var items=g[1].filter(function(t){return (t[0]!=='users'&&t[0]!=='branches')||S.prof.role==='owner'});
+    var items=g[1].filter(function(t){return (['users','branches','newbranch'].indexOf(t[0])<0)||S.prof.role==='owner'});
     if(!items.length)return '';
     var open=items.some(function(t){return t[0]===S.tab});
     var btns=items.map(function(t){return '<button data-tab="'+t[0]+'"'+(t[2]?' data-url="'+esc(t[2])+'"':'')+' class="nv'+(S.tab===t[0]?' on':'')+'"><span class="lg">'+t[1]+'</span><span class="sm">'+(SHORT[t[0]]||t[1])+'</span></button>'}).join('');
@@ -1206,7 +1212,7 @@ function viewManager(){
   $('main').innerHTML='<div class="shell"><nav class="side"><div class="slogo"><img src="../logo.webp" alt="قشطة" width="112" height="112"></div>'+tabs+'</nav><div id="body"><div class="note">جاري التحميل...</div></div></div>';
   Array.prototype.forEach.call($('main').querySelectorAll('.nvh'),function(h){h.onclick=function(){h.parentNode.classList.toggle('open')}});
   Array.prototype.forEach.call($('main').querySelectorAll('[data-tab]'),function(b){b.onclick=function(){var u=b.getAttribute('data-url');if(u){window.open(u,'_blank','noopener');return}setTab(b.getAttribute('data-tab'));navClose();viewManager()}});
-  ({home:viewHome,reports:viewDaily,shifts:viewReports,orders:viewOrders,customers:viewCustomers,call:viewCall,menu:viewMenu,menusubs:function(){MF.view='subs';MF.cat=null;MF.grp=null;viewMenu()},menuprd:function(){MF.view='items';MF.cat=null;MF.grp=null;viewMenu()},offers:viewOffers,visits:viewVisits,social:viewSocial,drivers:viewDrivers,bset:viewBooking,attend:viewAttend,attendadm:viewAttendAdm,users:viewUsers,branches:viewBranches,account:viewAccount}[S.tab]||viewDaily)();
+  ({home:viewHome,reports:viewDaily,shifts:viewReports,orders:viewOrders,customers:viewCustomers,call:viewCall,menu:viewMenu,menusubs:function(){MF.view='subs';MF.cat=null;MF.grp=null;viewMenu()},menuprd:function(){MF.view='items';MF.cat=null;MF.grp=null;viewMenu()},offers:viewOffers,visits:viewVisits,social:viewSocial,drivers:viewDrivers,bset:viewBooking,attend:viewAttend,attendadm:viewAttendAdm,users:viewUsers,branches:viewBranches,newbranch:viewNewBranch,account:viewAccount}[S.tab]||viewDaily)();
   (function(){var n=0,t=setInterval(function(){bindRepTabs();if(++n>12)clearInterval(t)},250)})();
 }
 var DAY=null;
