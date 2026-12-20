@@ -235,8 +235,9 @@ body{padding-bottom:58px}
 }
 </style>
 <style id="ipadfix">
-@media (max-width:1024px){
- .wrap{padding:10px}
+@media (max-width:1180px){
+ .wrap{padding:10px!important}
+ .top{padding-right:18px!important}
  .sale{grid-template-columns:minmax(0,1fr) 290px;height:calc(100dvh - 288px);align-items:stretch;gap:10px}
  .sl{display:flex;flex-direction:column;min-height:0;height:100%}
  .sale .chips{flex-wrap:nowrap;gap:6px;overflow:visible;padding-bottom:6px}
@@ -248,6 +249,9 @@ body{padding-bottom:58px}
  .pager button{flex:1;min-height:52px;border-radius:12px;border:1.5px solid var(--bd);background:#fff;font-weight:800;font-size:17px;cursor:pointer}
  .pager button:disabled{opacity:.45}
  .pager span{font-weight:800;font-size:16px;min-width:64px;text-align:center}
+}
+@media (min-width:1025px) and (max-width:1180px){
+ .sale{height:calc(100dvh - 200px)}
 }
 </style>
 </head>
@@ -828,7 +832,7 @@ function drawSale(){
     h+='<div class="chips">'+cats.map(function(c){return '<button data-c="'+c.id+'" class="'+(SF.cat===c.id?'on':'')+'">'+esc(c.name_ar)+'</button>'}).join('')+'</div>';
     h+='<div class="chips sm">'+grps.map(function(g){return '<button data-g="'+g.id+'" class="'+(SF.grp===g.id?'on':'')+'">'+esc(g.name_ar)+'</button>'}).join('')+'</div>';
   }
-  var PS=(window.innerWidth<=1024?(window.innerWidth<=600?12:18):0);
+  var PS=(window.innerWidth<=1180?(window.innerWidth<=600?12:18):0);
   var pages=PS?Math.max(1,Math.ceil(items.length/PS)):1;
   if(SF.pg==null)SF.pg=0;
   if(SF.pg>pages-1)SF.pg=pages-1;
