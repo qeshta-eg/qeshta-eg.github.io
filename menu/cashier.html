@@ -727,7 +727,7 @@ function saleLoad(){
 function loadMenu(){
   if(S.menu)return Promise.resolve(S.menu);
   return Promise.all([
-    api('/rest/v1/categories?active=eq.true&select=id,name_ar,sort_order&order=sort_order'),
+    api('/rest/v1/categories?active=eq.true&select=id,name_ar,sort_order,branch_ids&order=sort_order'),
     api('/rest/v1/groups?active=eq.true&select=id,category_id,name_ar,sort_order&order=sort_order'),
     api('/rest/v1/items?active=eq.true&select=id,group_id,name_ar,unit,price,sort_order,image_url&order=sort_order&limit=1000'),
     api('/rest/v1/offers?active=eq.true&select=id,name_ar,percent,category_ids,item_ids,branch_id,starts_at,ends_at'),
@@ -789,7 +789,7 @@ function viewSale(){
   }).catch(fail);
 }
 function drawSale(){
-  var m=S.menu,cats=m.cats;
+  var m=S.menu,cats=(m.cats||[]).filter(function(c){return catForBranch(c,S.prof&&S.prof.branch_id)});
   viewLoad();
   if(!SF.cat&&cats.length)SF.cat=cats[0].id;
   var grps=m.grps.filter(function(g){return g.category_id===SF.cat});
@@ -1371,6 +1371,7 @@ function viewCall(){
     return loadCallPrices().then(function(){drawCall(brs)});
   }).catch(fail);
 }
+function catForBranch(c,brId){if(!c)return true;var b=c.branch_ids;if(!b||!b.length)return true;if(!brId)return true;return b.indexOf(brId)>=0}
 var CALLBRS=null;
 function callWeightPad(it){
   var oldp=document.getElementById('cwpad');if(oldp&&oldp.parentNode)oldp.parentNode.removeChild(oldp);
@@ -1444,6 +1445,7 @@ function drawCall(brs){
   h+='<div style="display:grid;grid-template-columns:1fr 340px;gap:14px;align-items:start"><div>';
   h+='<div class="card" style="margin-bottom:10px"><label style="margin-top:0">ابحث عن صنف</label><input id="cQ" value="'+esc(CF.q||'')+'" placeholder="اكتب اسم الصنف..."></div>';
   var q=(CF.q||'').trim();
+  cats=cats.filter(function(c){return catForBranch(c,CF.br)});
   cats.forEach(function(c){
     var cg=gs.filter(function(x){return x.category_id===c.id});
     var ci=its.filter(function(i){return cg.some(function(x){return x.id===i.group_id})});
