@@ -420,9 +420,6 @@ function fail(e){body('<div class="err">'+esc(arErr(e))+' ['+esc(String((e&&(e.m
 
 /* ---------- sale (cashier) ---------- */
 var cart=[],SF={cat:null,grp:null,q:'',pay:'cash',note:'',disc:null,mgr:null};
-var VK='qeshta.pos.view.v1';
-function viewSave(){try{localStorage.setItem(VK,JSON.stringify({cat:SF.cat,grp:SF.grp}))}catch(e){}}
-function viewRestore(){try{var v=JSON.parse(localStorage.getItem(VK)||'null');if(v){if(!SF.cat&&v.cat)SF.cat=v.cat;if(!SF.grp&&v.grp)SF.grp=v.grp}}catch(e){}}
 var SALESK='qeshta.sale.draft.v1';
 var HELDSK='qeshta.sale.held.v1';
 function heldLoad(){try{return JSON.parse(localStorage.getItem(HELDSK)||'[]')||[]}catch(e){return []}}
@@ -711,6 +708,7 @@ function cancelHeld(id){
     heldSave(hh);box.remove();viewHeld();
   };
 }
+var VIEWSK='qeshta.pos.view.v1';
 function viewSave(){try{localStorage.setItem(VIEWSK,JSON.stringify({cat:SF.cat||null,grp:SF.grp||null}))}catch(e){}}
 function viewLoad(){try{var d=JSON.parse(localStorage.getItem(VIEWSK)||'null');if(d){if(d.cat)SF.cat=d.cat;if(d.grp)SF.grp=d.grp;}}catch(e){}}
 function saleSave(){try{localStorage.setItem(SALESK,JSON.stringify({lines:cart.map(function(l){return {id:l.it.id,qty:l.qty}}),pay:SF.pay,note:SF.note,disc:SF.disc?SF.disc.amount:0}))}catch(e){}}
@@ -793,7 +791,7 @@ function viewSale(){
 }
 function drawSale(){
   var m=S.menu,cats=(m.cats||[]).filter(function(c){return catForBranch(c,S.prof&&S.prof.branch_id)});
-  viewRestore();
+  viewLoad();
   try{
     var sv=JSON.parse(localStorage.getItem(VIEWSK)||'null');
     if(sv&&sv.cat&&cats.some(function(c){return c.id===sv.cat}))SF.cat=sv.cat;
