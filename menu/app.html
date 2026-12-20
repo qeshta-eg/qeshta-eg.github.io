@@ -1904,6 +1904,11 @@ function moveIn(list,id,dir,table,done,fail){
   if(j<0||j>=ids.length)return;
   var order=ids.slice();
   var tmp=order[i];order[i]=order[j];order[j]=tmp;
+  if(table==='groups'){
+    api('/rest/v1/rpc/pos_group_move',{method:'POST',body:{p_group_id:id,p_dir:dir}})
+      .then(function(){if(done)done()}).catch(function(e){if(fail)fail(e)});
+    return;
+  }
   Promise.all(order.map(function(x,k){
     return api('/rest/v1/'+table+'?id=eq.'+x,{method:'PATCH',body:{sort_order:k+1}});
   })).then(function(){if(done)done()}).catch(function(e){if(fail)fail(e)});
