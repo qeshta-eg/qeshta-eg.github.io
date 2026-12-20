@@ -1933,13 +1933,13 @@ function menuTabs(cur){
 }
 function viewMenu(){
   Promise.all([
-    api('/rest/v1/categories?select=id,name_ar,active,sort_order&order=sort_order'),
+    api('/rest/v1/categories?select=id,name_ar,active,sort_order,branch_ids&order=sort_order'),
     api('/rest/v1/groups?select=id,category_id,name_ar,active,sort_order&order=sort_order'),
     api('/rest/v1/items?select=id,group_id,name_ar,unit,price,active,image_url,sort_order&order=sort_order&limit=1000'),
     api('/rest/v1/branches?select=id,name_ar&active=eq.true&order=sort_order'),
     api('/rest/v1/item_prices?select=item_id,branch_id,price')
   ]).then(function(r){
-    var cats=menuOrder(r[0]||[]),grps=r[1]||[],items=r[2]||[],brs=r[3]||[],prs=r[4]||[];
+    var cats=menuOrder(r[0]||[]),grps=r[1]||[],items=r[2]||[],brs=r[3]||[],prs=r[4]||[];window.__BRS=brs;
     S.menu=null;
     if(MF.cat&&!cats.filter(function(c){return c.id===MF.cat}).length)MF.cat=null;
     if(MF.grp&&!grps.filter(function(g){return g.id===MF.grp}).length)MF.grp=null;
@@ -1968,7 +1968,7 @@ function viewMenu(){
         if(!gs.length)h+='<div class="note">مفيش أقسام فرعية هنا لسه.</div>';
         h+='</div>';
         h+='<div class="card" style="max-width:560px;margin:6px auto 0"><h2 style="margin-top:0">إضافة قسم فرعي</h2><div class="note">هيتضاف جوه «'+esc(cat.name_ar)+'» وبيظهر في الكاشير.</div><label>الاسم</label><input id="gN"><div id="gerr" class="err hide"></div><button class="btn" id="gAdd">أضف</button></div>';
-        h+='<div class="card" style="max-width:560px;margin:14px auto 0"><h2 style="margin-top:0">القسم الرئيسي</h2><div class="menuactions"><button class="mini" id="cRen">تعديل الاسم</button><button class="mini" id="cHide">'+(cat.active?'إخفاء القسم':'إظهار القسم')+'</button>'+(gs.length||catItems.length?'':'<button class="mini" id="cDel" style="border-color:#c00;color:#c00">حذف القسم</button>')+'</div><div class="note">الإخفاء بيشيل القسم وأصنافه من الكاشير والمنيو، والأصناف ومبيعاتها بتفضل زي ما هي.</div></div>';
+        h+='<div class="card" style="max-width:560px;margin:14px auto 0"><h2 style="margin-top:0">القسم الرئيسي</h2><div class="menuactions"><button class="mini" id="cRen">تعديل الاسم</button><button class="mini" id="cBr">الفروع</button><button class="mini" id="cHide">'+(cat.active?'إخفاء القسم':'إظهار القسم')+'</button>'+(gs.length||catItems.length?'':'<button class="mini" id="cDel" style="border-color:#c00;color:#c00">حذف القسم</button>')+'</div><div class="note">الإخفاء بيشيل القسم وأصنافه من الكاشير والمنيو، والأصناف ومبيعاتها بتفضل زي ما هي.</div></div>';
         body(h);
         bindMenuTabs();
         $('bk0').onclick=function(){MF.cat=null;viewMenu()};
@@ -2190,6 +2190,30 @@ function bindCatActions(cat,gs,catItems){
       if(!nm){x.textContent='اكتب الاسم';x.classList.remove('hide');return}
       b.disabled=true;b.textContent='بيحفظ...';
       api('/rest/v1/categories?id=eq.'+cat.id,{method:'PATCH',body:{name_ar:nm}}).then(function(){closeModal();MF.msg='اتحفظ الاسم';viewMenu()}).catch(function(e){b.disabled=false;b.textContent='احفظ';x.textContent=arErr(e);x.classList.remove('hide')})};
+  };
+  $('cBr').onclick=function(){
+    var cur=(cat.branch_ids||[]);
+    var list=(window.__BRS||[]);
+    var h='<h2 style="margin-top:0">القسم يظهر في أنهي فروع؟</h2><div class="note">سيبهم كلهم من غير علامة = يظهر في كل الفروع. أي فرع متعلّم = القسم يظهر فيه بس، ويختفي خالص من باقي الفروع في الكاشير والكول سنتر والمنيو.</div>';
+    h+='<div style="display:grid;gap:8px;margin:12px 0">';
+    list.forEach(function(b){
+      var on=!cur.length||cur.indexOf(b.id)>=0;
+      h+='<label style="display:flex;align-items:center;gap:8px;font-weight:700"><input type="checkbox" data-br="'+b.id+'"'+(on?' checked':'')+'> '+esc(b.name_ar)+'</label>';
+    });
+    h+='</div><div id="brErr" class="err hide"></div><div style="display:flex;gap:10px;margin-top:8px"><button class="btn" id="brOk" style="flex:1">احفظ</button><button class="btn sec" id="brNo" style="flex:1">إلغاء</button></div>';
+    modal(h);
+    $('brNo').onclick=closeModal;
+    $('brOk').onclick=function(){
+      var all=[].slice.call(document.querySelectorAll('[data-br]'));
+      var picked=all.filter(function(x){return x.checked}).map(function(x){return x.getAttribute('data-br')});
+      var x=$('brErr');x.classList.add('hide');
+      if(picked.length===all.length)picked=[];
+      if(!picked.length&&cur.length===0){/* keep all */ }
+      var btn=this;btn.disabled=true;btn.textContent='بيحفظ...';
+      api('/rest/v1/rpc/pos_category_branches',{method:'POST',body:{p_category_id:cat.id,p_branch_ids:picked.length?picked:null}})
+        .then(function(){closeModal();MF.msg='اتحفظت فروع القسم';viewMenu()})
+        .catch(function(er){btn.disabled=false;btn.textContent='احفظ';x.textContent=arErr(er);x.classList.remove('hide')});
+    };
   };
   $('cHide').onclick=function(){
     var b=this;b.disabled=true;
