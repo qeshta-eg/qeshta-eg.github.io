@@ -706,7 +706,7 @@ function eposSend(ip,cv,drawer){
 }
 function receiptRows(o,lines){
   var br=S.prof.branches?S.prof.branches.name_ar:'';
-  var r=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:br,sz:24},{t:'c',a:'فاتورة رقم '+o.order_no,sz:22},{t:'c',a:new Date(o.created_at).toLocaleString('ar-EG'),sz:20},{t:'c',a:'الكاشير: '+(S.prof.full_name||S.prof.username),sz:20}];
+  var r=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:br,sz:24},{t:'c',a:'فاتورة رقم '+o.order_no,sz:22},{t:'c',a:(o.order_type==='delivery'?'توصيل':'استلام من الفرع'),sz:20},{t:'c',a:new Date(o.created_at).toLocaleString('ar-EG'),sz:20},{t:'c',a:'الكاشير: '+(S.prof.full_name||S.prof.username),sz:20}];
   if(o.call_no){r.push({t:'c',a:String(o.call_no),sz:80,b:1});r.push({t:'c',a:'رقم النداء',sz:22})}
   r.push({t:'hr'});
   lines.forEach(function(l){
@@ -934,11 +934,13 @@ function drawCall(brs){
     '<div class="phrow"><input id="cPhone" dir="ltr" inputmode="tel" value="'+esc(CF.phone)+'" placeholder="01xxxxxxxxx"><button type="button" class="mini" id="cLook" title="ابحث عن العميل">🔍</button></div>'+
     '<div id="cLookMsg" class="note"></div>'+
     '<label>اسم العميل</label><input id="cName" value="'+esc(CF.name)+'" placeholder="اسم العميل">'+
-    '<label>عنوان العميل</label><input id="cAddr" value="'+esc(CF.addr||'')+'" placeholder="الشارع والمنطقة">'+
-    '<div class="bg2"><div><label>الدور</label><input id="cFloor" value="'+esc(CF.floor||'')+'" placeholder="الدور"></div><div><label>رقم الشقة</label><input id="cApt" value="'+esc(CF.apt||'')+'" placeholder="رقم الشقة"></div></div>'+
-    '<label>علامة مميزة في العمارة</label><input id="cLand" value="'+esc(CF.land||'')+'" placeholder="علامة مميزة">'+
     '<div class="bg2"><div><label>نوع الطلب</label><select id="cType"><option value="pickup"'+(CF.type==='pickup'?' selected':'')+'>استلام من الفرع</option><option value="delivery"'+(CF.type==='delivery'?' selected':'')+'>توصيل</option></select></div>'+
-    '<div><label>الفرع</label><select id="cBr">'+brs.map(function(b){return '<option value="'+b.id+'"'+(b.id===CF.br?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join('')+'</select></div></div></div>';
+    '<div><label>الفرع</label><select id="cBr">'+brs.map(function(b){return '<option value="'+b.id+'"'+(b.id===CF.br?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join('')+'</select></div></div>'+
+    (CF.type==='delivery'?
+      '<label>عنوان العميل</label><input id="cAddr" value="'+esc(CF.addr||'')+'" placeholder="الشارع والمنطقة">'+
+      '<div class="bg2"><div><label>الدور</label><input id="cFloor" value="'+esc(CF.floor||'')+'" placeholder="الدور"></div><div><label>رقم الشقة</label><input id="cApt" value="'+esc(CF.apt||'')+'" placeholder="رقم الشقة"></div></div>'+
+      '<label>علامة مميزة في العمارة</label><input id="cLand" value="'+esc(CF.land||'')+'" placeholder="علامة مميزة">'
+      :'<div class="note">استلام من الفرع — مفيش عنوان مطلوب.</div>')+'</div>';
   h+='<div style="display:grid;grid-template-columns:1fr 340px;gap:14px;align-items:start"><div>';
   h+='<div class="card" style="margin-bottom:10px"><label style="margin-top:0">ابحث عن صنف</label><input id="cQ" value="'+esc(CF.q||'')+'" placeholder="اكتب اسم الصنف..."></div>';
   var q=(CF.q||'').trim();
@@ -979,7 +981,7 @@ function drawCall(brs){
   h+='<div class="note">الطلب بيتسجل باسم الموظف اللي خده، ويظهر في الطلبات والتقارير.</div></div></div>';
   body(h);
   $('cBr').onchange=function(){CF.br=this.value;loadCallPrices().then(function(){drawCall(brs)})};
-  $('cType').onchange=function(){CF.type=this.value;cfSave()};
+  $('cType').onchange=function(){CF.type=this.value;cfSave();drawCall(brs)};
   $('cName').oninput=function(){CF.name=this.value;cfSave()};
   if($('cAddr'))$('cAddr').oninput=function(){CF.addr=this.value;cfSave()};
   if($('cFloor'))$('cFloor').oninput=function(){CF.floor=this.value;cfSave()};
@@ -1019,7 +1021,7 @@ function sendCall(brs){
   var miss=[];
   if(!CF.name)miss.push('اسم العميل');
   if(!CF.phone)miss.push('تليفون العميل');
-  if(!CF.addr)miss.push('عنوان العميل');
+  if(CF.type==='delivery'&&!CF.addr)miss.push('عنوان العميل');
   if(miss.length){x.textContent='ناقص: '+miss.join(' · ');x.classList.remove('hide');return}
   b.disabled=true;b.textContent='بيبعت...';
   api('/rest/v1/shifts?branch_id=eq.'+CF.br+'&status=eq.open&select=id&order=opened_at.desc&limit=1').then(function(sh){
@@ -1515,6 +1517,70 @@ function parseCsv(text){
   if(cur!==''||row.length){row.push(cur);rows.push(row)}
   return rows;
 }
+function xlsxColIdx(ref){
+  var m=/^([A-Z]+)/.exec(ref||'');if(!m)return 0;
+  var n=0,str=m[1];
+  for(var i=0;i<str.length;i++){n=n*26+(str.charCodeAt(i)-64)}
+  return n-1;
+}
+function xlsxRead(ab){
+  var buf=new Uint8Array(ab),dv=new DataView(ab);
+  var eocd=-1;
+  for(var i=buf.length-22;i>=0&&i>buf.length-66000;i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}}
+  if(eocd<0)return Promise.reject(new Error('ملف xlsx غير سليم'));
+  var cdOff=dv.getUint32(eocd+16,true),cdCount=dv.getUint16(eocd+10,true);
+  var p=cdOff,files={};
+  for(var k=0;k<cdCount;k++){
+    if(dv.getUint32(p,true)!==0x02014b50)break;
+    var method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true);
+    var nlen=dv.getUint16(p+28,true),elen=dv.getUint16(p+30,true),clen=dv.getUint16(p+32,true);
+    var lho=dv.getUint32(p+42,true);
+    var name=new TextDecoder().decode(buf.subarray(p+46,p+46+nlen));
+    files[name]={method:method,csize:csize,lho:lho};
+    p+=46+nlen+elen+clen;
+  }
+  function get(name){
+    var f=files[name];if(!f)return Promise.resolve(null);
+    var lh=f.lho,nlen=dv.getUint16(lh+26,true),elen=dv.getUint16(lh+28,true);
+    var start=lh+30+nlen+elen,data=buf.subarray(start,start+f.csize);
+    if(f.method===0)return Promise.resolve(new TextDecoder().decode(data));
+    if(typeof DecompressionStream==='undefined')return Promise.reject(new Error('المتصفح مش بيدعم فك ضغط xlsx'));
+    var ds=new DecompressionStream('deflate-raw');
+    return new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer()
+      .then(function(ab2){return new TextDecoder().decode(new Uint8Array(ab2))});
+  }
+  var sheetName=Object.keys(files).filter(function(n){return /^xl\/worksheets\/sheet1\.xml$/.test(n)})[0]
+    || Object.keys(files).filter(function(n){return /^xl\/worksheets\/.*\.xml$/.test(n)})[0];
+  return Promise.all([get('xl/sharedStrings.xml'),get(sheetName)]).then(function(r){
+    var shared=[];
+    if(r[0]){
+      var dx=new DOMParser().parseFromString(r[0],'application/xml');
+      var sis=dx.getElementsByTagName('si');
+      for(var i=0;i<sis.length;i++){
+        var ts=sis[i].getElementsByTagName('t'),txt='';
+        for(var j=0;j<ts.length;j++)txt+=ts[j].textContent||'';
+        shared.push(txt);
+      }
+    }
+    if(!r[1])return [];
+    var sx=new DOMParser().parseFromString(r[1],'application/xml');
+    var rowsEl=sx.getElementsByTagName('row'),out=[];
+    for(var q=0;q<rowsEl.length;q++){
+      var cs=rowsEl[q].getElementsByTagName('c'),row=[];
+      for(var c=0;c<cs.length;c++){
+        var ref=cs[c].getAttribute('r')||'',t=cs[c].getAttribute('t');
+        var vEl=cs[c].getElementsByTagName('v')[0],val='';
+        if(t==='s'&&vEl){val=shared[parseInt(vEl.textContent,10)]||''}
+        else if(t==='inlineStr'){var is=cs[c].getElementsByTagName('t')[0];val=is?is.textContent:''}
+        else if(vEl){val=vEl.textContent||''}
+        row[xlsxColIdx(ref)]=val;
+      }
+      for(var z=0;z<row.length;z++)if(row[z]===undefined)row[z]='';
+      out.push(row);
+    }
+    return out;
+  });
+}
 function viewCustomers(){
   Promise.all([
     api('/rest/v1/orders?select=customer_name,customer_phone,total,created_at&customer_phone=not.is.null&order=created_at.desc&limit=1000'),
@@ -1534,7 +1600,7 @@ function viewCustomers(){
       if(a.last)return -1;if(b.last)return 1;return (a.name||'').localeCompare(b.name||'','ar');
     });
     var h='<h2 style="margin-top:0">العملاء <small class="note">('+rows.length+')</small></h2>';
-    h+='<div class="ofilter"><button class="mini" id="cuExp">تصدير Excel</button><button class="mini" id="cuImp">استيراد عملاء</button><input type="file" id="cuFile" accept=".csv,.txt" style="display:none"></div><div id="cuRes"></div>';
+    h+='<div class="ofilter"><button class="mini" id="cuExp">تصدير Excel</button><button class="mini" id="cuImp">استيراد عملاء</button><input type="file" id="cuFile" accept=".csv,.txt,.xlsx" style="display:none"></div><div id="cuRes"></div>';
     if(!rows.length)h+='<div class="msg">لسه مفيش عملاء مسجلين من الأوردرات.</div>';
     else{
       h+='<div class="scroll"><table><tr><th>العميل</th><th>الموبايل</th><th>طلبات</th><th>الإجمالي</th><th>آخر طلب</th></tr>';
@@ -1548,11 +1614,19 @@ function viewCustomers(){
     if($('cuFile'))$('cuFile').onchange=function(){
       var f=this.files&&this.files[0];if(!f)return;
       var box=$('cuRes');box.innerHTML='<div class="note">بيقرا الملف...</div>';
+      var isX=/xlsx$/i.test(f.name||'');
+      if(isX){
+        f.arrayBuffer().then(xlsxRead).then(handleRows).catch(function(e){box.innerHTML='<div class="err">'+esc(e.message||'مش قادر يقرا ملف xlsx')+'</div>'});
+        return;
+      }
       var rd=new FileReader();
       rd.onload=function(){
         var txt=String(rd.result||'').replace(/^\ufeff/,'');
-        var rows=parseCsv(txt);
-        if(!rows.length){box.innerHTML='<div class="err">الملف فاضي.</div>';return}
+        handleRows(parseCsv(txt));
+      };
+      rd.readAsText(f,'utf-8');
+      function handleRows(rows){
+        if(!rows||!rows.length){box.innerHTML='<div class="err">الملف فاضي.</div>';return}
         var head=rows[0].map(function(x){return String(x).trim().toLowerCase()});
         var idx=function(names){for(var i=0;i<names.length;i++){var k=head.indexOf(names[i]);if(k>=0)return k}return -1};
         var iN=idx(['name','الاسم','اسم العميل','customer','customer_name']);
@@ -1581,8 +1655,7 @@ function viewCustomers(){
           box.innerHTML=out;
           $('cuFile').value='';
         }).catch(function(e){box.innerHTML='<div class="err">'+esc(arErr(e))+'</div>'});
-      };
-      rd.readAsText(f,'utf-8');
+      }
     };
     if($('cuExp'))$('cuExp').onclick=function(){
       var b=this;b.disabled=true;b.textContent='بيجهز...';
