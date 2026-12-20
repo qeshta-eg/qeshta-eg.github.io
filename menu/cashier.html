@@ -1045,7 +1045,8 @@ function printReceipt(o,lines){
   var typ=(o.order_type==='delivery')?'توصيل':'استلام';
   var note=(o.notes||SF.note||'').trim();
   var h='<div class="rc"><div class="rt">قشطة</div><div class="rs">'+esc(brName)+'</div>'+
-    '<div class="rs">فاتورة رقم '+esc(o.order_no)+' · '+typ+'</div>'+(o.call_no?'<div class="rt" style="font-size:32px">'+esc(o.call_no)+'</div><div class="rs">رقم النداء</div>':'')+'<div class="rs">'+esc(new Date(o.created_at).toLocaleString('ar-EG'))+'</div><div class="rs">'+((o&&o.channel==='callcenter')?'كول سنتر: ':'الكاشير: ')+esc(S.prof.full_name||S.prof.username)+'</div><hr>';
+    '<div class="rs">فاتورة رقم '+esc(o.order_no)+' · '+typ+'</div>'+(o.call_no?'<div class="rt" style="font-size:32px">'+esc(o.call_no)+'</div><div class="rs">رقم النداء</div>':'')+'<div class="rs">'+esc(new Date(o.created_at).toLocaleString('ar-EG'))+'</div><div class="rs">'+((o&&o.channel==='callcenter')?'كول سنتر: ':'الكاشير: ')+esc(S.prof.full_name||S.prof.username)+'</div>'+
+    ((o&&(o.customer_name||o.customer_phone||o.customer_address))?'<div class="rs">'+[o.customer_name?('العميل: '+esc(o.customer_name)):'',o.customer_phone?('تليفون: '+esc(o.customer_phone)):'',o.customer_address?('العنوان: '+esc(o.customer_address)):'',o.customer_floor?('الدور: '+esc(o.customer_floor)):'',o.customer_apartment?('شقة: '+esc(o.customer_apartment)):'',o.customer_landmark?('علامة: '+esc(o.customer_landmark)):''].filter(Boolean).join(' · ')+'</div>':'')+'<hr>';
   lines.forEach(function(l){h+='<div class="rl"><span>'+esc(l.it.name_ar)+'<br><small>'+nf(l.qty)+(l.it.unit==='kilo'?' كجم':'')+' × '+nf(priceOf(l.it))+(l.pct?' (خصم '+nf(l.pct)+'%)':'')+'</small></span><b>'+nf(l.line)+'</b></div>'});
   h+='<hr><div class="rl"><span>المجموع</span><b>'+nf(o.subtotal)+'</b></div>'+(Number(o.discount_total)>0?'<div class="rl"><span>الخصم</span><b>'+nf(o.discount_total)+'</b></div>':'')+
     '<div class="rl big"><span>الإجمالي</span><b>'+nf(o.total)+' ج.م</b></div><div class="rs">الدفع: '+(PAY_AR[o.payment_method]||o.payment_method)+'</div>'+
@@ -1202,6 +1203,15 @@ function receiptRows(o,lines){
   var br=S.prof.branches?S.prof.branches.name_ar:'';
   var r=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:br,sz:24},{t:'c',a:'فاتورة رقم '+o.order_no,sz:22},{t:'c',a:new Date(o.created_at).toLocaleString('ar-EG'),sz:20},{t:'c',a:((o&&o.channel==='callcenter')?'كول سنتر: ':'الكاشير: ')+(S.prof.full_name||S.prof.username),sz:20}];
   if(o.call_no){r.push({t:'c',a:String(o.call_no),sz:80,b:1});r.push({t:'c',a:'رقم النداء',sz:22})}
+  if(o.customer_name||o.customer_phone||o.customer_address){
+    r.push({t:'hr'});
+    if(o.customer_name)r.push({t:'c',a:'العميل: '+o.customer_name,sz:22});
+    if(o.customer_phone)r.push({t:'c',a:'تليفون: '+o.customer_phone,sz:22});
+    if(o.customer_address)r.push({t:'c',a:'العنوان: '+o.customer_address,sz:20});
+    if(o.customer_floor)r.push({t:'c',a:'الدور: '+o.customer_floor,sz:20});
+    if(o.customer_apartment)r.push({t:'c',a:'شقة: '+o.customer_apartment,sz:20});
+    if(o.customer_landmark)r.push({t:'c',a:'علامة: '+o.customer_landmark,sz:20});
+  }
   r.push({t:'hr'});
   lines.forEach(function(l){
     r.push({t:'lr',a:l.it.name_ar,l:nf(l.line),sz:26,b:1});
@@ -1370,6 +1380,9 @@ function drawCall(brs){
     '<div class="phrow"><input id="cPhone" dir="ltr" inputmode="tel" value="'+esc(CF.phone)+'" placeholder="01xxxxxxxxx"><button type="button" class="mini" id="cLook" title="ابحث عن العميل">🔍</button></div>'+
     '<div id="cLookMsg" class="note"></div>'+
     '<label>اسم العميل</label><input id="cName" value="'+esc(CF.name)+'" placeholder="اسم العميل">'+
+    '<label>عنوان العميل</label><input id="cAddr" value="'+esc(CF.addr||'')+'" placeholder="الشارع والمنطقة">'+
+    '<div class="bg2"><div><label>الدور</label><input id="cFloor" value="'+esc(CF.floor||'')+'" placeholder="الدور"></div><div><label>رقم الشقة</label><input id="cApt" value="'+esc(CF.apt||'')+'" placeholder="رقم الشقة"></div></div>'+
+    '<label>علامة مميزة في العمارة</label><input id="cLand" value="'+esc(CF.land||'')+'" placeholder="علامة مميزة">'+
     '<div class="bg2"><div><label>نوع الطلب</label><select id="cType"><option value="pickup"'+(CF.type==='pickup'?' selected':'')+'>استلام من الفرع</option><option value="delivery"'+(CF.type==='delivery'?' selected':'')+'>توصيل</option></select></div>'+
     '<div><label>الفرع</label><select id="cBr">'+brs.map(function(b){return '<option value="'+b.id+'"'+(b.id===CF.br?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join('')+'</select></div></div></div>';
   h+='<div style="display:grid;grid-template-columns:1fr 340px;gap:14px;align-items:start"><div>';
@@ -1405,6 +1418,10 @@ function drawCall(brs){
   $('cBr').onchange=function(){CF.br=this.value;loadCallPrices().then(function(){drawCall(brs)})};
   $('cType').onchange=function(){CF.type=this.value;cfSave()};
   $('cName').oninput=function(){CF.name=this.value;cfSave()};
+  if($('cAddr'))$('cAddr').oninput=function(){CF.addr=this.value;cfSave()};
+  if($('cFloor'))$('cFloor').oninput=function(){CF.floor=this.value;cfSave()};
+  if($('cApt'))$('cApt').oninput=function(){CF.apt=this.value;cfSave()};
+  if($('cLand'))$('cLand').oninput=function(){CF.land=this.value;cfSave()};
   $('cPhone').oninput=function(){CF.phone=this.value;cfSave()};
   if($('cQ'))$('cQ').oninput=function(){CF.q=this.value;var v=this.value;drawCall(brs);var e=$('cQ');if(e){e.focus();e.setSelectionRange(v.length,v.length)}};
   if($('cLook'))$('cLook').onclick=function(){
@@ -1430,14 +1447,21 @@ function drawCall(brs){
 function sendCall(brs){
   var b=$('cSend'),x=$('cErr');x.classList.add('hide');
   CF.name=$('cName').value.trim();CF.phone=$('cPhone').value.trim();CF.pay=$('cPay').value;CF.type=$('cType').value;
+  CF.addr=($('cAddr')?$('cAddr').value:'').trim();CF.floor=($('cFloor')?$('cFloor').value:'').trim();
+  CF.apt=($('cApt')?$('cApt').value:'').trim();CF.land=($('cLand')?$('cLand').value:'').trim();
   var ks=Object.keys(CF.cart);
   if(!ks.length){x.textContent='السلة فاضية';x.classList.remove('hide');return}
-  if(!CF.name){x.textContent='اكتب اسم العميل';x.classList.remove('hide');return}
+  var miss=[];
+  if(!CF.name)miss.push('اسم العميل');
+  if(!CF.phone)miss.push('تليفون العميل');
+  if(!CF.addr)miss.push('عنوان العميل');
+  if(miss.length){x.textContent='ناقص: '+miss.join(' · ');x.classList.remove('hide');return}
   b.disabled=true;b.textContent='بيبعت...';
   api('/rest/v1/rpc/create_order',{method:'POST',body:{
       p_items:ks.map(function(k){return {item_id:k,qty:CF.cart[k],note:(CF.notes[k]||'').trim()||null}}),
       p_payment:CF.pay,p_customer_name:CF.name,p_customer_phone:CF.phone||null,
-      p_notes:null,p_branch_id:CF.br,p_channel:'callcenter',p_order_type:CF.type}}).then(function(o){
+      p_notes:null,p_branch_id:CF.br,p_channel:'callcenter',p_order_type:CF.type,
+      p_address:CF.addr,p_floor:CF.floor||null,p_apartment:CF.apt||null,p_landmark:CF.land||null}}).then(function(o){
     cfClear();
     var bn=(brs||[]).filter(function(z){return z.id===CF.br})[0];
     body('<div class="card" style="max-width:560px;margin:0 auto"><div class="msg">اتسجل الطلب رقم '+esc(String(o.order_no||''))+' — '+(bn?esc(bn.name_ar):'')+'<br>الإجمالي '+money(o.total)+'</div>'+
