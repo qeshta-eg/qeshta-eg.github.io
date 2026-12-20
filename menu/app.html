@@ -934,6 +934,9 @@ function drawCall(brs){
     '<div class="phrow"><input id="cPhone" dir="ltr" inputmode="tel" value="'+esc(CF.phone)+'" placeholder="01xxxxxxxxx"><button type="button" class="mini" id="cLook" title="ابحث عن العميل">🔍</button></div>'+
     '<div id="cLookMsg" class="note"></div>'+
     '<label>اسم العميل</label><input id="cName" value="'+esc(CF.name)+'" placeholder="اسم العميل">'+
+    '<label>عنوان العميل</label><input id="cAddr" value="'+esc(CF.addr||'')+'" placeholder="الشارع والمنطقة">'+
+    '<div class="bg2"><div><label>الدور</label><input id="cFloor" value="'+esc(CF.floor||'')+'" placeholder="الدور"></div><div><label>رقم الشقة</label><input id="cApt" value="'+esc(CF.apt||'')+'" placeholder="رقم الشقة"></div></div>'+
+    '<label>علامة مميزة في العمارة</label><input id="cLand" value="'+esc(CF.land||'')+'" placeholder="علامة مميزة">'+
     '<div class="bg2"><div><label>نوع الطلب</label><select id="cType"><option value="pickup"'+(CF.type==='pickup'?' selected':'')+'>استلام من الفرع</option><option value="delivery"'+(CF.type==='delivery'?' selected':'')+'>توصيل</option></select></div>'+
     '<div><label>الفرع</label><select id="cBr">'+brs.map(function(b){return '<option value="'+b.id+'"'+(b.id===CF.br?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join('')+'</select></div></div></div>';
   h+='<div style="display:grid;grid-template-columns:1fr 340px;gap:14px;align-items:start"><div>';
@@ -969,6 +972,10 @@ function drawCall(brs){
   $('cBr').onchange=function(){CF.br=this.value;loadCallPrices().then(function(){drawCall(brs)})};
   $('cType').onchange=function(){CF.type=this.value;cfSave()};
   $('cName').oninput=function(){CF.name=this.value;cfSave()};
+  if($('cAddr'))$('cAddr').oninput=function(){CF.addr=this.value;cfSave()};
+  if($('cFloor'))$('cFloor').oninput=function(){CF.floor=this.value;cfSave()};
+  if($('cApt'))$('cApt').oninput=function(){CF.apt=this.value;cfSave()};
+  if($('cLand'))$('cLand').oninput=function(){CF.land=this.value;cfSave()};
   $('cPhone').oninput=function(){CF.phone=this.value;cfSave()};
   if($('cQ'))$('cQ').oninput=function(){CF.q=this.value;var v=this.value;drawCall(brs);var e=$('cQ');if(e){e.focus();e.setSelectionRange(v.length,v.length)}};
   if($('cLook'))$('cLook').onclick=function(){
@@ -995,14 +1002,21 @@ function sendCall(brs){
   var b=$('cSend'),x=$('cErr');x.classList.add('hide');
   CF.name=$('cName').value.trim();CF.phone=$('cPhone').value.trim();CF.pay=$('cPay').value;CF.type=$('cType').value;
   var ks=Object.keys(CF.cart);
+  CF.addr=($('cAddr')?$('cAddr').value:'').trim();CF.floor=($('cFloor')?$('cFloor').value:'').trim();
+  CF.apt=($('cApt')?$('cApt').value:'').trim();CF.land=($('cLand')?$('cLand').value:'').trim();
   if(!ks.length){x.textContent='السلة فاضية';x.classList.remove('hide');return}
-  if(!CF.name){x.textContent='اكتب اسم العميل';x.classList.remove('hide');return}
+  var miss=[];
+  if(!CF.name)miss.push('اسم العميل');
+  if(!CF.phone)miss.push('تليفون العميل');
+  if(!CF.addr)miss.push('عنوان العميل');
+  if(miss.length){x.textContent='ناقص: '+miss.join(' · ');x.classList.remove('hide');return}
   b.disabled=true;b.textContent='بيبعت...';
   api('/rest/v1/shifts?branch_id=eq.'+CF.br+'&status=eq.open&select=id&order=opened_at.desc&limit=1').then(function(sh){
     var sid=(sh&&sh[0]&&sh[0].id)||null;CF.shiftId=sid;
     var base={p_items:ks.map(function(k){return {item_id:k,qty:CF.cart[k],note:(CF.notes[k]||'').trim()||null}}),
       p_payment:CF.pay,p_customer_name:CF.name,p_customer_phone:CF.phone||null,
-      p_notes:null,p_branch_id:CF.br,p_channel:'callcenter',p_order_type:CF.type};
+      p_notes:null,p_branch_id:CF.br,p_channel:'callcenter',p_order_type:CF.type,
+      p_address:CF.addr,p_floor:CF.floor||null,p_apartment:CF.apt||null,p_landmark:CF.land||null};
     var send=function(pl){return api('/rest/v1/rpc/create_order',{method:'POST',body:pl})};
     var withShift=Object.assign({},base);
     if(sid)withShift.p_shift_id=sid;
