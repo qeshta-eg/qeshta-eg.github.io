@@ -531,17 +531,21 @@ function heldRow(o){
 }
 function orderRow(o){
   var tm='';try{tm=new Date(o.at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}catch(e){}
-  var paid=(o.kind==='paid');
-  var st=paid?'تم':((o.status==='cancelled')?'ملغي':'نشط');
-  var stc=paid?'#0a7a3d':((o.status==='cancelled')?'#c0392b':'#0a7a3d');
+  var paid=(o.kind==='paid')||(o.kind==='db'&&(o.status==='completed'||o.status==='paid'||o.status==='delivered'));
+  var canc=(o.status==='cancelled'||o.status==='canceled');
+  var st=paid?'تم':(canc?'ملغي':'نشط');
+  var stc=paid?'#0a7a3d':(canc?'#c0392b':'#e8a33d');
   var typ=o.order_type==='delivery'?'توصيل':'استلام';
-  var h='<div class="hrow" '+(paid?'':'data-hold="'+esc(o.id)+'" ')+'style="padding:10px 2px;border-top:1px solid #eee">'
+  var h='<div class="hrow" '+((paid||o.kind==='db')?'':'data-hold="'+esc(o.id)+'" ')+'style="padding:10px 2px;border-top:1px solid #eee">'
    +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">'
-   +'<div style="font-weight:800">'+(paid?'فاتورة #':'طلب #')+esc(String(o.no||'—'))+' · '+typ+(o.call?' · نداء '+esc(String(o.call)):'')+'</div>'
+   +'<div style="font-weight:800">'+(paid?'فاتورة #':'طلب #')+esc(String(o.no||'—'))+' · '+typ+(o.call?' · نداء '+esc(String(o.call)):'')+(o.channel==='callcenter'?' · كول سنتر':'')+'</div>'
    +'<div style="font-weight:800;color:'+stc+'">'+st+'</div></div>'
    +(o.txt?'<div style="font-size:13px;color:#444;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(o.txt)+'</div>':'')
    +'<div style="font-size:12px;color:#8a6a8a;margin-top:2px">'+esc(tm)+' · '+money(o.total||0)+(paid&&o.pay?' · '+(PAY_AR[o.pay]||o.pay):'')+((!paid&&o.status==='cancelled'&&o.reason)?' · السبب: '+esc(o.reason):'')+'</div>';
-  if(!paid&&o.status!=='cancelled'){
+  if(o.kind==='db'&&!paid&&!canc){
+    h+='<div style="display:flex;gap:8px;margin-top:8px"><button class="btnp" data-dclose="'+esc(o.id)+'" data-dst="completed" type="button" style="border-color:#0a7a3d;color:#0a7a3d">تم</button>'
+     +'<button class="btnp" data-dclose="'+esc(o.id)+'" data-dst="canceled" type="button" style="border-color:#c0392b;color:#c0392b">ملغي</button></div>';
+  }else if(!paid&&o.kind!=='db'&&!canc){
     h+='<div style="display:flex;gap:8px;margin-top:8px"><button class="btnp" data-open="'+esc(o.id)+'" type="button">فتح</button>'
      +'<button class="btnp" data-cancel="'+esc(o.id)+'" type="button" style="border-color:#c0392b;color:#c0392b">إلغاء</button></div>';
   }
@@ -567,15 +571,24 @@ function viewHeld(){
     b.onclick=function(){S.heldTab=b.getAttribute('data-ht');viewHeld()};
   });
   var day=cairoDay(new Date());
-  api('/rest/v1/orders?select=id,order_no,call_no,created_at,total,status,payment_method,order_type&cashier_id=eq.'+S.prof.id+'&order=created_at.desc&limit=200').then(function(rows){
-    var paid=(rows||[]).filter(function(o){return cairoDay(new Date(o.created_at))===day}).map(function(o){
-      return {kind:'paid',id:o.id,no:o.order_no,call:o.call_no,at:o.created_at,total:o.total,pay:o.payment_method,status:o.status,order_type:o.order_type};
+  var oq='/rest/v1/orders?select=id,order_no,call_no,created_at,total,status,channel,payment_method,order_type&order=created_at.desc&limit=200';
+  if(S.prof.branch_id)oq+='&branch_id=eq.'+S.prof.branch_id;else oq+='&cashier_id=eq.'+S.prof.id;
+  api(oq).then(function(rows){
+    var todayRows=(rows||[]).filter(function(o){return cairoDay(new Date(o.created_at))===day});
+    var paid=todayRows.filter(function(o){return o.status==='completed'||o.status==='paid'||o.status==='delivered'}).map(function(o){
+      return {kind:'paid',id:o.id,no:o.order_no,call:o.call_no,at:o.created_at,total:o.total,pay:o.payment_method,status:o.status,order_type:o.order_type,channel:o.channel};
+    });
+    var dbAct=todayRows.filter(function(o){return o.status==='new'||o.status==='preparing'||o.status==='ready'}).map(function(o){
+      return {kind:'db',id:o.id,no:o.order_no,call:o.call_no,at:o.created_at,total:o.total,pay:o.payment_method,status:o.status,order_type:o.order_type,channel:o.channel};
+    });
+    var dbCan=todayRows.filter(function(o){return o.status==='canceled'}).map(function(o){
+      return {kind:'db',id:o.id,no:o.order_no,call:o.call_no,at:o.created_at,total:o.total,pay:o.payment_method,status:o.status,order_type:o.order_type,channel:o.channel};
     });
     var list;
     if(tab==='done')list=paid;
-    else if(tab==='active')list=held.filter(function(o){return o.status!=='cancelled'});
-    else if(tab==='cancelled')list=held.filter(function(o){return o.status==='cancelled'});
-    else list=held.concat(paid);
+    else if(tab==='active')list=held.filter(function(o){return o.status!=='cancelled'}).concat(dbAct);
+    else if(tab==='cancelled')list=held.filter(function(o){return o.status==='cancelled'}).concat(dbCan);
+    else list=held.concat(paid).concat(dbAct).concat(dbCan);
     list.sort(function(a,b){return new Date(b.at||0)-new Date(a.at||0)});
     var box=document.getElementById('ordBody');if(!box)return;
     if(!list.length){box.innerHTML='<div class="card"><div class="msg">'+(tab==='done'?'مفيش فواتير مكتملة النهاردة.':'مفيش طلبات في التاب ده.')+'</div></div>';return}
@@ -585,6 +598,15 @@ function viewHeld(){
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-cancel]'),function(b){
       b.onclick=function(e){e.stopPropagation();cancelHeld(b.getAttribute('data-cancel'))};
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dclose]'),function(b){
+      b.onclick=function(e){e.stopPropagation();
+        var id=b.getAttribute('data-dclose'),stt=b.getAttribute('data-dst'),lbl=b.textContent;
+        b.disabled=true;b.textContent='...';
+        api('/rest/v1/rpc/pos_close_order',{method:'POST',body:{p_order_id:id,p_status:stt}})
+          .then(function(){viewHeld()})
+          .catch(function(er){b.disabled=false;b.textContent=lbl;alert(arErr(er))});
+      };
     });
   }).catch(function(e){
     var box=document.getElementById('ordBody');
@@ -1023,7 +1045,7 @@ function printReceipt(o,lines){
   var typ=(o.order_type==='delivery')?'توصيل':'استلام';
   var note=(o.notes||SF.note||'').trim();
   var h='<div class="rc"><div class="rt">قشطة</div><div class="rs">'+esc(brName)+'</div>'+
-    '<div class="rs">فاتورة رقم '+esc(o.order_no)+' · '+typ+'</div>'+(o.call_no?'<div class="rt" style="font-size:32px">'+esc(o.call_no)+'</div><div class="rs">رقم النداء</div>':'')+'<div class="rs">'+esc(new Date(o.created_at).toLocaleString('ar-EG'))+'</div><div class="rs">الكاشير: '+esc(S.prof.full_name||S.prof.username)+'</div><hr>';
+    '<div class="rs">فاتورة رقم '+esc(o.order_no)+' · '+typ+'</div>'+(o.call_no?'<div class="rt" style="font-size:32px">'+esc(o.call_no)+'</div><div class="rs">رقم النداء</div>':'')+'<div class="rs">'+esc(new Date(o.created_at).toLocaleString('ar-EG'))+'</div><div class="rs">'+((o&&o.channel==='callcenter')?'كول سنتر: ':'الكاشير: ')+esc(S.prof.full_name||S.prof.username)+'</div><hr>';
   lines.forEach(function(l){h+='<div class="rl"><span>'+esc(l.it.name_ar)+'<br><small>'+nf(l.qty)+(l.it.unit==='kilo'?' كجم':'')+' × '+nf(priceOf(l.it))+(l.pct?' (خصم '+nf(l.pct)+'%)':'')+'</small></span><b>'+nf(l.line)+'</b></div>'});
   h+='<hr><div class="rl"><span>المجموع</span><b>'+nf(o.subtotal)+'</b></div>'+(Number(o.discount_total)>0?'<div class="rl"><span>الخصم</span><b>'+nf(o.discount_total)+'</b></div>':'')+
     '<div class="rl big"><span>الإجمالي</span><b>'+nf(o.total)+' ج.م</b></div><div class="rs">الدفع: '+(PAY_AR[o.payment_method]||o.payment_method)+'</div>'+
@@ -1178,7 +1200,7 @@ function eposSend(ip,cv,drawer){
 }
 function receiptRows(o,lines){
   var br=S.prof.branches?S.prof.branches.name_ar:'';
-  var r=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:br,sz:24},{t:'c',a:'فاتورة رقم '+o.order_no,sz:22},{t:'c',a:new Date(o.created_at).toLocaleString('ar-EG'),sz:20},{t:'c',a:'الكاشير: '+(S.prof.full_name||S.prof.username),sz:20}];
+  var r=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:br,sz:24},{t:'c',a:'فاتورة رقم '+o.order_no,sz:22},{t:'c',a:new Date(o.created_at).toLocaleString('ar-EG'),sz:20},{t:'c',a:((o&&o.channel==='callcenter')?'كول سنتر: ':'الكاشير: ')+(S.prof.full_name||S.prof.username),sz:20}];
   if(o.call_no){r.push({t:'c',a:String(o.call_no),sz:80,b:1});r.push({t:'c',a:'رقم النداء',sz:22})}
   r.push({t:'hr'});
   lines.forEach(function(l){
