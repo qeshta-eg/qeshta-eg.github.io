@@ -234,6 +234,22 @@ body{padding-bottom:58px}
   .sale{grid-template-columns:minmax(0,1fr) 380px}
 }
 </style>
+<style id="ipadfix">
+@media (max-width:1024px){
+ .wrap{padding:10px}
+ .sale{grid-template-columns:minmax(0,1fr) 290px;height:calc(100dvh - 182px);align-items:stretch;gap:10px}
+ .sl{display:flex;flex-direction:column;min-height:0;height:100%}
+ .sale .chips{flex-wrap:nowrap;gap:6px;overflow:visible;padding-bottom:6px}
+ .sale .chips button{flex:1 1 0;min-width:0;padding:0 6px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .sale .chips.sm button{min-height:44px;font-size:14px}
+ .items{flex:1 1 auto;min-height:0;overflow:auto;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:8px}
+ .cr{position:static;height:100%;min-height:0;overflow:auto}
+ .pager{display:flex;gap:10px;align-items:center;justify-content:center;padding:8px 0 2px}
+ .pager button{flex:1;min-height:52px;border-radius:12px;border:1.5px solid var(--bd);background:#fff;font-weight:800;font-size:17px;cursor:pointer}
+ .pager button:disabled{opacity:.45}
+ .pager span{font-weight:800;font-size:16px;min-width:64px;text-align:center}
+}
+</style>
 </head>
 <body>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
@@ -812,13 +828,22 @@ function drawSale(){
     h+='<div class="chips">'+cats.map(function(c){return '<button data-c="'+c.id+'" class="'+(SF.cat===c.id?'on':'')+'">'+esc(c.name_ar)+'</button>'}).join('')+'</div>';
     h+='<div class="chips sm">'+grps.map(function(g){return '<button data-g="'+g.id+'" class="'+(SF.grp===g.id?'on':'')+'">'+esc(g.name_ar)+'</button>'}).join('')+'</div>';
   }
-  h+='<div class="items">'+(!SF.q&&!SF.grp?'<div class="note">اختار قسم فرعي عشان تشوف أصنافه.</div>':items.length?items.map(function(i){var p=itemPct(i);return '<button class="it" data-i="'+i.id+'">'+(i.image_url?'<img src="'+esc(i.image_url)+'" style="width:100%;height:52px;object-fit:cover;border-radius:8px;margin-bottom:4px">':'')+'<span>'+esc(i.name_ar)+'</span><b>'+money(priceOf(i))+(i.unit==='kilo'?' / كيلو':'')+'</b>'+(p?'<em>خصم '+nf(p)+'%</em>':'')+'</button>'}).join(''):'<div class="note">مفيش أصناف.</div>')+'</div></div>';
+  var PS=(window.innerWidth<=1024?(window.innerWidth<=600?12:18):0);
+  var pages=PS?Math.max(1,Math.ceil(items.length/PS)):1;
+  if(SF.pg==null)SF.pg=0;
+  if(SF.pg>pages-1)SF.pg=pages-1;
+  if(SF.pg<0)SF.pg=0;
+  var vis=(PS&&items.length>PS)?items.slice(SF.pg*PS,(SF.pg+1)*PS):items;
+  h+='<div class="items">'+(!SF.q&&!SF.grp?'<div class="note">اختار قسم فرعي عشان تشوف أصنافه.</div>':items.length?vis.map(function(i){var p=itemPct(i);return '<button class="it" data-i="'+i.id+'">'+(i.image_url?'<img src="'+esc(i.image_url)+'" style="width:100%;height:52px;object-fit:cover;border-radius:8px;margin-bottom:4px">':'')+'<span>'+esc(i.name_ar)+'</span><b>'+money(priceOf(i))+(i.unit==='kilo'?' / كيلو':'')+'</b>'+(p?'<em>خصم '+nf(p)+'%</em>':'')+'</button>'}).join(''):'<div class="note">مفيش أصناف.</div>')+'</div>';
+  if(PS&&items.length>PS){h+='<div class="pager"><button type="button" data-pg="prev"'+(SF.pg===0?' disabled':'')+'>السابق</button><span>'+nf(SF.pg+1)+' / '+nf(pages)+'</span><button type="button" data-pg="next"'+(SF.pg>=pages-1?' disabled':'')+'>التالي</button></div>'}
+  h+='</div>';
   h+='<div class="cr"><h2 style="margin:0 0 8px">السلة</h2><div id="cartL"></div></div></div>'+heldBar();
   body(h);
   bindHeldBar();
-  $('sq').oninput=function(){SF.q=this.value.trim();var p=this.selectionStart;drawSale();var e=$('sq');e.focus();try{e.setSelectionRange(p,p)}catch(x){}};
-  Array.prototype.forEach.call(document.querySelectorAll('[data-c]'),function(b){b.onclick=function(){SF.cat=b.getAttribute('data-c');SF.grp=null;viewSave();drawSale()}});
-  Array.prototype.forEach.call(document.querySelectorAll('[data-g]'),function(b){b.onclick=function(){SF.grp=b.getAttribute('data-g')||null;viewSave();drawSale()}});
+  $('sq').oninput=function(){SF.q=this.value.trim();SF.pg=0;var p=this.selectionStart;drawSale();var e=$('sq');e.focus();try{e.setSelectionRange(p,p)}catch(x){}};
+  Array.prototype.forEach.call(document.querySelectorAll('[data-c]'),function(b){b.onclick=function(){SF.cat=b.getAttribute('data-c');SF.grp=null;SF.pg=0;viewSave();drawSale()}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-g]'),function(b){b.onclick=function(){SF.grp=b.getAttribute('data-g')||null;SF.pg=0;viewSave();drawSale()}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pg]'),function(b){b.onclick=function(){if(b.disabled)return;SF.pg=(SF.pg||0)+(b.getAttribute('data-pg')==='next'?1:-1);drawSale()}});
   Array.prototype.forEach.call(document.querySelectorAll('[data-i]'),function(b){b.onclick=function(){addItem(b.getAttribute('data-i'))}});
   drawCart();
 }
