@@ -399,7 +399,7 @@ function start(){
     var brName=p.branches?p.branches.name_ar:'';
     $('whoName').textContent=p.full_name||p.username;
     $('whoRole').textContent=(ROLE_AR[p.role]||p.role)+(brName?' '+brName:'');
-    if(brName&&p.role!=='owner'&&p.role!=='admin'){var hb=$('hdrBrand');if(hb)hb.textContent='قشطة ('+brName+')'}
+    if(brName&&p.role!=='owner'&&p.role!=='admin'){var hb=$('hdrBrand');if(hb)hb.textContent='قشطة '+brName}
     S.tab=(p.role==='owner'||p.role==='admin')?'home':(p.role==='cashier'?'sale':(p.role==='callcenter'?'call':'shift'));
     var ht=hashTab();
     if(ht&&((p.role==='owner'||p.role==='admin')?['home','reports','shifts','orders','customers','call','menu','offers','visits','social','drivers','bset','attend','attendadm','users','branches','account'].indexOf(ht)>-1:['sale','shift','call','held','tables','settings'].indexOf(ht)>-1))S.tab=ht;
