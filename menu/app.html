@@ -942,16 +942,25 @@ function drawCall(brs){
   h+='<div style="display:grid;grid-template-columns:1fr 340px;gap:14px;align-items:start"><div>';
   h+='<div class="card" style="margin-bottom:10px"><label style="margin-top:0">ابحث عن صنف</label><input id="cQ" value="'+esc(CF.q||'')+'" placeholder="اكتب اسم الصنف..."></div>';
   var q=(CF.q||'').trim();
-  cats.forEach(function(c){
-    var cg=gs.filter(function(x){return x.category_id===c.id});
-    var ci=its.filter(function(i){return cg.some(function(x){return x.id===i.group_id})});
-    if(q)ci=its.filter(function(i){return String(i.name_ar||'').indexOf(q)>-1});
-    if(!ci.length)return;
-    if(!q)h+='<h3 style="margin:14px 0 6px">'+esc(c.name_ar)+'</h3>';
-    h+='<div class="itgrid">';
-    ci.forEach(function(i){h+='<button class="itcard" data-add="'+i.id+'"><b>'+esc(i.name_ar)+'</b><span class="pr">'+money(callPrice(i))+(i.unit==='kilo'?' <small>/ كيلو</small>':'')+'</span></button>'});
-    h+='</div>';
-  });
+  var cardHtml=function(i){return '<button class="itcard" data-add="'+i.id+'"><b>'+esc(i.name_ar)+'</b><span class="pr">'+money(callPrice(i))+(i.unit==='kilo'?' <small>/ كيلو</small>':'')+'</span></button>'};
+  if(q){
+    var sr=its.filter(function(i){return String(i.name_ar||'').indexOf(q)>-1});
+    h+='<div class="itgrid">'+sr.map(cardHtml).join('')+'</div>';
+    if(!sr.length)h+='<div class="note">مفيش صنف بالاسم ده.</div>';
+  }else{
+    if(!CF.cat||!cats.some(function(c){return c.id===CF.cat}))CF.cat=cats.length?cats[0].id:null;
+    h+='<div class="chips">'+cats.map(function(c){return '<button type="button" data-ccat="'+c.id+'" class="'+(CF.cat===c.id?'on':'')+'">'+esc(c.name_ar)+'</button>'}).join('')+'</div>';
+    var cgs=gs.filter(function(x){return x.category_id===CF.cat});
+    if(CF.grp&&!cgs.some(function(x){return x.id===CF.grp}))CF.grp=null;
+    h+='<div class="chips">'+cgs.map(function(g){return '<button type="button" data-cgrp="'+g.id+'" class="'+(CF.grp===g.id?'on':'')+'">'+esc(g.name_ar)+'</button>'}).join('')+'</div>';
+    if(!CF.grp){
+      h+='<div class="note">اختار القسم الفرعي تشوف أصنافه.</div>';
+    }else{
+      var gi=its.filter(function(i){return i.group_id===CF.grp});
+      h+='<div class="itgrid">'+gi.map(cardHtml).join('')+'</div>';
+      if(!gi.length)h+='<div class="note">مفيش أصناف في القسم ده.</div>';
+    }
+  }
   h+='</div><div class="card" style="position:sticky;top:70px"><h3 style="margin-top:0">السلة</h3>';
   var ks=Object.keys(CF.cart),tot=0;
   ks.forEach(function(k){var it=its.filter(function(x){return x.id===k})[0];if(it)tot+=callPrice(it)*CF.cart[k]});
@@ -989,6 +998,8 @@ function drawCall(brs){
     }).catch(function(){var e3=$('cLookMsg');if(e3)e3.textContent='مش قادر أدور دلوقتي'});
   };
   Array.prototype.forEach.call(document.querySelectorAll('[data-add]'),function(b){b.onclick=function(){var id=b.getAttribute('data-add');var it=(its||[]).filter(function(x){return x.id===id})[0];if(it&&it.unit==='kilo'){callWeightPad(it);return}CF.cart[id]=(CF.cart[id]||0)+1;cfSave();drawCall(brs)}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ccat]'),function(b){b.onclick=function(){CF.cat=b.getAttribute('data-ccat');CF.grp=null;cfSave();drawCall(brs)}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-cgrp]'),function(b){b.onclick=function(){CF.grp=b.getAttribute('data-cgrp');cfSave();drawCall(brs)}});
   Array.prototype.forEach.call(document.querySelectorAll('[data-plus]'),function(b){b.onclick=function(){var id=b.getAttribute('data-plus');var it=(its||[]).filter(function(x){return x.id===id})[0];if(it&&it.unit==='kilo'){callWeightPad(it);return}CF.cart[id]=(Number(CF.cart[id])||0)+1;cfSave();drawCall(brs)}});
   Array.prototype.forEach.call(document.querySelectorAll('[data-minus]'),function(b){b.onclick=function(){var id=b.getAttribute('data-minus');CF.cart[id]=(Number(CF.cart[id])||0)-1;if(CF.cart[id]<=0){delete CF.cart[id];delete CF.notes[id]}cfSave();drawCall(brs)}});
   Array.prototype.forEach.call(document.querySelectorAll('[data-qty]'),function(inp){inp.onchange=function(){
