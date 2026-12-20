@@ -595,7 +595,8 @@ function viewHeld(){
     +'<button data-ht="all" class="'+(tab==='all'?'on':'')+'">الكل</button>'
     +'<button data-ht="done" class="'+(tab==='done'?'on':'')+'">تم</button>'
     +'<button data-ht="active" class="'+(tab==='active'?'on':'')+'">نشط</button>'
-    +'<button data-ht="cancelled" class="'+(tab==='cancelled'?'on':'')+'">ملغي</button></div>';
+    +'<button data-ht="cancelled" class="'+(tab==='cancelled'?'on':'')+'">ملغي</button>'
+    +'<button data-ht="call" class="'+(tab==='call'?'on':'')+'">مركز اتصال</button></div>';
   out+='<div id="ordBody"><div class="note">بيحمّل...</div></div>'+heldBar();
   body(out);bindHeldBar();
   Array.prototype.forEach.call(document.querySelectorAll('[data-ht]'),function(b){
@@ -619,6 +620,7 @@ function viewHeld(){
     if(tab==='done')list=paid;
     else if(tab==='active')list=held.filter(function(o){return o.status!=='cancelled'}).concat(dbAct);
     else if(tab==='cancelled')list=held.filter(function(o){return o.status==='cancelled'}).concat(dbCan);
+    else if(tab==='call')list=paid.concat(dbAct).concat(dbCan).filter(function(o){return o.channel==='callcenter'});
     else list=held.concat(paid).concat(dbAct).concat(dbCan);
     list.sort(function(a,b){return new Date(b.at||0)-new Date(a.at||0)});
     var box=document.getElementById('ordBody');if(!box)return;
