@@ -1371,7 +1371,63 @@ function viewCall(){
     return loadCallPrices().then(function(){drawCall(brs)});
   }).catch(fail);
 }
+var CALLBRS=null;
+function callWeightPad(it){
+  var oldp=document.getElementById('cwpad');if(oldp&&oldp.parentNode)oldp.parentNode.removeChild(oldp);
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  var cur=CF.cart[it.id]?String(CF.cart[it.id]):'';
+  var up=callPrice(it);
+  var ov=document.createElement('div');ov.id='cwpad';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:10px';
+  var card=document.createElement('div');
+  card.style.cssText='background:#fff;border-radius:18px;width:100%;max-width:540px;max-height:96vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.3)';
+  card.innerHTML='<div style="padding:12px 16px 0;text-align:center"><div style="font-weight:800;font-size:21px">'+esc(it.name_ar)+'</div>'+
+    '<div style="color:#777;font-size:15px">'+money(up)+' / كيلو</div>'+
+    '<div id="cwv" style="font-size:46px;font-weight:800;color:#0e7c7b;line-height:1.1;margin-top:4px">0 كجم</div>'+
+    '<div id="cwp" style="font-size:21px;font-weight:800;color:#444;margin-bottom:4px">= 0 ج.م</div></div>'+
+    '<div id="cwkeys" style="padding:8px 12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>'+
+    '<div id="cwerr" style="color:#c00;font-weight:800;text-align:center;font-size:16px;min-height:22px"></div>'+
+    '<div style="display:flex;gap:10px;padding:8px 12px 14px"><button type="button" id="cwCancel" style="flex:1;min-height:64px;border-radius:14px;border:1.5px solid #d5e3e2;background:#fff;font-weight:800;font-size:19px;cursor:pointer">إلغاء</button>'+
+    '<button type="button" id="cwOk" style="flex:2;min-height:64px;border-radius:14px;border:0;background:#0e7c7b;color:#fff;font-weight:800;font-size:21px;cursor:pointer">تم</button></div>';
+  ov.appendChild(card);document.body.appendChild(ov);
+  var keys=card.querySelector('#cwkeys');
+  function mk(label,extra){
+    var b=document.createElement('button');b.type='button';b.textContent=label;
+    b.style.cssText='min-height:64px;border:1.5px solid #d5e3e2;background:#fff;border-radius:14px;font-size:27px;font-weight:800;cursor:pointer'+(extra||'');
+    return b;
+  }
+  ['7','8','9','4','5','6','1','2','3','.','0','\u232B'].forEach(function(k){
+    var b=mk(k, k==='\u232B'?';color:#c00':'');
+    b.onclick=function(){tap(k)};
+    keys.appendChild(b);
+  });
+  var clr=mk('مسح',';grid-column:1/-1;font-size:20px;min-height:56px');
+  clr.onclick=function(){cur='';paint()};
+  keys.appendChild(clr);
+  function val(){return parseFloat(cur||'0')||0}
+  function paint(){
+    card.querySelector('#cwv').textContent=(cur||'0')+' كجم';
+    card.querySelector('#cwp').textContent='= '+money(up*val());
+    card.querySelector('#cwerr').textContent='';
+  }
+  function tap(k){
+    if(k==='\u232B'){cur=cur.slice(0,-1)}
+    else if(k==='.'){if(cur.indexOf('.')<0)cur=(cur||'0')+'.'}
+    else{if(cur.replace('.','').length>=5)return;cur=(cur==='0'?k:cur+k)}
+    paint();
+  }
+  function close(){if(ov.parentNode)ov.parentNode.removeChild(ov)}
+  card.querySelector('#cwCancel').onclick=close;
+  card.querySelector('#cwOk').onclick=function(){
+    var v=val();
+    if(!(v>0)){card.querySelector('#cwerr').textContent='اكتب وزن أكبر من صفر';return}
+    CF.cart[it.id]=Math.round(v*1000)/1000;
+    close();cfSave();drawCall(CALLBRS);
+  };
+  paint();
+}
 function drawCall(brs){
+  CALLBRS=brs;
   var m=S.menu,its=(m&&m.items)||[],gs=(m&&m.grps)||[],cats=(m&&m.cats)||[];
   CF.notes=CF.notes||{};
   var h='<h2 style="margin-top:0">الكول سنتر</h2>';
@@ -1434,8 +1490,8 @@ function drawCall(brs){
       else{var e2=$('cLookMsg');if(e2)e2.textContent='مفيش عميل بالرقم ده قبل كده — اكتب الاسم'}
     }).catch(function(){var e3=$('cLookMsg');if(e3)e3.textContent='مش قادر أدور دلوقتي'});
   };
-  Array.prototype.forEach.call(document.querySelectorAll('[data-add]'),function(b){b.onclick=function(){var id=b.getAttribute('data-add');CF.cart[id]=(CF.cart[id]||0)+1;cfSave();drawCall(brs)}});
-  Array.prototype.forEach.call(document.querySelectorAll('[data-plus]'),function(b){b.onclick=function(){var id=b.getAttribute('data-plus');CF.cart[id]=(Number(CF.cart[id])||0)+1;cfSave();drawCall(brs)}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-add]'),function(b){b.onclick=function(){var id=b.getAttribute('data-add');var it=(its||[]).filter(function(x){return x.id===id})[0];if(it&&it.unit==='kilo'){callWeightPad(it);return}CF.cart[id]=(CF.cart[id]||0)+1;cfSave();drawCall(brs)}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-plus]'),function(b){b.onclick=function(){var id=b.getAttribute('data-plus');var it=(its||[]).filter(function(x){return x.id===id})[0];if(it&&it.unit==='kilo'){callWeightPad(it);return}CF.cart[id]=(Number(CF.cart[id])||0)+1;cfSave();drawCall(brs)}});
   Array.prototype.forEach.call(document.querySelectorAll('[data-minus]'),function(b){b.onclick=function(){var id=b.getAttribute('data-minus');CF.cart[id]=(Number(CF.cart[id])||0)-1;if(CF.cart[id]<=0){delete CF.cart[id];delete CF.notes[id]}cfSave();drawCall(brs)}});
   Array.prototype.forEach.call(document.querySelectorAll('[data-qty]'),function(inp){inp.onchange=function(){
     var id=inp.getAttribute('data-qty'),v=parseFloat(String(inp.value).replace(',','.'));
