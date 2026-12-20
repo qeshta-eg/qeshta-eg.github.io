@@ -1516,7 +1516,11 @@ function parseCsv(text){
   return rows;
 }
 function viewCustomers(){
-  api('/rest/v1/orders?select=customer_name,customer_phone,total,created_at&customer_phone=not.is.null&order=created_at.desc&limit=1000').then(function(os){
+  Promise.all([
+    api('/rest/v1/orders?select=customer_name,customer_phone,total,created_at&customer_phone=not.is.null&order=created_at.desc&limit=1000'),
+    api('/rest/v1/customers?select=name,phone,address,branch&limit=5000').catch(function(){return []})
+  ]).then(function(rr){
+    var os=rr[0]||[],cst=rr[1]||[];
     var by={};(os||[]).forEach(function(o){
       var k=(o.customer_phone||'').trim();if(!k)return;
       if(!by[k])by[k]={name:o.customer_name||'',n:0,sum:0,last:o.created_at};
@@ -1524,7 +1528,11 @@ function viewCustomers(){
       if(o.customer_name&&!by[k].name)by[k].name=o.customer_name;
       if(o.created_at>by[k].last)by[k].last=o.created_at;
     });
-    var rows=Object.keys(by).map(function(k){var v=by[k];v.phone=k;return v}).sort(function(a,b){return b.last>a.last?1:-1});
+    cst.forEach(function(c){var k=(c.phone||'').trim();if(!k)return;if(!by[k])by[k]={name:c.name||'',n:0,sum:0,last:null};if(!by[k].name&&c.name)by[k].name=c.name});
+    var rows=Object.keys(by).map(function(k){var v=by[k];v.phone=k;return v}).sort(function(a,b){
+      if(a.last&&b.last)return a.last>b.last?-1:1;
+      if(a.last)return -1;if(b.last)return 1;return (a.name||'').localeCompare(b.name||'','ar');
+    });
     var h='<h2 style="margin-top:0">العملاء <small class="note">('+rows.length+')</small></h2>';
     h+='<div class="ofilter"><button class="mini" id="cuExp">تصدير Excel</button><button class="mini" id="cuImp">استيراد عملاء</button><input type="file" id="cuFile" accept=".csv,.txt" style="display:none"></div><div id="cuRes"></div>';
     if(!rows.length)h+='<div class="msg">لسه مفيش عملاء مسجلين من الأوردرات.</div>';
