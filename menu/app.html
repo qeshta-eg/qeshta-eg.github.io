@@ -2225,6 +2225,25 @@ function bindCatActions(cat,gs,catItems){
     });
   };
 }
+function confirmBox(title,note,okLabel,cb){
+  var old=document.getElementById('cfm');if(old&&old.parentNode)old.parentNode.removeChild(old);
+  var ov=document.createElement('div');ov.id='cfm';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+  var card=document.createElement('div');
+  card.style.cssText='background:#fff;border-radius:18px;padding:20px;max-width:430px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)';
+  card.innerHTML='<h2 style="margin:0 0 8px;font-size:19px">'+title+'</h2><div class="note" style="margin-bottom:12px">'+note+'</div>'+
+    '<div id="cfmErr" class="err hide"></div>'+
+    '<div style="display:flex;gap:10px;margin-top:14px"><button class="btn" id="cfmOk" style="flex:1">'+(okLabel||'تمام')+'</button><button class="btn sec" id="cfmNo" style="flex:1">إلغاء</button></div>';
+  ov.appendChild(card);document.body.appendChild(ov);
+  var close=function(){if(ov.parentNode)ov.parentNode.removeChild(ov)};
+  card.querySelector('#cfmNo').onclick=close;
+  card.querySelector('#cfmOk').onclick=function(){
+    var b=this;b.disabled=true;b.textContent='...';
+    var done=function(m){close();if(m)MF.msg=m;viewMenu()};
+    var fail=function(e){b.disabled=false;b.textContent=(okLabel||'تمام');var x=card.querySelector('#cfmErr');x.textContent=arErr(e);x.classList.remove('hide')};
+    cb(done,fail);
+  };
+}
 function mountDanger(id,items){
   var box=$('mDel');if(!box)return;
   var it=items.filter(function(x){return x.id===id})[0]||{};
