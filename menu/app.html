@@ -1497,6 +1497,24 @@ function viewDaily(){
 }
 var OPEN_O=null;
 var DAYBR='';
+function parseCsv(text){
+  var rows=[],row=[],cur='',q=false;
+  for(var i=0;i<text.length;i++){
+    var ch=text[i];
+    if(q){
+      if(ch==='"'){ if(text[i+1]==='"'){cur+='"';i++} else q=false }
+      else cur+=ch;
+    }else{
+      if(ch==='"')q=true;
+      else if(ch===','){row.push(cur);cur=''}
+      else if(ch==='\n'){row.push(cur);rows.push(row);row=[];cur=''}
+      else if(ch==='\r'){}
+      else cur+=ch;
+    }
+  }
+  if(cur!==''||row.length){row.push(cur);rows.push(row)}
+  return rows;
+}
 function viewCustomers(){
   api('/rest/v1/orders?select=customer_name,customer_phone,total,created_at&customer_phone=not.is.null&order=created_at.desc&limit=1000').then(function(os){
     var by={};(os||[]).forEach(function(o){
@@ -1508,7 +1526,7 @@ function viewCustomers(){
     });
     var rows=Object.keys(by).map(function(k){var v=by[k];v.phone=k;return v}).sort(function(a,b){return b.last>a.last?1:-1});
     var h='<h2 style="margin-top:0">العملاء <small class="note">('+rows.length+')</small></h2>';
-    h+='<div class="ofilter"><button class="mini" id="cuExp">تصدير Excel</button></div>';
+    h+='<div class="ofilter"><button class="mini" id="cuExp">تصدير Excel</button><button class="mini" id="cuImp">استيراد عملاء</button><input type="file" id="cuFile" accept=".csv,.txt" style="display:none"></div><div id="cuRes"></div>';
     if(!rows.length)h+='<div class="msg">لسه مفيش عملاء مسجلين من الأوردرات.</div>';
     else{
       h+='<div class="scroll"><table><tr><th>العميل</th><th>الموبايل</th><th>طلبات</th><th>الإجمالي</th><th>آخر طلب</th></tr>';
@@ -1518,6 +1536,46 @@ function viewCustomers(){
       h+='</table></div>';
     }
     body(h);
+    if($('cuImp'))$('cuImp').onclick=function(){$('cuFile').click()};
+    if($('cuFile'))$('cuFile').onchange=function(){
+      var f=this.files&&this.files[0];if(!f)return;
+      var box=$('cuRes');box.innerHTML='<div class="note">بيقرا الملف...</div>';
+      var rd=new FileReader();
+      rd.onload=function(){
+        var txt=String(rd.result||'').replace(/^\ufeff/,'');
+        var rows=parseCsv(txt);
+        if(!rows.length){box.innerHTML='<div class="err">الملف فاضي.</div>';return}
+        var head=rows[0].map(function(x){return String(x).trim().toLowerCase()});
+        var idx=function(names){for(var i=0;i<names.length;i++){var k=head.indexOf(names[i]);if(k>=0)return k}return -1};
+        var iN=idx(['name','الاسم','اسم العميل','customer','customer_name']);
+        var iP=idx(['phone','mobile','الموبايل','التليفون','رقم الموبايل','phone_number','customer_phone']);
+        var iA=idx(['address','العنوان','customer_address']);
+        var iB=idx(['branch','الفرع']);
+        if(iP<0){box.innerHTML='<div class="err">مفيش عمود للموبايل في الملف. لازم يكون فيه عمود اسمه phone أو الموبايل.</div>';return}
+        var payload=[];
+        for(var r=1;r<rows.length;r++){
+          var row=rows[r];if(!row||!row.length)continue;
+          if(!String(row[iP]||'').trim()&&!(iN>=0&&String(row[iN]||'').trim()))continue;
+          payload.push({row:r+1,name:iN>=0?String(row[iN]||'').trim():'',phone:String(row[iP]||'').trim(),
+                        address:iA>=0?String(row[iA]||'').trim():'',branch:iB>=0?String(row[iB]||'').trim():''});
+        }
+        if(!payload.length){box.innerHTML='<div class="err">مفيش صفوف فيها بيانات.</div>';return}
+        box.innerHTML='<div class="note">بيرفع '+payload.length+' عميل...</div>';
+        api('/rest/v1/rpc/pos_import_customers',{method:'POST',body:{p_rows:payload}}).then(function(res){
+          var rej=(res&&res.rejected)||[];
+          var out='<div class="card"><h2 style="margin-top:0">نتيجة الاستيراد</h2>'+
+            '<div class="msg">اتضاف: '+((res&&res.added)||0)+' · اتحدّث: '+((res&&res.updated)||0)+' · اترفض: '+rej.length+'</div>';
+          if(rej.length){
+            out+='<div class="scroll" style="margin-top:10px"><table><tr><th>الصف</th><th>الاسم</th><th>السبب</th></tr>'+
+              rej.map(function(x){return '<tr><td>'+esc(x.row)+'</td><td>'+esc(x.name||'—')+'</td><td>'+esc(x.reason||'')+'</td></tr>'}).join('')+'</table></div>';
+          }
+          out+='</div>';
+          box.innerHTML=out;
+          $('cuFile').value='';
+        }).catch(function(e){box.innerHTML='<div class="err">'+esc(arErr(e))+'</div>'});
+      };
+      rd.readAsText(f,'utf-8');
+    };
     if($('cuExp'))$('cuExp').onclick=function(){
       var b=this;b.disabled=true;b.textContent='بيجهز...';
       try{
