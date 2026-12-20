@@ -1434,18 +1434,15 @@ function sendCall(brs){
   if(!ks.length){x.textContent='السلة فاضية';x.classList.remove('hide');return}
   if(!CF.name){x.textContent='اكتب اسم العميل';x.classList.remove('hide');return}
   b.disabled=true;b.textContent='بيبعت...';
-  api('/rest/v1/shifts?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=id').then(function(sh){
-    if(!sh||!sh.length)throw new Error('لازم تفتح شيفت الأول');
-    return api('/rest/v1/rpc/create_order',{method:'POST',body:{
+  api('/rest/v1/rpc/create_order',{method:'POST',body:{
       p_items:ks.map(function(k){return {item_id:k,qty:CF.cart[k],note:(CF.notes[k]||'').trim()||null}}),
       p_payment:CF.pay,p_customer_name:CF.name,p_customer_phone:CF.phone||null,
-      p_notes:null,p_branch_id:CF.br,p_channel:'callcenter',p_order_type:CF.type}});
-  }).then(function(o){
+      p_notes:null,p_branch_id:CF.br,p_channel:'callcenter',p_order_type:CF.type}}).then(function(o){
     cfClear();
     var bn=(brs||[]).filter(function(z){return z.id===CF.br})[0];
     body('<div class="card" style="max-width:560px;margin:0 auto"><div class="msg">اتسجل الطلب رقم '+esc(String(o.order_no||''))+' — '+(bn?esc(bn.name_ar):'')+'<br>الإجمالي '+money(o.total)+'</div>'+
       '<button class="btn" id="cNew">طلب جديد</button></div>');
-    $('cNew').onclick=function(){viewCall()};
+    $('cNew').onclick=function(){S.tab='call';try{history.replaceState(null,'','#call')}catch(e){};viewCall()};
   }).catch(function(e){b.disabled=false;b.textContent='أرسل الطلب';x.textContent=arErr(e);x.classList.remove('hide')});
 }
 
