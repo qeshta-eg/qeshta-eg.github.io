@@ -1508,6 +1508,7 @@ function viewCustomers(){
     });
     var rows=Object.keys(by).map(function(k){var v=by[k];v.phone=k;return v}).sort(function(a,b){return b.last>a.last?1:-1});
     var h='<h2 style="margin-top:0">العملاء <small class="note">('+rows.length+')</small></h2>';
+    h+='<div class="ofilter"><button class="mini" id="cuExp">تصدير Excel</button></div>';
     if(!rows.length)h+='<div class="msg">لسه مفيش عملاء مسجلين من الأوردرات.</div>';
     else{
       h+='<div class="scroll"><table><tr><th>العميل</th><th>الموبايل</th><th>طلبات</th><th>الإجمالي</th><th>آخر طلب</th></tr>';
@@ -1517,6 +1518,24 @@ function viewCustomers(){
       h+='</table></div>';
     }
     body(h);
+    if($('cuExp'))$('cuExp').onclick=function(){
+      var b=this;b.disabled=true;b.textContent='بيجهز...';
+      try{
+        var C=function(v,st){return {v:v,s:st||0}};
+        var out=[[C('قشطة — العملاء',3)],[C('التاريخ',1),C(cairoDay(new Date()),0)],[C('عدد العملاء',1),C(rows.length,0)],[]];
+        out.push([C('العميل',2),C('الموبايل',2),C('عدد الطلبات',2),C('إجمالي الشراء',2),C('آخر طلب',2)]);
+        rows.forEach(function(v){out.push([C(v.name||'',0),C(v.phone,0),C(v.n,0),C(Math.round(v.sum*100)/100,0),C(String(v.last||'').slice(0,10),0)])});
+        var buf=qxBuildXlsx(out,[{w:26},{w:16},{w:12},{w:14},{w:14}],'العملاء');
+        var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+        a.download='qeshta-customers-'+cairoDay(new Date())+'.xlsx';a.click();
+        b.disabled=false;b.textContent='تصدير Excel';
+      }catch(e){
+        var lines=['العميل,الموبايل,عدد الطلبات,إجمالي الشراء,آخر طلب'].concat(rows.map(function(v){return [v.name||'',v.phone,v.n,Math.round(v.sum*100)/100,String(v.last||'').slice(0,10)].join(',')}));
+        var a2=document.createElement('a');a2.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+        a2.download='qeshta-customers-'+cairoDay(new Date())+'.csv';a2.click();
+        b.disabled=false;b.textContent='تصدير Excel';
+      }
+    };
   }).catch(fail);
 }
 var APPB='https://llpvfjpnrcyklgtdobwi.supabase.co/functions/v1/qsh-owner-bridge';
