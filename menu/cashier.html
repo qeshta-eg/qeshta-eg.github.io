@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-21.1938">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-21.1956">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -141,7 +141,7 @@ body{padding-bottom:58px}
 .it:active{background:var(--tl)}
 .it span{font-weight:700;font-size:17px}.it b{color:var(--td);font-size:16px}
 .it em{position:absolute;left:8px;top:8px;background:#fff3cd;color:#8a6d00;border-radius:8px;font-size:12px;font-style:normal;padding:1px 6px}
-.cr{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:14px;position:sticky;top:76px}
+.cr{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:10px;position:sticky;top:76px}
 .ln{border-bottom:1px solid var(--bd);padding:8px 0}
 .ln1{display:flex;justify-content:space-between;gap:8px}
 .ln2{display:flex;align-items:center;gap:8px;margin-top:6px}
@@ -271,6 +271,22 @@ body{padding-bottom:58px}
 @media (max-width:600px){
  .items{grid-template-columns:repeat(4,minmax(0,1fr))}
  .sale{grid-template-columns:minmax(0,1fr) 210px}
+}
+</style>
+<style id="fixedscreen">
+/* الشاشة ثابتة على قد الشاشة: مفيش scroll للصفحة، السلة والأصناف بس هما اللي بيتحركوا */
+#vApp{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+#vApp>.top{flex:0 0 auto}
+body.sale-lock{height:100dvh;overflow:hidden;overscroll-behavior:none}
+#main.sale-lock{flex:1 1 auto;min-height:0;overflow:hidden;padding:10px 10px calc(62px + env(safe-area-inset-bottom,0px)) 10px!important}
+#main.sale-lock .sale{height:100%;min-height:0;align-items:stretch}
+#main.sale-lock .sale .sl{display:flex;flex-direction:column;min-height:0;height:100%}
+#main.sale-lock .sale .cr{height:100%;min-height:0;overflow:auto;position:static}
+#main.sale-lock .sale .items{flex:1 1 auto;min-height:0;overflow:auto}
+#main.sale-lock .sale .chips{flex:0 0 auto}
+#main.sale-lock .sale .sq{flex:0 0 auto}
+@media (max-width:1180px){
+  #main.sale-lock .sale{grid-template-columns:minmax(0,1fr) 250px}
 }
 </style>
 </head>
@@ -442,6 +458,7 @@ function isMgr(){return S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')}
 
 function render(){
   var p=S.prof,h='';
+  try{document.body.classList.remove('sale-lock');var _m=document.getElementById('main');if(_m)_m.classList.remove('sale-lock')}catch(e){}
   if(isMgr()){if(['home','reports','shifts','orders','customers','call','menu','offers','visits','social','drivers','bset','attend','attendadm','users','branches','account'].indexOf(S.tab)<0)S.tab='home';viewManager();return}
   var tabs=[];
   /* cashier: no top tabs — the bottom bar is the navigation */
@@ -909,6 +926,7 @@ function viewSale(){
   }).catch(fail);
 }
 function drawSale(){
+  try{document.body.classList.add('sale-lock');var _m=document.getElementById('main');if(_m)_m.classList.add('sale-lock')}catch(e){}
   var m=S.menu,cats=(m.cats||[]).filter(function(c){return catForBranch(c,S.prof&&S.prof.branch_id)});
   viewLoad();
   try{
