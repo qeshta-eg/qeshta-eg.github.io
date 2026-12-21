@@ -1166,7 +1166,8 @@ function viewUsers(){
       h+='<tr><td><b>'+esc(u.full_name||u.username)+'</b></td><td dir="ltr" style="font-size:13.5px">'+esc(u.username||'')+'</td>'+
         '<td>'+esc(u.branch||'—')+'</td><td style="font-size:13px">'+chipsOf(u)+'</td>'+
         '<td><span class="pill '+(u.active?'o':'c')+'">'+(u.active?'شغال':'موقوف')+'</span></td>'+
-        '<td><button class="mini" data-ed="'+u.id+'">تعديل</button></td></tr>';
+        '<td><button class="mini" data-ed="'+u.id+'">تعديل</button>'+
+          ((u.role==='owner'||u.id===S.sess.uid)?'':'<button class="mini" data-del="'+u.id+'" style="margin-inline-start:6px;background:#dc2626;border-color:#dc2626;color:#fff">حذف</button>')+'</td></tr>';
     });
     h+='</table></div>';
     h+='<div class="card" style="max-width:640px;margin:18px auto 0"><h2 style="margin-top:0">إضافة مستخدم</h2>'+
@@ -1178,6 +1179,7 @@ function viewUsers(){
       '<div id="serr" class="err hide"></div><button class="btn" id="uSave">أضف المستخدم</button></div>';
     body(h);
     Array.prototype.forEach.call(document.querySelectorAll('[data-ed]'),function(b){b.onclick=function(){editUser(us.filter(function(x){return x.id===b.getAttribute('data-ed')})[0],br,PERMS,pOf,roleFor,boxes,readBoxes)}});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-del]'),function(b){b.onclick=function(){delUser(us.filter(function(x){return x.id===b.getAttribute('data-del')})[0])}});
     $('uPeye').onclick=function(){var i=$('uP'),s2=i.type==='password';i.type=s2?'text':'password';this.textContent=s2?'إخفاء':'إظهار'};
     $('uSave').onclick=function(){
       var b=this,x=$('serr');x.classList.add('hide');
@@ -1193,6 +1195,23 @@ function viewUsers(){
         .catch(function(e){b.disabled=false;b.textContent='أضف المستخدم';x.textContent=arErr(e);x.classList.remove('hide')});
     };
   }).catch(fail);
+}
+
+function delUser(u){
+  if(!u)return;
+  if(u.role==='owner'){alert('حساب الأونر مينفعش يتمسح');return}
+  var h='<h2 style="margin-top:0">حذف مستخدم</h2>'+
+    '<div class="note">هتمسح حساب <b>'+esc(u.full_name||u.username)+'</b> (اسم الدخول: '+esc(u.username||'')+') خالص. مش هيعرف يدخل تاني. الطلبات القديمة بتفضل زي ما هي.</div>'+
+    '<div id="dErr" class="err hide"></div>'+
+    '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn" id="dYes" style="flex:1;margin-top:0;background:#dc2626;border-color:#dc2626">امسح الحساب</button><button class="btn sec" id="dNo" style="flex:1;margin-top:0">إلغاء</button></div>';
+  modal(h);
+  $('dNo').onclick=closeModal;
+  $('dYes').onclick=function(){
+    var b=this,x=$('dErr');x.classList.add('hide');b.disabled=true;b.textContent='بيمسح...';
+    api('/rest/v1/rpc/admin_delete_user',{method:'POST',body:{p_user_id:u.id}})
+      .then(function(nm){closeModal();UF.msg='اتمسح الحساب: '+(nm||u.username);viewUsers()})
+      .catch(function(e){b.disabled=false;b.textContent='امسح الحساب';x.textContent=arErr(e);x.classList.remove('hide')});
+  };
 }
 function editUser(u,br,PERMS,pOf,roleFor,boxes,readBoxes){
   if(!u)return;
