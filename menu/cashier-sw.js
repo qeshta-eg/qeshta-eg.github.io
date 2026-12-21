@@ -1,10 +1,10 @@
-/* Qeshta POS cashier service worker — v3 (2026-12-22.0230)
+/* Qeshta POS cashier service worker — v4 (2026-12-22.0240)
    Goal: installable PWA that NEVER serves a stale build.
    - versioned cache name; every old cache is deleted on activate
    - skipWaiting + clients.claim so a new build takes over immediately
    - navigations: network-first (no-store); cache only as an offline fallback
 */
-const BUILD = '2026-12-22.0230';
+const BUILD = '2026-12-22.0240';
 const CACHE = 'qsh-cash-' + BUILD;
 const CORE = ['./cashier.html'];
 
