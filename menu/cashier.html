@@ -11,7 +11,9 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js',{scope:'./'}).catch(function(){})}catch(e){}}
+var QSH_BUILD='2026-12-21.2126';
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
+try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
 <meta name="theme-color" content="#0e7c7b">
 <title>قشطة | نقطة البيع</title>
