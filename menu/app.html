@@ -811,6 +811,12 @@ function viewBranches(){
       '<div class="note">لما تكون مخفية، الكاشير بيفتح ويقفل الشيفت من غير ما يشوف إجمالي المبيعات ولا الفرق. إنت واللي عنده صلاحية «تقارير الفروع» بتشوفوا كل حاجة.</div>'+
       (fl===null?'<div class="msg">الإعداد ده محتاج يتفعّل من قاعدة البيانات الأول (عمود close_numbers_visible).</div>':'')+
       '<button class="btn" id="sSave">احفظ الإعداد</button></div>';
+    h+='<div class="card" style="max-width:640px;margin:0 auto 16px"><h2 style="margin-top:0">باسورد المدير</h2>'+
+      '<div class="note">الباسورد ده بيتطلب من الكاشير في حالتين بس: مرتجع على فاتورة مكتملة، وقفل الشيفت. بيتحفظ مشفّر ومحدش يقدر يقراه، ولا بيتطبع في أي تقرير.</div>'+
+      '<div id="pinSt" class="note">بيتحمّل...</div>'+
+      '<label for="pin1">باسورد جديد (4 أرقام على الأقل)</label><input id="pin1" type="password" inputmode="numeric" autocomplete="new-password" dir="ltr" placeholder="••••">'+
+      '<label for="pin2">تأكيد الباسورد</label><input id="pin2" type="password" inputmode="numeric" autocomplete="new-password" dir="ltr" placeholder="••••">'+
+      '<div id="pinMsg" class="err hide"></div><button class="btn" id="pinSave" type="button">احفظ الباسورد</button></div>';
     h+='<div class="scroll"><table><tr><th>الفرع</th><th>الكود</th><th>العنوان</th><th>التليفون</th><th>آي بي الطابعة</th><th>جهاز الطباعة</th><th>حالة الفرع</th><th></th></tr>';
     bs.forEach(function(b){
       var s2=bst[b.id];
@@ -835,6 +841,20 @@ function viewBranches(){
     h+='<div class="note" style="max-width:640px;margin:6px auto 0">«حالة الفرع» دي بتاعة فتح وقفل الفرع في الأبليكيشن (مش حالة الطباعة). حالة الطباعة الحقيقية في عمود «جهاز الطباعة»: متصل لو البريدج لسه بيبعت خلال آخر ٣ دقايق.</div>';
     body(h);
     var ipOk=function(ip){return !ip||/^[0-9a-zA-Z.\-]+$/.test(ip)};
+    api('/rest/v1/rpc/pos_pin_is_set',{method:'POST',body:{}}).then(function(ok){
+      var el=$('pinSt');if(el)el.innerHTML=ok?'<b style="color:#0a7a3d">الباسورد متسجل ✓</b> — لو نسيتوه، اكتبوا واحد جديد من هنا.':'<b style="color:#c0392b">مفيش باسورد متسجل.</b> لحد ما تحطوه، الكاشير مش هيعرف يعمل مرتجع ولا يقفل شيفت.';
+    }).catch(function(){var el=$('pinSt');if(el)el.textContent='مقدرناش نقرا حالة الباسورد.'});
+    $('pinSave').onclick=function(){
+      var b=this,p1=$('pin1').value.trim(),p2=$('pin2').value.trim(),x=$('pinMsg');
+      x.classList.add('hide');
+      if(p1.length<4){x.textContent='الباسورد لازم 4 أرقام على الأقل.';x.classList.remove('hide');return}
+      if(p1!==p2){x.textContent='التأكيد مش زي الباسورد.';x.classList.remove('hide');return}
+      b.disabled=true;b.textContent='بيحفظ...';
+      api('/rest/v1/rpc/pos_pin_set',{method:'POST',body:{p_pin:p1}})
+        .then(function(){b.disabled=false;b.textContent='اتحفظ ✓';$('pin1').value='';$('pin2').value='';
+          var el=$('pinSt');if(el)el.innerHTML='<b style="color:#0a7a3d">الباسورد متسجل ✓</b> — آخر تحديث دلوقتي.';})
+        .catch(function(e){b.disabled=false;b.textContent='احفظ الباسورد';x.textContent=arErr(e);x.classList.remove('hide')});
+    };
     $('sSave').onclick=function(){
       var b=this;b.disabled=true;b.textContent='بيحفظ...';
       api('/rest/v1/branches?id=not.is.null',{method:'PATCH',body:{close_numbers_visible:($('sClose').value==='true')}})
