@@ -279,7 +279,8 @@ body{padding-bottom:58px}
 #vApp>.top{flex:0 0 auto}
 body.sale-lock{height:100dvh;overflow:hidden;overscroll-behavior:none}
 #main.sale-lock{flex:1 1 auto;min-height:0;overflow:hidden;padding:10px 10px calc(62px + env(safe-area-inset-bottom,0px)) 10px!important}
-#main.sale-lock .sale{height:100%;min-height:0;align-items:stretch}
+#main.sale-lock #body{height:100%;min-height:0;display:flex;flex-direction:column}
+#main.sale-lock .sale{flex:1 1 auto;height:auto;min-height:0;align-items:stretch}
 #main.sale-lock .sale .sl{display:flex;flex-direction:column;min-height:0;height:100%}
 #main.sale-lock .sale .cr{height:100%;min-height:0;overflow:auto;position:static}
 #main.sale-lock .sale .items{flex:1 1 auto;min-height:0;overflow:auto}
