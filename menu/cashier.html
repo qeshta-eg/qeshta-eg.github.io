@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-if('serviceWorker' in navigator){try{navigator.serviceWorker.register('../sw.js',{scope:'/'}).catch(function(){})}catch(e){}}
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js',{scope:'./'}).catch(function(){})}catch(e){}}
 </script>
 <meta name="theme-color" content="#0e7c7b">
 <title>قشطة | نقطة البيع</title>
