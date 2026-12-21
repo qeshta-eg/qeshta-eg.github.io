@@ -162,6 +162,14 @@ td.dt{background:#f9fcfc;white-space:normal;line-height:1.9}
 .xbtn{position:sticky;top:0;float:left;border:0;background:transparent;font-size:26px;line-height:1;color:var(--mu);cursor:pointer;padding:0 4px}
 .bg2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.bg2>div{min-width:0}@media(max-width:620px){.bg2{grid-template-columns:1fr}}
 
+.secact{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.sectbl{width:100%;border-collapse:collapse;font-size:14px}
+.sectbl th,.sectbl td{padding:10px 12px;text-align:right;border-bottom:1px solid #eef2f2;vertical-align:middle}
+.sectbl th{background:#f6fafa;color:#0b4a4f;font-size:13px;font-weight:800}
+.sectbl tr.off td{opacity:.55}
+.sectbl td button{border:1.5px solid var(--bd);background:#fff;border-radius:9px;min-width:34px;min-height:32px;margin-inline-start:4px;cursor:pointer;font-weight:800}
+.secthumb{width:44px;height:44px;object-fit:cover;border-radius:9px;display:block}
+.sectbl .mini{min-height:34px;padding:0 10px}
 .catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:14px 0}
 .cattile{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:18px 16px;text-align:right;cursor:pointer;display:flex;flex-direction:column;gap:8px;min-height:104px;justify-content:center}
 .cattile b{font-size:20px}
@@ -2407,17 +2415,18 @@ function viewMenu(){
         bindCatActions(cat,gs,catItems);
         return;
       }
-      h+='<div class="note">اختار القسم الكبير، وبعدين القسم اللي جواه، وبعدين الصنف اللي عايز تعدّله.</div>';
-      h+='<div class="note" style="max-width:640px;margin:0 auto 6px">الأسهم بتغيّر ترتيب الأقسام في شريط الكاشير عند كل الكاشيرية. «⇤» بيخلّي القسم أول واحد.</div>';
-      h+='<div class="catgrid">';
+      h+='<div class="secact"><button class="btn" id="cAdd" style="margin:0">+ قسم رئيسي جديد</button><button class="btn sec" id="gAddTop" style="margin:0">+ قسم فرعي</button><span class="note" style="margin:0">الترتيب هنا هو ترتيب شريط الأقسام في الكاشير.</span></div>';
+      h+='<div class="card" style="padding:0;overflow:hidden"><table class="sectbl"><thead><tr><th>القسم</th><th>عدد الأصناف</th><th>أقسام فرعية</th><th>الحالة</th><th>الترتيب</th><th>الصورة</th><th></th></tr></thead><tbody>';
       cats.forEach(function(c){
         var gs=grps.filter(function(g){return g.category_id===c.id});
         var n=items.filter(function(i){return gs.some(function(g){return g.id===i.group_id})}).length;
-        h+='<div class="subtile"><button class="cattile'+(c.active?'':' off')+'" data-c="'+c.id+'"><b>'+esc(c.name_ar)+'</b><span>'+gs.length+' قسم فرعي · '+n+' صنف'+(c.active?'':' · مخفي')+'</span></button>'+
-           '<div class="updown"><button data-cu="'+c.id+'" aria-label="فوق">▲</button><button data-cd="'+c.id+'" aria-label="تحت">▼</button><button data-cf="'+c.id+'" aria-label="خليه الأول" style="font-weight:800">⇤</button></div></div>';
+        h+='<tr class="'+(c.active?'':'off')+'"><td><b>'+esc(c.name_ar)+'</b></td><td>'+n+'</td><td>'+gs.length+'</td><td>'+(c.active?'<span class="pill g">ظاهر</span>':'<span class="pill c">مخفي</span>')+'</td>'+
+           '<td><button data-cu="'+c.id+'" aria-label="فوق">▲</button><button data-cd="'+c.id+'" aria-label="تحت">▼</button><button data-cf="'+c.id+'" aria-label="خليه الأول" style="font-weight:800">⇤</button></td>'+
+           '<td>'+(c.image_url?'<img class="secthumb" src="'+esc(c.image_url)+'">':'<span class="note" style="margin:0">مفيش</span>')+'</td>'+
+           '<td style="white-space:nowrap"><button class="mini" data-c="'+c.id+'">فتح</button><button class="mini" data-cph="'+c.id+'">صورة</button></td></tr>';
       });
-      h+='<button class="cattile add" id="cAdd"><b>+ قسم رئيسي جديد</b><span>زي شرقي أو غربي</span></button>';
-      h+='</div>';
+      h+='</tbody></table></div>';
+      h+='<input type="file" id="catPhotoIn" accept="image/*" style="display:none">';
       body(h);
       bindMenuTabs();
       Array.prototype.forEach.call(document.querySelectorAll('[data-c]'),function(b){b.onclick=function(){MF.cat=b.getAttribute('data-c');MF.grp=null;viewMenu()}});
@@ -2431,6 +2440,19 @@ function viewMenu(){
       Array.prototype.forEach.call(document.querySelectorAll('[data-cu]'),function(b){b.onclick=function(e){e.stopPropagation();catMove(b.getAttribute('data-cu'),-1,false)}});
       Array.prototype.forEach.call(document.querySelectorAll('[data-cd]'),function(b){b.onclick=function(e){e.stopPropagation();catMove(b.getAttribute('data-cd'),1,false)}});
       Array.prototype.forEach.call(document.querySelectorAll('[data-cf]'),function(b){b.onclick=function(e){e.stopPropagation();catMove(b.getAttribute('data-cf'),0,true)}});
+      if($('gAddTop'))$('gAddTop').onclick=function(){MF.view='subs';MF.cat=null;MF.grp=null;setTab('menusubs');viewMenu()};
+      var _phId=null;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-cph]'),function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();_phId=b.getAttribute('data-cph');var f=$('catPhotoIn');if(f){f.value='';f.click()}}});
+      if($('catPhotoIn'))$('catPhotoIn').onchange=function(){
+        var f=this.files&&this.files[0];
+        if(!f||!_phId)return;
+        var cid=_phId;
+        toast('بيرفع الصورة...');
+        uploadPhoto('cat-'+cid,f).then(function(pub){
+          return api('/rest/v1/rpc/owner_set_category_image',{method:'POST',body:{p_category:cid,p_url:pub}});
+        }).then(function(){MF.msg='اتحفظت صورة القسم';viewMenu()})
+          .catch(function(e){alert(arErr(e))});
+      };
       $('cAdd').onclick=function(){
         modal('<h2 style="margin-top:0">قسم رئيسي جديد</h2><div class="note">هيظهر في الكاشير كقسم كبير، وتقدر تضيف تحته أقسام فرعية وأصناف.</div><label>اسم القسم</label><input id="aN" placeholder="مثال: عصائر"><div id="aErr" class="err hide"></div><div style="display:flex;gap:10px;margin-top:14px"><button class="btn" id="aOk" style="flex:1">أضف القسم</button><button class="btn sec" id="aNo" style="flex:1">إلغاء</button></div>');
         $('aNo').onclick=closeModal;
