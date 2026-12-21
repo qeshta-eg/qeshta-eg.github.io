@@ -246,6 +246,7 @@ td.dt{background:#f9fcfc;white-space:normal;line-height:1.9}
     <b id="hdrBrand">قشطة</b>
     <div class="who"><div id="whoName"></div><div id="whoRole" style="opacity:.8"></div></div>
     <button id="bAcct" type="button" title="حسابي" aria-label="حسابي">👤</button>
+    <button id="bRef" type="button" title="تحديث" aria-label="تحديث" style="font-size:20px;font-weight:800">⟳</button>
     <button id="bOut" type="button">خروج</button>
   </div>
   <div id="navBd" class="navbd"></div>
@@ -265,6 +266,18 @@ function navClose(){document.body.classList.remove('navopen')}
 function setTab(k){
   S.tab=k;
   try{history.replaceState(null,'','#'+k)}catch(e){}
+}
+function doRefresh(){
+  try{localStorage.setItem('qeshta.refreshed.at',String(Date.now()))}catch(e){}
+  try{
+    if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})})}
+    if(window.caches&&caches.keys){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})})}
+  }catch(e){}
+  location.replace(location.pathname+'?v='+Date.now()+(location.hash||''));
+}
+function afterRefreshToast(){
+  try{var t=Number(localStorage.getItem('qeshta.refreshed.at')||0);
+    if(t&&Date.now()-t<15000){localStorage.removeItem('qeshta.refreshed.at');setTimeout(function(){try{toast('اتحدّث ✓')}catch(e){}},500)}}catch(e){}
 }
 function hashTab(){
   var h=(location.hash||'').replace('#','');
@@ -323,6 +336,7 @@ $('bAcct').addEventListener('click',function(){
   if(!isMgr())return;
   setTab('account');viewManager();
 });
+$('bRef').addEventListener('click',function(e){e.preventDefault();doRefresh()});
 $('bOut').addEventListener('click',function(){
   var t=S.sess&&S.sess.access_token;
   if(t)raw('/auth/v1/logout',{method:'POST',token:t}).catch(function(){});
@@ -355,7 +369,7 @@ function start(){
     S.tab=(p.role==='owner'||p.role==='admin')?'home':(p.role==='cashier'?'sale':(p.role==='callcenter'?'call':'shift'));
     var ht=hashTab();
     if(ht&&((p.role==='owner'||p.role==='admin')?['home','reports','shifts','orders','customers','call','menu','menusubs','menuprd','offers','visits','social','drivers','bset','attend','attendadm','users','branches','account'].indexOf(ht)>-1:['sale','shift','call'].indexOf(ht)>-1))S.tab=ht;
-    Promise.all([loadPerms(),loadCloseFlag()]).then(function(){initSync();show(true);render()}).catch(function(){show(true);render()});
+    Promise.all([loadPerms(),loadCloseFlag()]).then(function(){initSync();show(true);render();afterRefreshToast()}).catch(function(){show(true);render();afterRefreshToast()});
   });
 }
 function isMgr(){return S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')}
