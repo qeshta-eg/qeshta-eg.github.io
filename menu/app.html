@@ -163,6 +163,13 @@ td.dt{background:#f9fcfc;white-space:normal;line-height:1.9}
 .bg2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.bg2>div{min-width:0}@media(max-width:620px){.bg2{grid-template-columns:1fr}}
 
 .secact{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.ulist{display:flex;flex-direction:column;border:1px solid #e6eeee;border-radius:14px;overflow:hidden;background:#fff}
+.urow{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;background:#fff;border:0;border-bottom:1px solid #eef2f2;cursor:pointer;text-align:right;font:inherit}
+.urow:last-child{border-bottom:0}
+.urow:hover{background:#f7fbfb}
+.urow .unm{font-weight:800;font-size:16px;color:#0b4a4f;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.urow .uun{font-size:13px;color:#6b7c7b;direction:ltr;flex:0 1 auto;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.urow .pill{flex:0 0 auto}
 .sectbl{width:100%;border-collapse:collapse;font-size:14px}
 .sectbl th,.sectbl td{padding:10px 12px;text-align:right;border-bottom:1px solid #eef2f2;vertical-align:middle}
 .sectbl th{background:#f6fafa;color:#0b4a4f;font-size:13px;font-weight:800}
@@ -1269,15 +1276,15 @@ function viewUsers(){
     var chipsOf=function(u){var p=pOf(u),on=PERMS.filter(function(x){return p[x[0]]}).map(function(x){return x[1]});return on.length?on.join(' · '):'<span style="opacity:.5">مفيش</span>'};
     var h=(UF.msg?'<div class="msg">'+esc(UF.msg)+'</div>':'');UF.msg='';
     h+='<h2 style="margin-top:0">المستخدمين</h2><div class="note">علّم على اللي الشخص ده يشوفه. اللي مش متعلّم مش هيظهر له خالص، ولا في الكاشير ولا في الداشبورد.</div>';
-    h+='<div class="scroll"><table><tr><th>الاسم</th><th>اسم المستخدم</th><th>الفرع</th><th>الصلاحيات</th><th>الحالة</th><th></th></tr>';
-    us.forEach(function(u){
-      h+='<tr><td><b>'+esc(u.full_name||u.username)+'</b></td><td dir="ltr" style="font-size:13.5px">'+esc(u.username||'')+'</td>'+
-        '<td>'+esc(u.branch||'—')+'</td><td style="font-size:13px">'+chipsOf(u)+'</td>'+
-        '<td><span class="pill '+(u.active?'o':'c')+'">'+(u.active?'شغال':'موقوف')+'</span></td>'+
-        '<td><button class="mini" data-ed="'+u.id+'">تعديل</button>'+
-          ((u.role==='owner'||u.id===S.sess.uid)?'':'<button class="mini" data-del="'+u.id+'" style="margin-inline-start:6px;background:#dc2626;border-color:#dc2626;color:#fff">حذف</button>')+'</td></tr>';
-    });
-    h+='</table></div>';
+    var act=us.filter(function(u){return u.active}),sus=us.filter(function(u){return !u.active});
+    var row=function(u){
+      return '<button type="button" class="urow" data-open="'+u.id+'"><span class="unm">'+esc(u.full_name||u.username)+'</span><span class="uun" dir="ltr">'+esc(u.username||'')+'</span><span class="pill '+(u.active?'o':'c')+'">'+(u.active?'نشط':'موقوف')+'</span></button>';
+    };
+    h+='<div class="ulist">'+act.map(row).join('')+'</div>';
+    if(sus.length){
+      h+='<div style="margin:18px 0 6px"><button type="button" class="mini" id="susToggle" style="min-height:40px;padding:0 14px">موقوفين ('+sus.length+') ▾</button></div>';
+      h+='<div id="susBox" class="ulist" style="display:none">'+sus.map(row).join('')+'</div>';
+    }
     h+='<div class="card" style="max-width:640px;margin:18px auto 0"><h2 style="margin-top:0">إضافة مستخدم</h2>'+
       '<label>الاسم</label><input id="uN" placeholder="مثال: محمود">'+
       '<div class="bg2"><div><label>اسم المستخدم</label><input id="uE" dir="ltr" autocapitalize="none" spellcheck="false"></div>'+
@@ -1286,8 +1293,38 @@ function viewUsers(){
       '<label style="margin-top:14px">الصلاحيات</label><div class="note">الافتراضي للموظف الجديد: طلبات فرعه + الكاشير + فتح وقفل الشيفت. علّم على اللي عايز تديهوله زيادة.</div>'+boxes('n_',DEFPERMS)+
       '<div id="serr" class="err hide"></div><button class="btn" id="uSave">أضف المستخدم</button></div>';
     body(h);
-    Array.prototype.forEach.call(document.querySelectorAll('[data-ed]'),function(b){b.onclick=function(){editUser(us.filter(function(x){return x.id===b.getAttribute('data-ed')})[0],br,PERMS,pOf,roleFor,boxes,readBoxes)}});
+    var openUser=function(u){
+      if(!u)return;
+      editUser(u,br,PERMS,pOf,roleFor,boxes,readBoxes);
+      setTimeout(function(){
+        var c=document.querySelector('#mdl .mdlcard');
+        if(!c||c.querySelector('#uStateBar'))return;
+        var bar=document.createElement('div');bar.id='uStateBar';bar.style.cssText='display:flex;gap:10px;margin-top:16px;border-top:1px solid #eef2f2;padding-top:14px';
+        bar.innerHTML=u.active
+          ?((u.role==='owner'||u.id===S.sess.uid)?'<span class="note" style="margin:0">حساب الأونر مش بيتوقف</span>':'<button class="btn" id="uDelRow" style="flex:1;margin:0;background:#dc2626;border-color:#dc2626">حذف / إيقاف الحساب</button>')
+          :'<button class="btn" id="uReactRow" style="flex:1;margin:0">تفعيل الحساب</button>';
+        c.appendChild(bar);
+        if(bar.querySelector('#uDelRow'))bar.querySelector('#uDelRow').onclick=function(){closeModal();delUser(u)};
+        if(bar.querySelector('#uReactRow'))bar.querySelector('#uReactRow').onclick=function(){
+          var b2=this;b2.disabled=true;b2.textContent='بيفعّل...';
+          api('/rest/v1/rpc/admin_reactivate_user',{method:'POST',body:{p_user_id:u.id}})
+            .then(function(){closeModal();UF.msg='اتفعّل الحساب';viewUsers()})
+            .catch(function(e){b2.disabled=false;b2.textContent='تفعيل الحساب';alert(arErr(e))});
+        };
+      },80);
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-open]'),function(b){b.onclick=function(){openUser(us.filter(function(x){return x.id===b.getAttribute('data-open')})[0])}});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ed]'),function(b){b.onclick=function(){openUser(us.filter(function(x){return x.id===b.getAttribute('data-ed')})[0])}});
     Array.prototype.forEach.call(document.querySelectorAll('[data-del]'),function(b){b.onclick=function(){delUser(us.filter(function(x){return x.id===b.getAttribute('data-del')})[0])}});
+    if($('susToggle'))$('susToggle').onclick=function(){var b=$('susBox');var open=b.style.display!=='none';b.style.display=open?'none':'block';this.textContent=open?('موقوفين ('+sus.length+') ▾'):('موقوفين ('+sus.length+') ▴')};
+    Array.prototype.forEach.call(document.querySelectorAll('[data-react]'),function(b){b.onclick=function(){
+      var u=us.filter(function(x){return x.id===b.getAttribute('data-react')})[0];
+      if(!confirm('ترجّع تفعيل «'+((u&&(u.full_name||u.username))||'')+'»؟'))return;
+      b.disabled=true;b.textContent='بيفعّل...';
+      api('/rest/v1/rpc/admin_reactivate_user',{method:'POST',body:{p_user_id:b.getAttribute('data-react')}})
+        .then(function(){UF.msg='اتفعّل الحساب';viewUsers()})
+        .catch(function(e){b.disabled=false;b.textContent='تفعيل';alert(arErr(e))});
+    }});
     $('uPeye').onclick=function(){var i=$('uP'),s2=i.type==='password';i.type=s2?'text':'password';this.textContent=s2?'إخفاء':'إظهار'};
     $('uSave').onclick=function(){
       var b=this,x=$('serr');x.classList.add('hide');
