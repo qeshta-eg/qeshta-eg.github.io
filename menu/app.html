@@ -769,6 +769,21 @@ function viewNewBranch(){
       .catch(function(e){b.disabled=false;b.textContent='أضف الفرع';var m=(e&&e.message)||'';er.textContent=/duplicate|23505/i.test(m)?'الكود ده مستخدم قبل كده':'مش قادر يضيف الفرع: '+m;er.classList.remove('hide')});
   };
 }
+function relAgo(v){
+  if(!v)return 'مفيش';
+  var t=new Date(v).getTime();if(!t)return 'مفيش';
+  var d=Math.round((Date.now()-t)/1000);
+  if(d<0)d=0;
+  if(d<10)return 'دلوقتي';
+  if(d<60)return 'قبل '+d+' ثانية';
+  var m=Math.round(d/60);
+  if(m<60)return 'قبل '+m+' دقيقة';
+  var h=Math.round(m/60);
+  if(h<24)return 'قبل '+h+' ساعة';
+  var dy=Math.round(h/24);
+  if(dy<30)return 'قبل '+dy+' يوم';
+  try{return new Date(v).toLocaleDateString('ar-EG')}catch(e){return String(v).slice(0,10)}
+}
 function viewBranches(){
   Promise.all([
     api('/rest/v1/branches?select=id,code,name_ar,address_ar,phone,active,sort_order,printer_ip&order=sort_order'),
@@ -786,10 +801,19 @@ function viewBranches(){
       '<div class="note">لما تكون مخفية، الكاشير بيفتح ويقفل الشيفت من غير ما يشوف إجمالي المبيعات ولا الفرق. إنت واللي عنده صلاحية «تقارير الفروع» بتشوفوا كل حاجة.</div>'+
       (fl===null?'<div class="msg">الإعداد ده محتاج يتفعّل من قاعدة البيانات الأول (عمود close_numbers_visible).</div>':'')+
       '<button class="btn" id="sSave">احفظ الإعداد</button></div>';
-    h+='<div class="scroll"><table><tr><th>الفرع</th><th>الكود</th><th>العنوان</th><th>التليفون</th><th>آي بي الطابعة</th><th>جهاز الطباعة</th><th>الحالة</th><th></th></tr>';
+    h+='<div class="scroll"><table><tr><th>الفرع</th><th>الكود</th><th>العنوان</th><th>التليفون</th><th>آي بي الطابعة</th><th>جهاز الطباعة</th><th>حالة الفرع</th><th></th></tr>';
     bs.forEach(function(b){
       var s2=bst[b.id];
-      var dev=s2?(s2.online?'<b style="color:#0a7a3d">شغال</b>':'<b style="color:#c00">مش شغال</b>'+(s2.last_seen?'<br><small style="opacity:.7">آخر مرة: '+esc(tm(s2.last_seen))+'</small>':'')):'<span style="opacity:.55">مفيش جهاز</span>';
+      var dev='<span style="opacity:.55">مفيش جهاز</span>';
+      if(s2){
+        var ago=relAgo(s2.last_seen);
+        if(s2.online){
+          dev='<b style="color:#0a7a3d">متصل</b>'+(s2.ok===false?'<br><small style="color:#b45309;font-weight:700">آخر طباعة فشلت</small>':'')+'<br><small style="opacity:.7">آخر ظهور: '+esc(ago)+'</small>';
+        }else{
+          dev='<b style="color:#c00">مش متصل</b><br><small style="opacity:.7">آخر ظهور: '+esc(ago)+'</small>';
+        }
+        if(s2.last_error)dev+='<br><small style="color:#c00;opacity:.85">'+esc(String(s2.last_error).slice(0,45))+'</small>';
+      }
       h+='<tr><td><b>'+esc(b.name_ar)+'</b></td><td dir="ltr" style="font-size:13px;opacity:.8">'+esc(b.code)+'</td>'+
         '<td style="font-size:13.5px">'+esc(b.address_ar||'—')+'</td><td dir="ltr" style="font-size:13.5px">'+esc(b.phone||'—')+'</td>'+
         (b.printer_ip?'<td dir="ltr" style="font-size:13.5px"><b>'+esc(b.printer_ip)+'</b></td>':'<td><span style="color:#b45309;font-weight:700;font-size:12.5px">مش متظبط</span></td>')+'<td style="font-size:13px">'+dev+'</td>'+
@@ -797,6 +821,7 @@ function viewBranches(){
         '<td><button class="mini" data-ed="'+b.id+'">تعديل</button></td></tr>';
     });
     h+='</table></div>';
+    h+='<div class="note" style="max-width:640px;margin:6px auto 0">«حالة الفرع» دي بتاعة فتح وقفل الفرع في الأبليكيشن (مش حالة الطباعة). حالة الطباعة الحقيقية في عمود «جهاز الطباعة»: متصل لو البريدج لسه بيبعت خلال آخر ٣ دقايق.</div>';
     body(h);
     var ipOk=function(ip){return !ip||/^[0-9a-zA-Z.\-]+$/.test(ip)};
     $('sSave').onclick=function(){
