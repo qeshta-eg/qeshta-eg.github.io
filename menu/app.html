@@ -786,14 +786,15 @@ function relAgo(v){
 }
 function viewBranches(){
   Promise.all([
-    api('/rest/v1/branches?select=id,code,name_ar,address_ar,phone,active,sort_order,printer_ip&order=sort_order'),
+    api('/rest/v1/branches?select=id,code,name_ar,address_ar,phone,active,sort_order,printer_ip&archived=eq.false&order=sort_order'),
     api('/rest/v1/rpc/bridge_status',{method:'POST',body:{}}).catch(function(){return []}),
     api('/rest/v1/branches?select=id,close_numbers_visible').catch(function(){return null})
   ]).then(function(r){
     var bs=r[0]||[],st=r[1]||[],fl=r[2];
     var shown=fl?(fl.some(function(x){return x.close_numbers_visible===true})):null;
     var bst={};st.forEach(function(x){bst[x.branch_id]=x});
-    var h='<h2 style="margin-top:0">الفروع</h2>';
+    var h=(UF.msg?'<div class="msg">'+esc(UF.msg)+'</div>':'');UF.msg='';
+    h+='<h2 style="margin-top:0">الفروع</h2>';
     h+='<div class="note">من هنا بتعدّل اسم الفرع وعنوانه وتليفونه وآي بي طابعة الفرع. الفرع الموقوف مش بيظهر في الكاشير ولا في التقارير. لو محتاج فرع جديد، كلمنا وإحنا نضيفه.</div>';
     h+='<div class="card" style="max-width:640px;margin:0 auto 16px"><h2 style="margin-top:0">إعدادات الكاشير</h2>'+
       '<label>أرقام التقفيلة (إجمالي اليوم والفرق) تظهر للكاشير؟</label>'+
@@ -818,7 +819,8 @@ function viewBranches(){
         '<td style="font-size:13.5px">'+esc(b.address_ar||'—')+'</td><td dir="ltr" style="font-size:13.5px">'+esc(b.phone||'—')+'</td>'+
         (b.printer_ip?'<td dir="ltr" style="font-size:13.5px"><b>'+esc(b.printer_ip)+'</b></td>':'<td><span style="color:#b45309;font-weight:700;font-size:12.5px">مش متظبط</span></td>')+'<td style="font-size:13px">'+dev+'</td>'+
         '<td><span class="pill '+(b.active?'o':'c')+'">'+(b.active?'شغال':'موقوف')+'</span></td>'+
-        '<td><button class="mini" data-ed="'+b.id+'">تعديل</button></td></tr>';
+        '<td><button class="mini" data-ed="'+b.id+'">تعديل</button>'+
+          '<button class="mini" data-delb="'+b.id+'" style="margin-inline-start:6px;background:#dc2626;border-color:#dc2626;color:#fff">حذف</button></td></tr>';
     });
     h+='</table></div>';
     h+='<div class="note" style="max-width:640px;margin:6px auto 0">«حالة الفرع» دي بتاعة فتح وقفل الفرع في الأبليكيشن (مش حالة الطباعة). حالة الطباعة الحقيقية في عمود «جهاز الطباعة»: متصل لو البريدج لسه بيبعت خلال آخر ٣ دقايق.</div>';
@@ -833,7 +835,29 @@ function viewBranches(){
     Array.prototype.forEach.call(document.querySelectorAll('[data-ed]'),function(btn){
       btn.onclick=function(){editBranch(bs.filter(function(x){return x.id===btn.getAttribute('data-ed')})[0])};
     });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-delb]'),function(btn){
+      btn.onclick=function(){delBranch(bs.filter(function(x){return x.id===btn.getAttribute('data-delb')})[0])};
+    });
   }).catch(fail);
+}
+
+function delBranch(b){
+  if(!b)return;
+  var nm=String(b.name_ar||'').trim();
+  var h='<h2 style="margin-top:0">حذف فرع</h2>'+
+    '<div class="note">هتشيل فرع <b>'+esc(nm)+'</b> من القايمة ومن الكاشير. الأوردرات والتقارير القديمة بتفضل زي ما هي باسم الفرع.</div>'+
+    '<label>للتأكيد اكتب اسم الفرع: <b>'+esc(nm)+'</b></label><input id="dbN" autocomplete="off">'+
+    '<div id="dbErr" class="err hide"></div>'+
+    '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn" id="dbYes" style="flex:1;margin-top:0;background:#dc2626;border-color:#dc2626;opacity:.55" disabled>امسح الفرع</button><button class="btn sec" id="dbNo" style="flex:1;margin-top:0">إلغاء</button></div>';
+  modal(h);
+  $('dbNo').onclick=closeModal;
+  $('dbN').oninput=function(){var ok=this.value.trim()===nm;var y=$('dbYes');y.disabled=!ok;y.style.opacity=ok?'1':'.55'};
+  $('dbYes').onclick=function(){
+    var btn=this,x=$('dbErr');x.classList.add('hide');btn.disabled=true;btn.textContent='بيمسح...';
+    api('/rest/v1/rpc/owner_delete_branch',{method:'POST',body:{p_branch_id:b.id}})
+      .then(function(){closeModal();UF.msg='اتشال الفرع: '+nm+' — الأوردرات القديمة زي ما هي';viewBranches()})
+      .catch(function(e){btn.disabled=false;btn.textContent='امسح الفرع';x.textContent=arErr(e);x.classList.remove('hide')});
+  };
 }
 function editBranch(b){
   if(!b)return;
