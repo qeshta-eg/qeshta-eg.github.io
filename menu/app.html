@@ -178,7 +178,10 @@ td.dt{background:#f9fcfc;white-space:normal;line-height:1.9}
 .sectbl th{background:#f6fafa;color:#0b4a4f;font-size:13px;font-weight:800}
 .sectbl tr.off td{opacity:.55}
 .sectbl td button{border:1.5px solid var(--bd);background:#fff;border-radius:9px;min-width:34px;min-height:32px;margin-inline-start:4px;cursor:pointer;font-weight:800}
-.secthumb{width:44px;height:44px;object-fit:cover;border-radius:9px;display:block}
+.phcell{width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border:1.5px dashed #b9cfcd;border-radius:11px;background:#f7fbfb;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;color:#7fa3a1;font-size:22px;font-weight:800;line-height:1}
+.phcell.has{border-style:solid;border-color:#dbe7e5;background:#fff}
+.phcell img{width:100%;height:100%;object-fit:cover;display:block}
+.phdel{width:22px;height:22px;min-width:22px;min-height:22px;padding:0;border:1px solid #e2b4b4;background:#fff;color:#c0392b;border-radius:50%;font-weight:800;font-size:13px;line-height:1;cursor:pointer;margin-inline-start:4px;vertical-align:top}
 .sectbl .mini{min-height:34px;padding:0 10px}
 .sectbl .lnk{background:none;border:0;padding:0;margin:0;font:inherit;font-weight:800;font-size:15px;color:#0b4a4f;cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-width:0;min-height:0}
 .sectbl .lnk:hover{color:#0f7d84}
@@ -2463,8 +2466,8 @@ function viewMenu(){
         var n=items.filter(function(i){return gs.some(function(g){return g.id===i.group_id})}).length;
         h+='<tr class="'+(c.active?'':'off')+'"><td><button type="button" class="lnk" data-c="'+c.id+'">'+esc(c.name_ar)+'</button></td><td>'+n+'</td><td>'+gs.length+'</td><td>'+(c.active?'<span class="pill g">ظاهر</span>':'<span class="pill c">مخفي</span>')+'</td>'+
            '<td><button data-cu="'+c.id+'" aria-label="فوق">▲</button><button data-cd="'+c.id+'" aria-label="تحت">▼</button><button data-cf="'+c.id+'" aria-label="خليه الأول" style="font-weight:800">⇤</button></td>'+
-           '<td>'+(c.image_url?'<img class="secthumb" src="'+esc(c.image_url)+'">':'<span class="note" style="margin:0">مفيش</span>')+'</td>'+
-           '<td style="white-space:nowrap"><button class="mini" data-c="'+c.id+'">فتح</button><button class="mini" data-cph="'+c.id+'">صورة</button></td></tr>';
+           '<td><button type="button" class="phcell'+(c.image_url?' has':'')+'" data-cph="'+c.id+'" title="'+(c.image_url?'تغيير الصورة':'إضافة صورة')+'">'+(c.image_url?'<img src="'+esc(c.image_url)+'" alt="">':'<span>+</span>')+'</button>'+(c.image_url?'<button type="button" class="phdel" data-phdel="'+c.id+'" title="شيل الصورة">×</button>':'')+'</td>'+
+           '<td style="white-space:nowrap"><button class="mini" data-c="'+c.id+'">فتح</button></td></tr>';
       });
       h+='</tbody></table></div>';
       h+='<input type="file" id="catPhotoIn" accept="image/*" style="display:none">';
@@ -2483,7 +2486,13 @@ function viewMenu(){
       Array.prototype.forEach.call(document.querySelectorAll('[data-cf]'),function(b){b.onclick=function(e){e.stopPropagation();catMove(b.getAttribute('data-cf'),0,true)}});
       if($('gAddTop'))$('gAddTop').onclick=function(){MF.view='subs';MF.cat=null;MF.grp=null;setTab('menusubs');viewMenu()};
       var _phId=null;
-      Array.prototype.forEach.call(document.querySelectorAll('[data-cph]'),function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();_phId=b.getAttribute('data-cph');var f=$('catPhotoIn');if(f){f.value='';f.click()}}});
+      Array.prototype.forEach.call(document.querySelectorAll('[data-phdel]'),function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();
+      var id=b.getAttribute('data-phdel');b.disabled=true;
+      api('/rest/v1/rpc/owner_set_category_image',{method:'POST',body:{p_category:id,p_url:''}})
+        .then(function(){MF.msg='اتشالت صورة القسم';viewMenu()})
+        .catch(function(er){b.disabled=false;alert(arErr(er))});
+    }});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cph]'),function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();_phId=b.getAttribute('data-cph');var f=$('catPhotoIn');if(f){f.value='';f.click()}}});
       if($('catPhotoIn'))$('catPhotoIn').onchange=function(){
         var f=this.files&&this.files[0];
         if(!f||!_phId)return;
