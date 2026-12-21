@@ -2394,17 +2394,29 @@ function viewMenu(){
         return;
       }
       h+='<div class="note">اختار القسم الكبير، وبعدين القسم اللي جواه، وبعدين الصنف اللي عايز تعدّله.</div>';
+      h+='<div class="note" style="max-width:640px;margin:0 auto 6px">الأسهم بتغيّر ترتيب الأقسام في شريط الكاشير عند كل الكاشيرية. «⇤» بيخلّي القسم أول واحد.</div>';
       h+='<div class="catgrid">';
       cats.forEach(function(c){
         var gs=grps.filter(function(g){return g.category_id===c.id});
         var n=items.filter(function(i){return gs.some(function(g){return g.id===i.group_id})}).length;
-        h+='<button class="cattile'+(c.active?'':' off')+'" data-c="'+c.id+'"><b>'+esc(c.name_ar)+'</b><span>'+gs.length+' قسم فرعي · '+n+' صنف'+(c.active?'':' · مخفي')+'</span></button>';
+        h+='<div class="subtile"><button class="cattile'+(c.active?'':' off')+'" data-c="'+c.id+'"><b>'+esc(c.name_ar)+'</b><span>'+gs.length+' قسم فرعي · '+n+' صنف'+(c.active?'':' · مخفي')+'</span></button>'+
+           '<div class="updown"><button data-cu="'+c.id+'" aria-label="فوق">▲</button><button data-cd="'+c.id+'" aria-label="تحت">▼</button><button data-cf="'+c.id+'" aria-label="خليه الأول" style="font-weight:800">⇤</button></div></div>';
       });
       h+='<button class="cattile add" id="cAdd"><b>+ قسم رئيسي جديد</b><span>زي شرقي أو غربي</span></button>';
       h+='</div>';
       body(h);
       bindMenuTabs();
       Array.prototype.forEach.call(document.querySelectorAll('[data-c]'),function(b){b.onclick=function(){MF.cat=b.getAttribute('data-c');MF.grp=null;viewMenu()}});
+      var catMove=function(id,dir,first){
+        var body=first?{p_id:id}:{p_id:id,p_dir:dir};
+        var fn=first?'owner_category_first':'owner_move_category';
+        api('/rest/v1/rpc/'+fn,{method:'POST',body:body})
+          .then(function(){viewMenu()})
+          .catch(function(e){alert(arErr(e))});
+      };
+      Array.prototype.forEach.call(document.querySelectorAll('[data-cu]'),function(b){b.onclick=function(e){e.stopPropagation();catMove(b.getAttribute('data-cu'),-1,false)}});
+      Array.prototype.forEach.call(document.querySelectorAll('[data-cd]'),function(b){b.onclick=function(e){e.stopPropagation();catMove(b.getAttribute('data-cd'),1,false)}});
+      Array.prototype.forEach.call(document.querySelectorAll('[data-cf]'),function(b){b.onclick=function(e){e.stopPropagation();catMove(b.getAttribute('data-cf'),0,true)}});
       $('cAdd').onclick=function(){
         modal('<h2 style="margin-top:0">قسم رئيسي جديد</h2><div class="note">هيظهر في الكاشير كقسم كبير، وتقدر تضيف تحته أقسام فرعية وأصناف.</div><label>اسم القسم</label><input id="aN" placeholder="مثال: عصائر"><div id="aErr" class="err hide"></div><div style="display:flex;gap:10px;margin-top:14px"><button class="btn" id="aOk" style="flex:1">أضف القسم</button><button class="btn sec" id="aNo" style="flex:1">إلغاء</button></div>');
         $('aNo').onclick=closeModal;
