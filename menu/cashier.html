@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.0045';
+var QSH_BUILD='2026-12-22.0120';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -259,9 +259,10 @@ body{padding-bottom:58px}
  .top{padding-right:18px!important}
  .sale{grid-template-columns:minmax(0,1fr) 230px;height:calc(100dvh - 288px);align-items:stretch;gap:10px}
  .sl{display:flex;flex-direction:column;min-height:0;height:100%}
- .sale .chips{flex-wrap:nowrap;gap:6px;overflow:visible;padding-bottom:6px}
- .sale .chips button{flex:1 1 0;min-width:0;padding:0 6px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .sale .chips.sm button{min-height:44px;font-size:14px}
+ .sale .chips{flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+ .sale .chips button{flex:0 0 auto;padding:0 16px;font-size:16px;white-space:nowrap;overflow:visible;text-overflow:clip}
+ .sale .chips.sm{flex-wrap:wrap;overflow:visible;gap:8px}
+ .sale .chips.sm button{flex:0 0 auto;min-height:44px;font-size:15px;padding:0 14px;white-space:nowrap}
  .items{flex:1 1 auto;min-height:0;overflow:auto;grid-template-columns:repeat(6,minmax(0,1fr));align-content:start;gap:6px}
  #main.sale-lock .items{grid-template-columns:repeat(auto-fill,minmax(112px,126px))!important;justify-content:start!important;align-content:start!important}
  #main.sale-lock .items .it{width:100%!important;max-width:126px!important;aspect-ratio:1/1!important;height:auto!important;max-height:126px!important;min-height:0!important}
@@ -1840,8 +1841,10 @@ function viewShift(){
         '<label>اختار الشيفت</label><div class="seg" id="seg"><button data-n="صباحي" class="'+(S.pick==='صباحي'?'on':'')+'">صباحي</button><button data-n="مسائي" class="'+(S.pick==='مسائي'?'on':'')+'">مسائي</button></div>'+
         '<label for="oc">كاش بداية الدرج (اختياري)</label><input id="oc" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" dir="ltr">'+
         '<div id="serr" class="err hide"></div><button class="btn" id="bOpen">افتح الشيفت</button>'+
+        '<button class="btn sec" id="bBack0" style="margin-top:8px">رجوع للمنيو</button>'+
         '<div class="note">وقت الفتح بيتسجل تلقائي.</div></div>';
       body(h);
+      if($('bBack0'))$('bBack0').onclick=function(){setTab('sale');render()};
       Array.prototype.forEach.call(document.querySelectorAll('#seg button'),function(b){b.onclick=function(){S.pick=b.getAttribute('data-n');viewShift()}});
       $('bOpen').onclick=function(){
         var b=this;b.disabled=true;
@@ -1852,7 +1855,8 @@ function viewShift(){
       return;
     }
     var hide=hideCloseNumbers();
-    var h='<div class="card" style="max-width:640px;margin:0 auto"><h2 style="margin-top:0">الشيفت ال'+esc(s.shift_name)+' <span class="pill o">مفتوح</span></h2>'+
+    var XB='<button type="button" aria-label="إغلاق" class="shx" style="position:absolute;top:8px;left:8px;min-width:46px;min-height:46px;border:1.5px solid #e2e8e7;background:#fff;border-radius:12px;font-size:28px;line-height:1;font-weight:700;color:#0b4a4f;padding:0;cursor:pointer;z-index:2">\u00d7</button>';
+    var h='<div class="card" style="max-width:640px;margin:0 auto;position:relative">'+XB+'<h2 style="margin-top:0;padding-left:56px">الشيفت ال'+esc(s.shift_name)+' <span class="pill o">مفتوح</span></h2>'+
       '<div class="note">اتفتح: '+esc(tm(s.opened_at))+' | كاش البداية: '+esc(money(s.opening_cash))+'</div>'+
       (hide?'':'<div class="grid"><div class="kpi"><small>الطلبات</small><b>'+nf(s.orders_count)+'</b></div>'+
       '<div class="kpi"><small>إجمالي المبيعات</small><b>'+money(s.total_sales)+'</b></div>'+
@@ -1861,8 +1865,11 @@ function viewShift(){
       '<label for="cc">الكاش اللي عديته في الدرج (اختياري)</label><input id="cc" type="number" inputmode="decimal" min="0" step="0.5" dir="ltr" placeholder="سيبه فاضي لو مش عايز">'+
       '<div class="note">مش لازم تكتب رقم. لو سيبته فاضي، الشيفت يتقفل عادي والتقرير بيطلع بالكاش المتوقع من غير فرق.</div>'+
       '<label for="cn">ملاحظات (اختياري)</label><input id="cn" type="text">'+
-      '<div id="serr" class="err hide"></div><button class="btn red" id="bClose">اقفل الشيفت</button></div>';
+      '<div id="serr" class="err hide"></div>'+
+      '<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">اقفل الشيفت</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div></div>';
     body(h);
+    if(document.querySelector('.shx'))document.querySelector('.shx').onclick=function(){setTab('sale');render()};
+    if($('bBack'))$('bBack').onclick=function(){setTab('sale');render()};
     $('bClose').onclick=function(){
       if(!confirm('تقفل الشيفت دلوقتي؟ بعد القفل مش هيتعدل.'))return;
       var v=$('cc').value,nt=$('cn').value||'';
