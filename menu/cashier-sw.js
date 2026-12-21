@@ -4,7 +4,7 @@
    - skipWaiting + clients.claim so a new build takes over immediately
    - navigations: network-first (no-store); cache only as an offline fallback
 */
-const BUILD = '2026-12-22.0330';
+const BUILD = '2026-12-22.0400';
 const CACHE = 'qsh-cash-' + BUILD;
 const CORE = ['./cashier.html'];
 
