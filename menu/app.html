@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-20.0430">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-21.1905">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -2001,6 +2001,36 @@ function ordStatusAr(st){
   if(st==='completed'||st==='paid'||st==='done')return 'تم';
   return st||'—';
 }
+function orderDetail(id){
+  api('/rest/v1/orders?id=eq.'+id+'&select=order_no,call_no,created_at,total,subtotal,discount_total,payment_method,status,order_type,customer_name,customer_phone,customer_address,customer_floor,customer_apartment,customer_landmark,notes,branches(name_ar),cashier:profiles!cashier_id(full_name),order_items(name_ar,unit,qty,unit_price,discount_percent,line_total,note)').then(function(r){
+    var o=r&&r[0];
+    if(!o){modal('<div class="err">مش لاقي تفاصيل الطلب ده.</div>');return}
+    var li=o.order_items||[];
+    var tm='';try{tm=new Date(o.created_at).toLocaleString('ar-EG')}catch(e){tm=String(o.created_at||'')}
+    var typ=o.order_type==='delivery'?'توصيل':'استلام من الفرع';
+    var addr=[o.customer_address,o.customer_floor?'دور '+o.customer_floor:'',o.customer_apartment?'شقة '+o.customer_apartment:'',o.customer_landmark].filter(Boolean).join(' · ');
+    var h='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px"><h3 style="margin:0">طلب '+esc(o.order_no||'')+(o.call_no?' · نداء '+esc(o.call_no):'')+'</h3><button class="mini" id="odX" type="button">إغلاق</button></div>';
+    h+='<div style="font-size:14px;line-height:1.9">'+
+      '<div><b>الفرع:</b> '+esc((o.branches&&o.branches.name_ar)||'—')+' · <b>الحالة:</b> '+esc(ordStatusAr(o.status))+'</div>'+
+      '<div><b>الوقت:</b> '+esc(tm)+'</div>'+
+      '<div><b>النوع:</b> '+typ+(o.order_type==='delivery'&&addr?' — '+esc(addr):'')+'</div>'+
+      '<div><b>العميل:</b> '+esc(o.customer_name||'—')+(o.customer_phone?' · '+esc(o.customer_phone):'')+'</div>'+
+      '<div><b>الكاشير:</b> '+esc((o.cashier&&o.cashier.full_name)||'—')+' · <b>الدفع:</b> '+esc(PAY_AR[o.payment_method]||o.payment_method||'—')+'</div>'+
+      (o.notes?'<div><b>ملاحظات:</b> '+esc(o.notes)+'</div>':'')+
+    '</div>';
+    h+='<div class="scroll" style="margin-top:10px"><table><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>خصم</th><th>الإجمالي</th></tr>'+
+      (li.length?li.map(function(l){return '<tr><td>'+esc(l.name_ar)+'</td><td>'+nf(l.qty)+(l.unit==='kilo'?' كجم':'')+'</td><td>'+money(l.unit_price)+'</td><td>'+(Number(l.discount_percent)?nf(l.discount_percent)+'%':'—')+'</td><td>'+money(l.line_total)+'</td></tr>'}).join(''):'<tr><td colspan="5">مفيش أصناف مسجلة للطلب ده.</td></tr>')+
+      '</table></div>';
+    var sub=Number(o.subtotal||0),disc=Number(o.discount_total||0),tot=Number(o.total||0);
+    if(!sub)sub=tot+disc;
+    h+='<div style="margin-top:10px;font-size:15px;line-height:1.9">'+
+      '<div>قبل الخصم: <b>'+money(sub)+'</b></div>'+
+      (disc?'<div>الخصم: <b>'+money(disc)+'</b></div>':'')+
+      '<div style="font-size:19px">الإجمالي: <b>'+money(tot)+'</b></div></div>';
+    modal(h);
+    if($('odX'))$('odX').onclick=closeModal;
+  }).catch(function(e){modal('<div class="err">'+esc(arErr(e))+'</div>')});
+}
 function viewOrders(){
   api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order').then(function(brs){
     api('/rest/v1/orders?select=id,order_no,call_no,created_at,total,discount_total,payment_method,status,channel,branch_id,customer_name,customer_phone,branches(name_ar),cashier:profiles!cashier_id(full_name)&order=created_at.desc&limit=1000').then(function(all){
@@ -2041,7 +2071,7 @@ function viewOrders(){
           if(ost==='new'||ost==='pending'||ost==='preparing'||ost==='ready'||ost==='active'){
             act='<button class="mini" data-close="'+o.id+'" data-st="completed" style="border-color:#1e8449;color:#1e8449">تم</button><button class="mini" data-close="'+o.id+'" data-st="canceled" style="border-color:#c0392b;color:#c0392b">ملغي</button>';
           }
-          h+='<tr><td dir="ltr" style="text-align:right">'+esc(o.order_no)+'</td><td>'+esc(o.call_no||'—')+'</td><td>'+esc((o.branches&&o.branches.name_ar)||'—')+'</td><td>'+esc(cust)+'</td><td>'+esc(ordStatusAr(o.status))+'</td><td><b>'+money(o.total)+'</b></td><td>'+act+' <button class="mini" data-o="'+o.id+'">تفاصيل</button></td></tr><tr id="od'+o.id+'" class="hide"><td colspan="7" class="dt"></td></tr>';
+          h+='<tr data-orow="'+o.id+'" style="cursor:pointer"><td dir="ltr" style="text-align:right">'+esc(o.order_no)+'</td><td>'+esc(o.call_no||'—')+'</td><td>'+esc((o.branches&&o.branches.name_ar)||'—')+'</td><td>'+esc(cust)+'</td><td>'+esc(ordStatusAr(o.status))+'</td><td><b>'+money(o.total)+'</b></td><td>'+act+' <button class="mini" data-o="'+o.id+'">تفاصيل</button></td></tr><tr id="od'+o.id+'" class="hide"><td colspan="7" class="dt"></td></tr>';
         });
         h+='</table></div>';
         h+='<div class="opager"><button class="mini" id="oPrev"'+(OQ.page===0?' disabled':'')+'>السابق</button><span class="note">صفحة '+(OQ.page+1)+' من '+pages+' · '+list.length+' طلب</span><button class="mini" id="oNext"'+(OQ.page>=pages-1?' disabled':'')+'>التالي</button></div>';
@@ -2077,12 +2107,8 @@ function viewOrders(){
         var fname='qeshta-orders-'+brName+'-'+(OQ.day||'كل-التواريخ')+'.csv';
         var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=fname;a.click();
       };
-      Array.prototype.forEach.call(document.querySelectorAll('[data-o]'),function(b){b.onclick=function(){
-        var id=b.getAttribute('data-o'),row=$('od'+id);
-        if(!row.classList.contains('hide')){row.classList.add('hide');return}
-        api('/rest/v1/order_items?order_id=eq.'+id+'&select=name_ar,unit,qty,unit_price,discount_percent,line_total').then(function(li){
-          row.firstChild.innerHTML=li.map(function(l){return esc(l.name_ar)+' | '+nf(l.qty)+(l.unit==='kilo'?' كجم':'')+' × '+nf(l.unit_price)+(Number(l.discount_percent)?' (خصم '+nf(l.discount_percent)+'%)':'')+' = '+money(l.line_total)}).join('<br>');
-          row.classList.remove('hide')}).catch(fail)}});
+      Array.prototype.forEach.call(document.querySelectorAll('[data-o]'),function(b){b.onclick=function(e){e.stopPropagation();orderDetail(b.getAttribute('data-o'))}});
+      Array.prototype.forEach.call(document.querySelectorAll('[data-orow]'),function(r){r.onclick=function(e){if(e.target&&e.target.tagName==='BUTTON')return;orderDetail(r.getAttribute('data-orow'))}});
     }).catch(fail);
   }).catch(fail);
 }
