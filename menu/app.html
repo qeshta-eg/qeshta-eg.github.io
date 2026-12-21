@@ -163,6 +163,9 @@ td.dt{background:#f9fcfc;white-space:normal;line-height:1.9}
 .bg2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.bg2>div{min-width:0}@media(max-width:620px){.bg2{grid-template-columns:1fr}}
 
 .secact{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.usertabs{display:flex;gap:8px;margin:0 0 12px}
+.utab{min-height:44px;padding:0 18px;border:1.5px solid #cfe0de;background:#fff;color:#0b4a4f;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer}
+.utab.on{background:var(--t);border-color:var(--t);color:#fff}
 .ulist{display:flex;flex-direction:column;border:1px solid #e6eeee;border-radius:14px;overflow:hidden;background:#fff}
 .urow{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;background:#fff;border:0;border-bottom:1px solid #eef2f2;cursor:pointer;text-align:right;font:inherit}
 .urow:last-child{border-bottom:0}
@@ -1280,11 +1283,9 @@ function viewUsers(){
     var row=function(u){
       return '<button type="button" class="urow" data-open="'+u.id+'"><span class="unm">'+esc(u.full_name||u.username)+'</span><span class="uun" dir="ltr">'+esc(u.username||'')+'</span><span class="pill '+(u.active?'o':'c')+'">'+(u.active?'نشط':'موقوف')+'</span></button>';
     };
-    h+='<div class="ulist">'+act.map(row).join('')+'</div>';
-    if(sus.length){
-      h+='<div style="margin:18px 0 6px"><button type="button" class="mini" id="susToggle" style="min-height:40px;padding:0 14px">موقوفين ('+sus.length+') ▾</button></div>';
-      h+='<div id="susBox" class="ulist" style="display:none">'+sus.map(row).join('')+'</div>';
-    }
+    if(UF.sub!=='del')UF.sub='act';
+    h+='<div class="usertabs"><button type="button" class="utab'+(UF.sub==='act'?' on':'')+'" data-ut="act">المستخدمين ('+act.length+')</button><button type="button" class="utab'+(UF.sub==='del'?' on':'')+'" data-ut="del">المحذوفين ('+sus.length+')</button></div>';
+    h+='<div class="ulist">'+((UF.sub==='del'?sus:act).map(row).join('')||'<div class="note" style="padding:14px;margin:0">مفيش حسابات هنا.</div>')+'</div>';
     h+='<div class="card" style="max-width:640px;margin:18px auto 0"><h2 style="margin-top:0">إضافة مستخدم</h2>'+
       '<label>الاسم</label><input id="uN" placeholder="مثال: محمود">'+
       '<div class="bg2"><div><label>اسم المستخدم</label><input id="uE" dir="ltr" autocapitalize="none" spellcheck="false"></div>'+
@@ -1313,6 +1314,7 @@ function viewUsers(){
         };
       },80);
     };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ut]'),function(b){b.onclick=function(){UF.sub=b.getAttribute('data-ut');viewUsers()}});
     Array.prototype.forEach.call(document.querySelectorAll('[data-open]'),function(b){b.onclick=function(){openUser(us.filter(function(x){return x.id===b.getAttribute('data-open')})[0])}});
     Array.prototype.forEach.call(document.querySelectorAll('[data-ed]'),function(b){b.onclick=function(){openUser(us.filter(function(x){return x.id===b.getAttribute('data-ed')})[0])}});
     Array.prototype.forEach.call(document.querySelectorAll('[data-del]'),function(b){b.onclick=function(){delUser(us.filter(function(x){return x.id===b.getAttribute('data-del')})[0])}});
