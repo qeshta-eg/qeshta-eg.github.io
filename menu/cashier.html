@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.0155';
+var QSH_BUILD='2026-12-22.0230';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -333,6 +333,11 @@ body.sale-lock{height:100dvh;overflow:hidden;overscroll-behavior:none}
 #cartL .sum,#cartL .seg.pay,#cartL #bPay,#cartL #bClr{flex:0 0 auto!important}
 </style>
 
+<style id="subwrap">
+/* صف الأقسام الفرعية بيلف على صفوف في أي مقاس شاشة (آيباد/كمبيوتر/زوم) — مش سطر واحد مقصوص */
+.sale .chips.sm{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;gap:8px!important;height:auto!important;max-height:none!important;white-space:normal!important}
+.sale .chips.sm button{flex:0 0 auto!important;min-width:0!important;max-width:none!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;min-height:44px!important;font-size:15px!important;padding:0 14px!important}
+</style>
 </head>
 <body>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
