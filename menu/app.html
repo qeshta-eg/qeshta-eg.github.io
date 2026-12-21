@@ -1482,6 +1482,14 @@ function qxBuildXlsx(rows, cols, sheetName) {
   all.forEach(function (b) { out.set(b, p); p += b.length; });
   return out;
 }
+function dailyItemsRange(from,to,bid){
+  var s0=new Date(from+'T00:00:00+02:00').getTime();
+  var e0=new Date((to||from)+'T00:00:00+02:00').getTime()+864e5;
+  var f=new Date(s0).toISOString(),t=new Date(e0).toISOString();
+  var u='/rest/v1/order_items?select=name_ar,unit,qty,line_total,orders!inner(branch_id,created_at)&orders.created_at=gte.'+f+'&orders.created_at=lt.'+t+'&limit=50000';
+  if(bid)u+='&orders.branch_id=eq.'+bid;
+  return api(u).then(function(rs){return rs||[]});
+}
 function dailyItems(day,bid){
   var s0=new Date(day+'T00:00:00+02:00').getTime();
   var f=new Date(s0).toISOString(),t=new Date(s0+864e5).toISOString();
@@ -1561,26 +1569,58 @@ function dailySheetRows(day,br,by,T,its){
 }
 function viewDaily(){
   if(!DAY)DAY=cairoDay(new Date());
-  Promise.all([api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order'),api('/rest/v1/branch_daily?day=eq.'+DAY+'&select=*')]).then(function(r){
-    var br=r[0]||[],rows=r[1]||[],by={};rows.forEach(function(x){by[x.branch]=x});
+  if(!DAYTO||DAYTO<DAY)DAYTO=DAY;
+  Promise.all([api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order'),api('/rest/v1/branch_daily?day=gte.'+DAY+'&day=lte.'+DAYTO+'&select=*')]).then(function(r){
+    var br=r[0]||[],rows=r[1]||[],by={};rows.forEach(function(x){var o=by[x.branch]||(by[x.branch]={orders_count:0,total_sales:0,cash_sales:0,card_sales:0,wallet_sales:0,discounts:0});o.orders_count+=+x.orders_count||0;o.total_sales+=+x.total_sales||0;o.cash_sales+=+x.cash_sales||0;o.card_sales+=+x.card_sales||0;o.wallet_sales+=+x.wallet_sales||0;o.discounts+=+x.discounts||0});
     if(DAYBR)br=br.filter(function(b){return b.id===DAYBR});
     var T={o:0,t:0,c:0,k:0,w:0,d:0};
-    var h=repTabs('reports')+'<h2 style="margin-top:0">إيراد الفروع اليومي</h2><div class="dayb"><select id="dBr" style="min-height:44px;padding:8px 10px;border:1.5px solid var(--bd);border-radius:12px;background:#fff;font-family:inherit"><option value="">كل الفروع</option>'+((r[0]||[]).map(function(b){return '<option value="'+b.id+'"'+(DAYBR===b.id?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join(''))+'</select><button class="mini" id="dP">اليوم اللي قبله</button><input type="date" id="dI" value="'+DAY+'"><button class="mini" id="dN">اليوم اللي بعده</button><button class="mini" id="dX">تصدير Excel</button></div>';
+    var h=repTabs('reports')+'<h2 style="margin-top:0">تقرير الفروع والأصناف</h2><div class="dayb"><select id="dBr" style="min-height:44px;padding:8px 10px;border:1.5px solid var(--bd);border-radius:12px;background:#fff;font-family:inherit"><option value="">كل الفروع</option>'+((r[0]||[]).map(function(b){return '<option value="'+b.id+'"'+(DAYBR===b.id?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join(''))+'</select><label style="font-weight:700;font-size:13px">من</label><input type="date" id="dI" value="'+DAY+'"><label style="font-weight:700;font-size:13px">إلى</label><input type="date" id="dT" value="'+DAYTO+'"><button class="mini" id="dP">اليوم اللي قبله</button><button class="mini" id="dN">اليوم اللي بعده</button><button class="mini" id="dX">تصدير Excel</button></div>';
     h+='<div class="scroll"><table class="rtbl"><tr><th>الفرع</th><th>الطلبات</th><th>الإجمالي</th><th>كاش</th><th>إنستاباي</th><th>محفظة</th><th>خصومات</th></tr>';
     br.forEach(function(b){var x=by[b.name_ar]||{};T.o+=+x.orders_count||0;T.t+=+x.total_sales||0;T.c+=+x.cash_sales||0;T.k+=+x.card_sales||0;T.w+=+x.wallet_sales||0;T.d+=+x.discounts||0;
       h+='<tr><td>'+esc(b.name_ar)+'</td><td>'+nf(x.orders_count)+'</td><td><b>'+money(x.total_sales)+'</b></td><td>'+money(x.cash_sales)+'</td><td>'+money(x.card_sales)+'</td><td>'+money(x.wallet_sales)+'</td><td>'+money(x.discounts)+'</td></tr>'});
     h+='<tr class="tot"><td>الإجمالي</td><td>'+nf(T.o)+'</td><td>'+money(T.t)+'</td><td>'+money(T.c)+'</td><td>'+money(T.k)+'</td><td>'+money(T.w)+'</td><td>'+money(T.d)+'</td></tr></table></div>';
+    h+='<h2 style="margin-top:22px">الأصناف المباعة في الفترة</h2><div class="note">لكل فرع: الصنف، الكمية، ومبلغه — مرتب من الأعلى مبيعاً.</div><div id="dIts" class="note">جاري التحميل...</div>';
     body(h);
-    var go=function(d){DAY=d;viewDaily()};
+    (function(){
+      var box=$('dIts');if(!box)return;
+      dailyItemsRange(DAY,DAYTO,DAYBR||null).then(function(its){
+        var nm={},per={};
+        br.forEach(function(b){nm[b.id]=b.name_ar});
+        (its||[]).forEach(function(x){
+          var bn=nm[(x.orders&&x.orders.branch_id)||'']||'فرع غير معروف';
+          per[bn]=per[bn]||{};
+          var k=(x.name_ar||'—')+'|'+(x.unit||'piece');
+          if(!per[bn][k])per[bn][k]={name:x.name_ar||'—',unit:x.unit||'piece',qty:0,amt:0};
+          per[bn][k].qty+=Number(x.qty||0);per[bn][k].amt+=Number(x.line_total||0);
+        });
+        var order=br.map(function(b){return b.name_ar}).filter(function(n){return per[n]});
+        Object.keys(per).forEach(function(n){if(order.indexOf(n)<0)order.push(n)});
+        if(!order.length){box.innerHTML='<div class="note">مفيش مبيعات في الفترة دي.</div>';return}
+        var html='<div class="scroll"><table class="rtbl"><tr><th>الفرع</th><th>الصنف</th><th>الكمية</th><th>الوحدة</th><th>المبلغ</th></tr>';
+        var g=0;
+        order.forEach(function(bn){
+          var list=Object.keys(per[bn]).map(function(k){return per[bn][k]}).sort(function(a,b){return b.amt-a.amt});
+          var sub=list.reduce(function(a,r){return a+r.amt},0);g+=sub;
+          list.forEach(function(r,i){
+            html+='<tr><td>'+(i===0?'<b>'+esc(bn)+'</b>':'')+'</td><td>'+esc(r.name)+'</td><td>'+nf(r.qty)+'</td><td>'+(r.unit==='kilo'?'كيلو':'قطعة')+'</td><td>'+money(r.amt)+'</td></tr>';
+          });
+          html+='<tr class="tot"><td colspan="4">إجمالي '+esc(bn)+'</td><td><b>'+money(sub)+'</b></td></tr>';
+        });
+        html+='<tr class="tot"><td colspan="4">الإجمالي العام</td><td><b>'+money(g)+'</b></td></tr></table></div>';
+        box.innerHTML=html;
+      }).catch(function(e){box.innerHTML='<div class="note">مش قادر أجيب الأصناف: '+esc(arErr(e))+'</div>'});
+    })();
+    var go=function(d){DAY=d;DAYTO=d;viewDaily()};
     if($('dBr'))$('dBr').onchange=function(){DAYBR=this.value;viewDaily()};
-    $('dI').onchange=function(){if(this.value)go(this.value)};
+    $('dI').onchange=function(){if(this.value){DAY=this.value;if(!DAYTO||DAYTO<DAY)DAYTO=DAY;viewDaily()}};
+    if($('dT'))$('dT').onchange=function(){if(this.value){DAYTO=this.value;if(DAYTO<DAY)DAY=DAYTO;viewDaily()}};
     $('dP').onclick=function(){go(cairoDay(new Date(new Date(DAY+'T12:00:00Z').getTime()-864e5)))};
     if($('dX'))$('dX').onclick=function(){
       var btn=this;btn.disabled=true;btn.textContent='بيجهز...';
-      dailyItems(DAY,DAYBR||null).then(function(its){
+      dailyItemsRange(DAY,DAYTO,DAYBR||null).then(function(its){
         var dl=function(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()};
         try{
-          var sh=dailySheetRows(DAY,br,by,T,its);
+          var sh=dailySheetRows(DAY+(DAYTO&&DAYTO!==DAY?(' ← '+DAYTO):''),br,by,T,its);
           var buf=qxBuildXlsx(sh.rows,sh.cols,'إيراد الأصناف');
           dl(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'qeshta-branches-'+DAY+'.xlsx');
         }catch(err){
@@ -1595,6 +1635,7 @@ function viewDaily(){
 }
 var OPEN_O=null;
 var DAYBR='';
+var DAYTO='';
 function parseCsv(text){
   var rows=[],row=[],cur='',q=false;
   for(var i=0;i<text.length;i++){
