@@ -805,7 +805,7 @@ function viewBranches(){
     bs.forEach(function(b){
       var s2=bst[b.id];
       var dev='<span style="opacity:.55">مفيش جهاز</span>';
-      if(s2){
+      if(s2&&b.printer_ip){
         var ago=relAgo(s2.last_seen);
         if(s2.online){
           dev='<b style="color:#0a7a3d">متصل</b>'+(s2.ok===false?'<br><small style="color:#b45309;font-weight:700">آخر طباعة فشلت</small>':'')+'<br><small style="opacity:.7">آخر ظهور: '+esc(ago)+'</small>';
