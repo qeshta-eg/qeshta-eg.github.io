@@ -299,6 +299,17 @@ body.sale-lock{height:100dvh;overflow:hidden;overscroll-behavior:none}
 @media (max-width:1180px){
   #main.sale-lock .sale{grid-template-columns:minmax(0,1fr) 250px}
 }
+
+.items{grid-template-columns:repeat(auto-fill,minmax(120px,140px))!important;justify-content:start!important;align-content:start!important}
+.items .it{aspect-ratio:1/1!important;width:100%!important;max-width:140px!important;height:auto!important;max-height:140px!important;min-height:0!important;padding:7px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;overflow:hidden}
+.items .it span{font-size:13px!important;line-height:1.2!important;text-align:center!important;max-height:2.5em!important;overflow:hidden}
+.items .it b{font-size:12.5px!important;text-align:center!important;white-space:nowrap!important}
+.items .it img{height:34px!important;width:100%!important;object-fit:cover!important;margin-bottom:2px!important}
+.items .it em{font-size:10px!important;left:5px!important;top:5px!important;padding:0 4px!important}
+#cartL{display:flex;flex-direction:column;min-height:0;height:100%}
+#cartL .cscroll{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+#cartL .sum,#cartL .seg.pay,#cartL #bPay,#cartL #bClr{flex:0 0 auto}
+.cr{overflow:hidden}
 </style>
 </head>
 <body>
@@ -1098,13 +1109,13 @@ function drawCart(){
   if(!cart.length){el.innerHTML='<div class="note">السلة فاضية. اضغط على صنف.</div>';return}
   var t=cartTot(),st=staleLines();
   var h=st.length?'<div class="msg" style="margin:0 0 8px">فيه '+st.length+' صنف في السلة سعره اتغيّر في المنيو. <button class="mini" id="reprice" style="margin-inline-start:6px">حدّث أسعار السلة</button></div>':'';
-  h+=cart.map(function(l,ix){
+  h+='<div class="cscroll">'+cart.map(function(l,ix){
     var k=l.it.unit==='kilo';
     return '<div class="ln"><div class="ln1"><span class="nm">'+esc(l.it.name_ar)+'</span>'+
       (k?'<span class="qt"><span class="q">'+nf(l.qty)+' كيلو</span><button data-e="'+ix+'">تعديل</button></span>'
         :'<span class="qt"><button data-m="'+ix+'">−</button><span class="q">'+nf(l.qty)+'</span><button data-p="'+ix+'">+</button></span>')+
       '<b class="pr">'+money(lineOf(l))+'</b><button class="x" data-d="'+ix+'">حذف</button></div></div>';
-  }).join('');
+  }).join('')+'</div>';
   var md=manDisc(t);
   h+='<div class="sum"><div>المجموع <b>'+money(t.sub)+'</b></div>'+(t.disc>0?'<div>خصم العروض <b>'+money(t.disc)+'</b></div>':'')+(md>0?'<div>خصم مدير <button class="mini" id="dDel" type="button">مسح</button> <b>'+money(md)+'</b></div>':'')+(SF.note?'<div>ملاحظة: '+esc(SF.note)+'</div>':'')+'<div class="gt">الإجمالي <b>'+money(t.tot-md)+'</b></div></div>';
   h+='<div class="seg pay"><button data-pay="cash" class="'+(SF.pay==='cash'?'on':'')+'">كاش</button><button data-pay="card" class="'+(SF.pay==='card'?'on':'')+'">إنستاباي</button><button data-pay="wallet" class="'+(SF.pay==='wallet'?'on':'')+'">محفظة</button></div>';
