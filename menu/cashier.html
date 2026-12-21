@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.0120';
+var QSH_BUILD='2026-12-22.0155';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -373,6 +373,7 @@ body.sale-lock{height:100dvh;overflow:hidden;overscroll-behavior:none}
       </svg>
     </div>
     <div class="who"><div id="whoName"></div><div id="whoRole" style="opacity:.8"></div></div>
+    <button id="bRef" type="button" title="تحديث" aria-label="تحديث" style="font-size:22px;font-weight:800">⟳</button>
     <button id="bAcct" type="button" title="حسابي" aria-label="حسابي">👤</button>
     <button id="bOut" type="button">خروج</button>
   </div>
@@ -391,9 +392,26 @@ var ROLE_AR={owner:'مدير',admin:'إداري',cashier:'كاشير',callcenter
 var S={sess:null,prof:null,tab:'shift',pick:'صباحي',menu:null,ver:null,syncT:null};
 var $=function(i){return document.getElementById(i)};
 function navClose(){document.body.classList.remove('navopen')}
+function afterRefreshToast(){
+  try{
+    var t=Number(localStorage.getItem('qeshta.refreshed.at')||0);
+    if(t&&Date.now()-t<15000){localStorage.removeItem('qeshta.refreshed.at');setTimeout(function(){toastMsg('اتحدّث ✓')},400)}
+  }catch(e){}
+}
 function setTab(k){
   S.tab=k;
   try{history.replaceState(null,'','#'+k)}catch(e){}
+}
+function doRefresh(){
+  try{localStorage.setItem('qeshta.refreshed.at',String(Date.now()))}catch(e){}
+  try{
+    if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){
+      navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})});
+    }
+    if(window.caches&&caches.keys){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})})}
+  }catch(e){}
+  var u=location.pathname+'?v='+Date.now()+(location.hash||'');
+  location.replace(u);
 }
 function hashTab(){
   var h=(location.hash||'').replace('#','');
@@ -461,6 +479,7 @@ $('bAcct').addEventListener('click',function(){
   if(!isMgr())return;
   setTab('account');viewManager();
 });
+$('bRef').addEventListener('click',function(e){e.preventDefault();doRefresh()});
 $('bOut').addEventListener('click',function(){
   var t=S.sess&&S.sess.access_token;
   if(t)raw('/auth/v1/logout',{method:'POST',token:t}).catch(function(){});
@@ -495,7 +514,7 @@ function start(){
     S.tab=(p.role==='owner'||p.role==='admin')?'home':(p.role==='cashier'?'sale':(p.role==='callcenter'?'call':'shift'));
     var ht=hashTab();
     if(ht&&((p.role==='owner'||p.role==='admin')?['home','reports','shifts','orders','customers','call','menu','offers','visits','social','drivers','bset','attend','attendadm','users','branches','account'].indexOf(ht)>-1:['sale','shift','call','held','tables','settings'].indexOf(ht)>-1))S.tab=ht;
-    loadPerms();loadCloseFlag();initSync();show(true);render();
+    loadPerms();loadCloseFlag();initSync();show(true);render();afterRefreshToast();
   });
 }
 function isMgr(){return S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')}
@@ -1819,6 +1838,8 @@ function viewShift(){
   api('/rest/v1/shift_summary?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=*').then(function(r){
     var s=r&&r[0];
     if(!s){
+      var dy=dayLoad();
+      if(dy){showDayReport(dy);return}
       var cl=closedLoad();
       if(cl){
         var h2='<div class="card" style="max-width:640px;margin:0 auto"><h2 style="margin-top:0">الشيفت ال'+esc(cl.shift_name)+' <span class="pill" style="background:#e8f5ee;color:#0a7a3d">اتقفل</span></h2>'+
@@ -1866,10 +1887,19 @@ function viewShift(){
       '<div class="note">مش لازم تكتب رقم. لو سيبته فاضي، الشيفت يتقفل عادي والتقرير بيطلع بالكاش المتوقع من غير فرق.</div>'+
       '<label for="cn">ملاحظات (اختياري)</label><input id="cn" type="text">'+
       '<div id="serr" class="err hide"></div>'+
-      '<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">اقفل الشيفت</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div></div>';
+      '<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">اقفل الشيفت</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>'+
+      '<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">تقفيل الفرع — تقرير اليوم الكامل</button></div>';
     body(h);
     if(document.querySelector('.shx'))document.querySelector('.shx').onclick=function(){setTab('sale');render()};
     if($('bBack'))$('bBack').onclick=function(){setTab('sale');render()};
+    if($('bDay'))$('bDay').onclick=function(){
+      askPin({title:'تقفيل الفرع',what:'تقفل الفرع وتطبع تقرير اليوم',sub:'باسورد المدير مطلوب عشان اليوم يتقفل ويتطبع تقريره.',ok:'اقفل الفرع',onOk:function(pin){
+        var b=$('bDay');if(b){b.disabled=true;b.textContent='بيقفل...'}
+        api('/rest/v1/rpc/pos_day_close',{method:'POST',body:{p_pin:pin,p_notes:($('cn')?$('cn').value:'')||null}})
+          .then(function(d){showDayReport(d)})
+          .catch(function(e){if(b){b.disabled=false;b.textContent='تقفيل الفرع — تقرير اليوم الكامل'}var x=$('serr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
+      }});
+    };
     $('bClose').onclick=function(){
       if(!confirm('تقفل الشيفت دلوقتي؟ بعد القفل مش هيتعدل.'))return;
       var v=$('cc').value,nt=$('cn').value||'';
@@ -1890,12 +1920,92 @@ function closedLoad(){try{var d=JSON.parse(localStorage.getItem(CLOSEDSK)||'null
   if(d.at&&(Date.now()-new Date(d.at).getTime())>12*3600*1000)return null;return d}catch(e){return null}}
 function closedClear(){try{localStorage.removeItem(CLOSEDSK)}catch(e){}}
 
+/* ---------- day report (branch close) ---------- */
+var DAYSK='qeshta.day.closed.v1';
+function daySave(o){try{localStorage.setItem(DAYSK,JSON.stringify(o))}catch(e){}}
+function dayLoad(){try{var d=JSON.parse(localStorage.getItem(DAYSK)||'null');if(!d||!d.day)return null;
+  if(d.saved&&(Date.now()-new Date(d.saved).getTime())>18*3600*1000)return null;return d}catch(e){return null}}
+function dayClear(){try{localStorage.removeItem(DAYSK)}catch(e){}}
+function dayRows(d){
+  var rows=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:d.branch_name||'',sz:26,b:1},
+    {t:'c',a:'تقرير اليوم الكامل',sz:26,b:1},{t:'hr'},
+    {t:'lr',a:'اليوم',l:String(d.day||'')},
+    {t:'lr',a:'اتقفل',l:String(d.closed_at||'')},
+    {t:'lr',a:'عدد الشيفتات',l:nf(d.shifts)},{t:'hr'}];
+  (d.shift_rows||[]).forEach(function(r){
+    rows.push({t:'lr',a:(r.name||'')+' · '+(r.cashier||''),l:nf(r.total)+' ج.م ('+nf(r.orders)+' طلب)'});
+  });
+  rows.push({t:'hr'},
+    {t:'lr',a:'عدد الطلبات',l:nf(d.orders_count)},
+    {t:'lr',a:'إجمالي اليوم',l:nf(d.total_sales)+' ج.م',b:1},
+    {t:'lr',a:'كاش',l:nf(d.cash_sales)+' ج.م'},
+    {t:'lr',a:'إنستاباي/محفظة',l:nf(d.card_sales)+' ج.م'},
+    {t:'lr',a:'محفظة',l:nf(d.wallet_sales)+' ج.م'},
+    {t:'lr',a:'الخصومات',l:nf(d.discounts)+' ج.م'},
+    {t:'lr',a:'المرتجعات',l:nf(d.refunds)+' ج.م'},
+    {t:'hr'},{t:'c',a:'توقيع المدير: ____________',sz:20});
+  return rows;
+}
+function printDayReport(d){
+  var cv=rcCanvas(dayRows(d)),ip=printerIp();
+  if(printMode()==='epos'&&ip){
+    printJob('day',null,S.prof.branch_id,ip,cv,false,function(st){
+      if(st.state==='printed')toastMsg('تقرير اليوم اتطبع');
+      else if(st.state==='failed')toastMsg('الطباعة فشلت: '+(st.error||''));
+    });
+    return;
+  }
+  bridgePrint(cv,ip,function(err){
+    toastMsg(err?'الطابعة مش متوصلة — اطبع التقرير من الشاشة':'تقرير اليوم راح للطابعة');
+  });
+}
+function showDayReport(d){
+  d.saved=new Date().toISOString();daySave(d);
+  var XB='<button type="button" aria-label="إغلاق" class="shx" style="position:absolute;top:8px;left:8px;min-width:46px;min-height:46px;border:1.5px solid #e2e8e7;background:#fff;border-radius:12px;font-size:28px;line-height:1;font-weight:700;color:#0b4a4f;padding:0;cursor:pointer;z-index:2">\u00d7</button>';
+  var h='<div class="card" style="max-width:680px;margin:0 auto;position:relative">'+XB+
+    '<h2 style="margin-top:0;padding-left:56px">تقرير اليوم الكامل <span class="pill" style="background:#e8f5ee;color:#0a7a3d">اتقفل</span></h2>'+
+    '<div class="note">'+esc(d.branch_name||'')+' · يوم '+esc(String(d.day||''))+' · اتقفل '+esc(String(d.closed_at||''))+'</div>'+
+    '<div class="grid"><div class="kpi"><small>الطلبات</small><b>'+nf(d.orders_count)+'</b></div>'+
+    '<div class="kpi"><small>إجمالي اليوم</small><b>'+money(d.total_sales)+'</b></div>'+
+    '<div class="kpi"><small>كاش</small><b>'+money(d.cash_sales)+'</b></div>'+
+    '<div class="kpi"><small>الشيفتات</small><b>'+nf(d.shifts)+'</b></div></div>'+
+    '<div class="grid"><div class="kpi"><small>إنستاباي/محفظة</small><b>'+money(d.card_sales)+'</b></div>'+
+    '<div class="kpi"><small>محفظة</small><b>'+money(d.wallet_sales)+'</b></div>'+
+    '<div class="kpi"><small>خصومات</small><b>'+money(d.discounts)+'</b></div>'+
+    '<div class="kpi"><small>مرتجعات</small><b>'+money(d.refunds)+'</b></div></div>'+
+    ((d.shift_rows||[]).length?'<div class="scroll"><table><tr><th>الشيفت</th><th>الكاشير</th><th>الطلبات</th><th>الإجمالي</th></tr>'+
+      d.shift_rows.map(function(r){return '<tr><td>'+esc(r.name||'')+'</td><td>'+esc(r.cashier||'')+'</td><td>'+nf(r.orders)+'</td><td>'+money(r.total)+'</td></tr>'}).join('')+'</table></div>':'')+
+    '<div id="dpst" class="note">بيبعت التقرير للطابعة...</div>'+
+    '<button class="btn" id="bPrintD" type="button">اطبع التقرير تاني</button>'+
+    '<button class="btn sec" id="bBackD" type="button" style="margin-top:8px">رجوع للمنيو</button></div>';
+  body(h);
+  document.querySelector('.shx').onclick=function(){setTab('sale');render()};
+  $('bBackD').onclick=function(){setTab('sale');render()};
+  $('bPrintD').onclick=function(){printDayReport(d)};
+  var ip=printerIp();
+  if(printMode()==='epos'&&ip){
+    printJob('day',null,S.prof.branch_id,ip,rcCanvas(dayRows(d)),false,function(st){
+      var x=$('dpst');if(!x)return;
+      if(st.state==='printed'){x.className='note';x.innerHTML='<b style="color:#0a7a3d">التقرير اتطبع ✓</b>'}
+      else if(st.state==='failed'){x.className='err';x.textContent='الطباعة فشلت: '+(st.error||'')}
+      else if(st.state==='timeout'||st.state==='error'){x.className='err';x.textContent=printMsg(st)}
+      else x.textContent=printMsg(st);
+    });
+  }else{
+    bridgePrint(rcCanvas(dayRows(d)),ip,function(err){
+      var x=$('dpst');if(!x)return;
+      if(err){x.className='err';x.textContent='الطابعة مش متوصلة — '+err+'. اطبع من الشاشة.'}
+      else{x.className='note';x.innerHTML='<b style="color:#0a7a3d">التقرير راح للطابعة ✓</b>'}
+    });
+  }
+}
+
 /* ---------- shift report ---------- */
 function shiftReportRows(s,r,counted,notes){
   var br=S.prof.branches?S.prof.branches.name_ar:'';
   var exp=Number(s.opening_cash||0)+Number(s.cash_sales||0);
   var rows=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:br,sz:26,b:1},
-    {t:'c',a:'تقرير قفل شيفت - '+s.shift_name,sz:24},{t:'hr'},
+    {t:'c',a:'تقرير شيفت - '+s.shift_name,sz:26,b:1},{t:'hr'},
     {t:'lr',a:'اتفتح',l:tm(s.opened_at)},
     {t:'lr',a:'اتقفل',l:new Date().toLocaleString('ar-EG')},
     {t:'lr',a:'الكاشير',l:S.prof.full_name||S.prof.username},{t:'hr'},
