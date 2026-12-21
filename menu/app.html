@@ -1287,7 +1287,7 @@ function delUser(u){
   if(!u)return;
   if(u.role==='owner'){alert('حساب الأونر مينفعش يتمسح');return}
   var h='<h2 style="margin-top:0">حذف مستخدم</h2>'+
-    '<div class="note">هتمسح حساب <b>'+esc(u.full_name||u.username)+'</b> (اسم الدخول: '+esc(u.username||'')+') خالص. مش هيعرف يدخل تاني. الطلبات القديمة بتفضل زي ما هي.</div>'+
+    '<div class="note">هيتوقف حساب <b>'+esc(u.full_name||u.username)+'</b> (اسم الدخول: '+esc(u.username||'')+') ومش هيعرف يدخل تاني، واسم الدخول بيتفضى تاني لو حبيت تستخدمه.<br>طلباته القديمة بتفضل باسمه زي ما هي — مفيش أي فاتورة بتتغير أو تتمسح.<br>لو غيرت رأيك، تقدر تفعّله تاني من «تعديل».</div>'+
     '<div id="dErr" class="err hide"></div>'+
     '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn" id="dYes" style="flex:1;margin-top:0;background:#dc2626;border-color:#dc2626">امسح الحساب</button><button class="btn sec" id="dNo" style="flex:1;margin-top:0">إلغاء</button></div>';
   modal(h);
@@ -1295,7 +1295,7 @@ function delUser(u){
   $('dYes').onclick=function(){
     var b=this,x=$('dErr');x.classList.add('hide');b.disabled=true;b.textContent='بيمسح...';
     api('/rest/v1/rpc/admin_delete_user',{method:'POST',body:{p_user_id:u.id}})
-      .then(function(nm){closeModal();UF.msg='اتمسح الحساب: '+(nm||u.username);viewUsers()})
+      .then(function(){closeModal();UF.msg='اتوقف الحساب: '+(u.full_name||u.username)+' — طلباته القديمة زي ما هي.';viewUsers()})
       .catch(function(e){b.disabled=false;b.textContent='امسح الحساب';x.textContent=arErr(e);x.classList.remove('hide')});
   };
 }
