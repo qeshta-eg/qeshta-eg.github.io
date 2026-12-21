@@ -163,6 +163,8 @@ td.dt{background:#f9fcfc;white-space:normal;line-height:1.9}
 .bg2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.bg2>div{min-width:0}@media(max-width:620px){.bg2{grid-template-columns:1fr}}
 
 .secact{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.uhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+.uhtabs{display:flex;gap:8px;flex:0 0 auto}
 .usertabs{display:flex;gap:8px;margin:0 0 12px}
 .utab{min-height:44px;padding:0 18px;border:1.5px solid #cfe0de;background:#fff;color:#0b4a4f;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer}
 .utab.on{background:var(--t);border-color:var(--t);color:#fff}
@@ -1283,15 +1285,16 @@ function viewUsers(){
     var readBoxes=function(pfx){var o={};PERMS.forEach(function(x){var el=$(pfx+x[0]);o[x[0]]=!!(el&&el.checked)});return o};
     var chipsOf=function(u){var p=pOf(u),on=PERMS.filter(function(x){return p[x[0]]}).map(function(x){return x[1]});return on.length?on.join(' · '):'<span style="opacity:.5">مفيش</span>'};
     var h=(UF.msg?'<div class="msg">'+esc(UF.msg)+'</div>':'');UF.msg='';
-    h+='<h2 style="margin-top:0">المستخدمين</h2><div class="note">علّم على اللي الشخص ده يشوفه. اللي مش متعلّم مش هيظهر له خالص، ولا في الكاشير ولا في الداشبورد.</div>';
+    h+='<div class="uhead"><button type="button" class="btn" id="uAddBtn" style="margin:0;flex:0 0 auto">+ إضافة مستخدم</button><div class="uhtabs"><button type="button" class="utab'+(UF.sub==='act'?' on':'')+'" data-ut="act">المستخدمين ('+act.length+')</button><button type="button" class="utab'+(UF.sub==='del'?' on':'')+'" data-ut="del">المحذوفين ('+sus.length+')</button></div></div>';
+    h+='<div class="note">علّم على اللي الشخص ده يشوفه. اللي مش متعلّم مش هيظهر له خالص، ولا في الكاشير ولا في الداشبورد.</div>';
     var act=us.filter(function(u){return u.active}),sus=us.filter(function(u){return !u.active});
     var row=function(u){
       return '<button type="button" class="urow" data-open="'+u.id+'"><span class="unm">'+esc(u.full_name||u.username)+'</span><span class="uun" dir="ltr">'+esc(u.username||'')+'</span><span class="pill '+(u.active?'o':'c')+'">'+(u.active?'نشط':'موقوف')+'</span></button>';
     };
     if(UF.sub!=='del')UF.sub='act';
-    h+='<div class="usertabs"><button type="button" class="utab'+(UF.sub==='act'?' on':'')+'" data-ut="act">المستخدمين ('+act.length+')</button><button type="button" class="utab'+(UF.sub==='del'?' on':'')+'" data-ut="del">المحذوفين ('+sus.length+')</button></div>';
     h+='<div class="ulist">'+((UF.sub==='del'?sus:act).map(row).join('')||'<div class="note" style="padding:14px;margin:0">مفيش حسابات هنا.</div>')+'</div>';
-    h+='<div class="card" style="max-width:640px;margin:18px auto 0"><h2 style="margin-top:0">إضافة مستخدم</h2>'+
+    var addForm='';
+    addForm+='<div class="card" style="max-width:640px;margin:18px auto 0"><h2 style="margin-top:0">إضافة مستخدم</h2>'+
       '<label>الاسم</label><input id="uN" placeholder="مثال: محمود">'+
       '<div class="bg2"><div><label>اسم المستخدم</label><input id="uE" dir="ltr" autocapitalize="none" spellcheck="false"></div>'+
       '<div><label>الفرع</label><select id="uB"><option value="">بدون فرع</option>'+br.map(function(b){return '<option value="'+b.id+'">'+esc(b.name_ar)+'</option>'}).join('')+'</select></div></div>'+
@@ -1332,8 +1335,10 @@ function viewUsers(){
         .then(function(){UF.msg='اتفعّل الحساب';viewUsers()})
         .catch(function(e){b.disabled=false;b.textContent='تفعيل';alert(arErr(e))});
     }});
-    $('uPeye').onclick=function(){var i=$('uP'),s2=i.type==='password';i.type=s2?'text':'password';this.textContent=s2?'إخفاء':'إظهار'};
-    $('uSave').onclick=function(){
+    var openAdd=function(){
+      modal('<h2 style="margin-top:0">إضافة مستخدم</h2>'+addForm.replace('<div class="card" style="max-width:640px;margin:18px auto 0">','<div>').replace('<h2 style="margin-top:0">إضافة مستخدم</h2>',''));
+      $('uPeye').onclick=function(){var i=$('uP'),s2=i.type==='password';i.type=s2?'text':'password';this.textContent=s2?'إخفاء':'إظهار'};
+      $('uSave').onclick=function(){
       var b=this,x=$('serr');x.classList.add('hide');
       var nm=$('uN').value.trim(),un=$('uE').value.trim(),pw=$('uP').value,brv=$('uB').value||null,pm=readBoxes('n_');
       if(!nm){x.textContent='اكتب الاسم';x.classList.remove('hide');return}
@@ -1343,9 +1348,11 @@ function viewUsers(){
       api('/rest/v1/rpc/admin_create_user',{method:'POST',body:{p_username:un,p_password:pw,p_full_name:nm,p_role:roleFor(null,pm),p_branch_id:brv}})
         .then(function(){return api('/rest/v1/profiles?username=eq.'+encodeURIComponent(un)+'&select=id')})
         .then(function(rows){var id=rows&&rows[0]&&rows[0].id;if(!id)throw new Error('اتعمل بس مش لاقي الصف');return api('/rest/v1/profiles?id=eq.'+id,{method:'PATCH',body:{perms:pm}}).then(function(){return true}).catch(function(){return false})})
-        .then(function(ok){UF.msg=ok?'اتضاف المستخدم. يدخل باسم المستخدم وكلمة السر اللي كتبتها.':'اتضاف المستخدم. الصلاحيات هتتحفظ بعد ما عمود الصلاحيات يتفعل في قاعدة البيانات.';viewUsers()})
+        .then(function(ok){closeModal();UF.msg=ok?'اتضاف المستخدم. يدخل باسم المستخدم وكلمة السر اللي كتبتها.':'اتضاف المستخدم. الصلاحيات هتتحفظ بعد ما عمود الصلاحيات يتفعل في قاعدة البيانات.';viewUsers()})
         .catch(function(e){b.disabled=false;b.textContent='أضف المستخدم';x.textContent=arErr(e);x.classList.remove('hide')});
     };
+    };
+    if($('uAddBtn'))$('uAddBtn').onclick=openAdd;
   }).catch(fail);
 }
 
