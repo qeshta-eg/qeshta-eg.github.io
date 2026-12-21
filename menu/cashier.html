@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.0330">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.0400">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.0300';
+var QSH_BUILD='2026-12-22.0400';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -347,6 +347,11 @@ body.sale-lock{height:100dvh;overflow:hidden;overscroll-behavior:none}
 .sale .chips.tiles{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:8px!important;flex-wrap:nowrap!important;overflow:visible!important;padding-bottom:2px}
 .sale .chips.tiles button{width:100%!important;height:auto!important;aspect-ratio:1/1;min-height:0!important;border-radius:14px!important;padding:6px!important;font-size:15px!important;line-height:1.15!important;white-space:normal!important;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
 .sale .chips.tiles button.on{background:var(--t)!important;color:#fff!important;border-color:var(--t)!important;box-shadow:0 0 0 3px rgba(11,74,79,.18)}
+.sale .chips.tiles button{position:relative;background-size:cover!important;background-position:center!important}
+.sale .chips.tiles button::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.62) 100%);opacity:0;pointer-events:none}
+.sale .chips.tiles button[style*="background-image"]{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.7);border-color:rgba(0,0,0,.18)!important}
+.sale .chips.tiles button[style*="background-image"]::after{opacity:1}
+.sale .chips.tiles button span{position:relative;z-index:1}
 .tilehint{font-size:13px;color:#7b8a89;text-align:center;margin:2px 0 8px}
 .secbar{display:flex;align-items:center;gap:10px;margin:2px 0 8px}
 .secbar .backsec{min-height:44px;padding:0 14px;border:1.5px solid #cfe0de;background:#fff;color:#0b4a4f;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;flex:0 0 auto}
@@ -1001,7 +1006,7 @@ function saleLoad(){
 function loadMenu(){
   if(S.menu)return Promise.resolve(S.menu);
   return Promise.all([
-    api('/rest/v1/categories?active=eq.true&select=id,name_ar,sort_order,branch_ids&order=sort_order'),
+    api('/rest/v1/categories?active=eq.true&select=id,name_ar,sort_order,branch_ids,image_url&order=sort_order'),
     api('/rest/v1/groups?active=eq.true&select=id,category_id,name_ar,sort_order&order=sort_order'),
     api('/rest/v1/items?active=eq.true&select=id,group_id,name_ar,unit,price,sort_order,image_url&order=sort_order&limit=1000'),
     api('/rest/v1/offers?active=eq.true&select=id,name_ar,percent,category_ids,item_ids,branch_id,starts_at,ends_at'),
@@ -1081,7 +1086,7 @@ function drawSale(){
   var h='<div class="sale"><div class="sl"><input id="sq" class="sq" placeholder="ابحث عن صنف..." value="'+esc(SF.q)+'">';
   if(!SF.q){
     if(!SF.cat){
-      h+='<div class="chips tiles">'+cats.map(function(c){return '<button data-c="'+c.id+'" class="">'+esc(c.name_ar)+'</button>'}).join('')+'</div>';
+      h+='<div class="chips tiles">'+cats.map(function(c){return '<button data-c="'+c.id+'" class="'+(c.image_url?'tileimg':'')+'"'+(c.image_url?' style="background-image:url('+String(c.image_url).replace(/["()]/g,'')+')"':'')+'><span>'+esc(c.name_ar)+'</span></button>'}).join('')+'</div>';
       h+='<div class="tilehint">دوس على القسم عشان تفتح أصنافه</div>';
     }else{
       var curCat=cats.filter(function(c){return c.id===SF.cat})[0];
