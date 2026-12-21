@@ -355,14 +355,21 @@ function start(){
     S.tab=(p.role==='owner'||p.role==='admin')?'home':(p.role==='cashier'?'sale':(p.role==='callcenter'?'call':'shift'));
     var ht=hashTab();
     if(ht&&((p.role==='owner'||p.role==='admin')?['home','reports','shifts','orders','customers','call','menu','menusubs','menuprd','offers','visits','social','drivers','bset','attend','attendadm','users','branches','account'].indexOf(ht)>-1:['sale','shift','call'].indexOf(ht)>-1))S.tab=ht;
-    loadPerms();loadCloseFlag();initSync();show(true);render();
+    Promise.all([loadPerms(),loadCloseFlag()]).then(function(){initSync();show(true);render()}).catch(function(){show(true);render()});
   });
 }
 function isMgr(){return S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')}
 
 function render(){
   var p=S.prof,h='';
-  if(isMgr()){if(['home','reports','shifts','orders','customers','call','menu','menusubs','menuprd','offers','visits','social','drivers','bset','attend','attendadm','users','branches','account'].indexOf(S.tab)<0)S.tab='home';viewManager();return}
+  if(hasDash()){
+    if(!navOk(S.tab)){
+      var first=null;
+      ['home','reports','shifts','orders','customers','call','menu','menusubs','menuprd','offers','attend','users','branches','account'].forEach(function(t){if(!first&&navOk(t))first=t});
+      S.tab=first||'account';
+    }
+    viewManager();return;
+  }
   var tabs=[];
   if(p.role==='cashier'){tabs.push(['sale','البيع']);tabs.push(['shift','الشيفت'])}
   if(p.role==='callcenter'){tabs.push(['call','الكول سنتر']);tabs.push(['shift','الشيفت'])}
@@ -737,13 +744,40 @@ function loadPerms(){
     S_PERMS=(r&&r[0]&&r[0].perms)||{};
   }).catch(function(){S_PERMS={}});
 }
+var PERMS=[
+  ['orders','الطلبات (فرعه بس)'],
+  ['cashier','الكاشير'],
+  ['shift','فتح وقفل الشيفت'],
+  ['refund','مرتجع على فاتورة (بباسورد المدير)'],
+  ['reports','تقارير فرعه'],
+  ['allreports','تقارير كل الفروع'],
+  ['items','الأصناف والأسعار'],
+  ['offers','العروض والإشعارات'],
+  ['customers','العملاء وأرقامهم'],
+  ['callcenter','الكول سنتر'],
+  ['attendance','الحضور والانصراف']
+];
+var DEFPERMS={orders:true,cashier:true,shift:true,refund:false,reports:false,allreports:false,items:false,offers:false,customers:false,callcenter:false,attendance:false};
+var ALLPERMS={};PERMS.forEach(function(x){ALLPERMS[x[0]]=true});
+var TABPERM={home:'reports',reports:'reports',shifts:'reports',visits:'reports',social:'reports',
+  orders:'orders',customers:'customers',call:'callcenter',
+  menu:'items',menusubs:'items',menuprd:'items',offers:'offers',puzzle:'offers',notif:'offers',
+  attend:'attendance',attendadm:'allreports',
+  users:'allreports',branches:'allreports',bset:'allreports',cart:'allreports',drivers:'allreports',ratings:'allreports',branchdata:'allreports'};
 function permsOf(p){
   p=p||S.prof||{};
+  if(p.role==='owner')return ALLPERMS;
   if(S_PERMS&&Object.keys(S_PERMS).length)return S_PERMS;
-  var mgr=(p.role==='owner'||p.role==='admin');
-  return {items:mgr,offers:mgr,reports:mgr,callcenter:(mgr||p.role==='callcenter'),cashier:(mgr||p.role==='cashier')};
+  return {};
 }
 function can(k){return !!permsOf()[k]}
+function navOk(tab){
+  if(tab==='account')return true;
+  if(isMgr())return true;
+  var need=TABPERM[tab];
+  return need?can(need):false;
+}
+function hasDash(){return isMgr()||['orders','reports','allreports','items','offers','customers','callcenter','attendance'].some(function(k){return can(k)})}
 function loadCloseFlag(){
   return api('/rest/v1/branches?select=id,close_numbers_visible').then(function(rs){
     S_CLOSE=(rs||[]).some(function(b){return b.close_numbers_visible===true});
@@ -1192,17 +1226,16 @@ function viewUsers(){
     var us=r[0]||[],br=r[1]||[],pmap={};
     (r[2]||[]).forEach(function(x){pmap[x.id]=x.perms||{}});
     us.forEach(function(u){u.perms=pmap[u.id]||null});
-    var PERMS=[['items','تعديل الأصناف والمنتجات'],['offers','الفعالية المؤقتة'],['reports','تقارير الفروع'],['callcenter','الكول سنتر'],['cashier','الكاشير']];
+    /* القائمة من PERMS العام */
     var pOf=function(u){
+      if(u.role==='owner')return ALLPERMS;
       if(u.perms&&Object.keys(u.perms).length)return u.perms;
-      var mgr=(u.role==='owner'||u.role==='admin');
-      return {items:mgr,offers:mgr,reports:mgr,callcenter:(mgr||u.role==='callcenter'),cashier:(mgr||u.role==='cashier')};
+      return DEFPERMS;
     };
     var roleFor=function(u,pm){
       if(u&&u.role==='owner')return 'owner';
-      if(pm.items||pm.offers||pm.reports)return 'admin';
-      if(pm.cashier)return 'cashier';
-      return 'callcenter';
+      if(pm.callcenter&&!pm.cashier&&!pm.orders&&!pm.reports)return 'callcenter';
+      return 'cashier';
     };
     var boxes=function(pfx,cur){
       return '<div class="bg2">'+PERMS.map(function(x){
@@ -1228,7 +1261,7 @@ function viewUsers(){
       '<div class="bg2"><div><label>اسم المستخدم</label><input id="uE" dir="ltr" autocapitalize="none" spellcheck="false"></div>'+
       '<div><label>الفرع</label><select id="uB"><option value="">بدون فرع</option>'+br.map(function(b){return '<option value="'+b.id+'">'+esc(b.name_ar)+'</option>'}).join('')+'</select></div></div>'+
       '<label>كلمة السر (٨ حروف على الأقل)</label><div style="display:flex;gap:8px;align-items:center"><input id="uP" type="password" dir="ltr" autocomplete="new-password" style="flex:1"><button type="button" class="mini" id="uPeye" style="white-space:nowrap">إظهار</button></div>'+
-      '<label style="margin-top:14px">الصلاحيات</label>'+boxes('n_',{})+
+      '<label style="margin-top:14px">الصلاحيات</label><div class="note">الافتراضي للموظف الجديد: طلبات فرعه + الكاشير + فتح وقفل الشيفت. علّم على اللي عايز تديهوله زيادة.</div>'+boxes('n_',DEFPERMS)+
       '<div id="serr" class="err hide"></div><button class="btn" id="uSave">أضف المستخدم</button></div>';
     body(h);
     Array.prototype.forEach.call(document.querySelectorAll('[data-ed]'),function(b){b.onclick=function(){editUser(us.filter(function(x){return x.id===b.getAttribute('data-ed')})[0],br,PERMS,pOf,roleFor,boxes,readBoxes)}});
@@ -1312,7 +1345,7 @@ function handoff(u){
 }
 function viewManager(){
   var tabs=NAV.map(function(g){
-    var items=g[1].filter(function(t){return (['users','branches'].indexOf(t[0])<0)||S.prof.role==='owner'});
+    var items=g[1].filter(function(t){return navOk(t[0])&&((['users','branches'].indexOf(t[0])<0)||S.prof.role==='owner')});
     if(!items.length)return '';
     var open=items.some(function(t){return t[0]===S.tab});
     var btns=items.map(function(t){return '<button data-tab="'+t[0]+'"'+(t[2]?' data-url="'+esc(t[2])+'"':'')+' class="nv'+(S.tab===t[0]?' on':'')+'"><span class="lg">'+t[1]+'</span><span class="sm">'+(SHORT[t[0]]||t[1])+'</span></button>'}).join('');
@@ -1322,6 +1355,7 @@ function viewManager(){
   $('main').innerHTML='<div class="shell"><nav class="side"><div class="slogo"><img src="../logo.webp" alt="قشطة" width="112" height="112"></div>'+tabs+'</nav><div id="body"><div class="note">جاري التحميل...</div></div></div>';
   Array.prototype.forEach.call($('main').querySelectorAll('.nvh'),function(h){h.onclick=function(){h.parentNode.classList.toggle('open')}});
   Array.prototype.forEach.call($('main').querySelectorAll('[data-tab]'),function(b){b.onclick=function(){var u=b.getAttribute('data-url');if(u){handoff(u);return}setTab(b.getAttribute('data-tab'));navClose();viewManager()}});
+  if(!navOk(S.tab)){body('<div class="err">مالكش صلاحية الصفحة دي. اطلب من المالك يفعّلها لك من «المستخدمين».</div>');return}
   ({home:viewHome,reports:viewDaily,shifts:viewReports,orders:viewOrders,customers:viewCustomers,call:viewCall,menu:viewMenu,menusubs:function(){MF.view='subs';MF.cat=null;MF.grp=null;viewMenu()},menuprd:function(){MF.view='items';MF.cat=null;MF.grp=null;viewMenu()},offers:viewOffers,visits:viewVisits,social:viewSocial,drivers:viewDrivers,bset:viewBooking,attend:viewAttend,attendadm:viewAttendAdm,users:viewUsers,branches:viewBranches,account:viewAccount}[S.tab]||viewDaily)();
   (function(){var n=0,t=setInterval(function(){bindRepTabs();if(++n>12)clearInterval(t)},250)})();
 }
