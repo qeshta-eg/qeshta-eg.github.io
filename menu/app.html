@@ -1246,6 +1246,17 @@ var SHORT={home:'الرئيسية',orders:'الطلبات',call:'الاتصال'
 var APP='https://qeshta-eg.github.io/orders/', ATT='https://qeshta-eg.github.io/attendance/admin.html';
 var NAV=[['التقارير',[['home','الرئيسية'],['reports','إيراد الفروع اليومي'],['shifts','تقرير الشيفتات']]],['الطلبات',[['orders','كل الطلبات']]],['مركز الاتصال',[['call','الكول سنتر']]],['العملاء',[['customers','العملاء']]],['قائمة المنتجات',[['menu','الأقسام'],['menusubs','الأصناف'],['menuprd','المنتجات'],['appmenu','منيو التطبيق',APP+'#menu']]],['التسويق',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],['الحضور',[['attend','الحضور'],['attendadm','الحضور والانصراف']]],['إدارة',[['users','المستخدمين'],['branches','الفروع والطابعات'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['account','حسابي']]]];
 function cairoDay(d){return new Date(d.getTime()+2*3600e3).toISOString().slice(0,10)}
+
+var OSESS='qeshta.unified-owner.v1';
+function handoff(u){
+  try{
+    var ss=S.sess;
+    if(ss&&ss.access_token&&ss.refresh_token){
+      localStorage.setItem(OSESS,JSON.stringify({access:ss.access_token,renew:ss.refresh_token,until:(ss.expires_at||0)*1000}));
+    }
+  }catch(e){}
+  window.open(u,'_blank','noopener');
+}
 function viewManager(){
   var tabs=NAV.map(function(g){
     var items=g[1].filter(function(t){return (['users','branches'].indexOf(t[0])<0)||S.prof.role==='owner'});
@@ -1257,7 +1268,7 @@ function viewManager(){
   }).join('');
   $('main').innerHTML='<div class="shell"><nav class="side"><div class="slogo"><img src="../logo.webp" alt="قشطة" width="112" height="112"></div>'+tabs+'</nav><div id="body"><div class="note">جاري التحميل...</div></div></div>';
   Array.prototype.forEach.call($('main').querySelectorAll('.nvh'),function(h){h.onclick=function(){h.parentNode.classList.toggle('open')}});
-  Array.prototype.forEach.call($('main').querySelectorAll('[data-tab]'),function(b){b.onclick=function(){var u=b.getAttribute('data-url');if(u){window.open(u,'_blank','noopener');return}setTab(b.getAttribute('data-tab'));navClose();viewManager()}});
+  Array.prototype.forEach.call($('main').querySelectorAll('[data-tab]'),function(b){b.onclick=function(){var u=b.getAttribute('data-url');if(u){handoff(u);return}setTab(b.getAttribute('data-tab'));navClose();viewManager()}});
   ({home:viewHome,reports:viewDaily,shifts:viewReports,orders:viewOrders,customers:viewCustomers,call:viewCall,menu:viewMenu,menusubs:function(){MF.view='subs';MF.cat=null;MF.grp=null;viewMenu()},menuprd:function(){MF.view='items';MF.cat=null;MF.grp=null;viewMenu()},offers:viewOffers,visits:viewVisits,social:viewSocial,drivers:viewDrivers,bset:viewBooking,attend:viewAttend,attendadm:viewAttendAdm,users:viewUsers,branches:viewBranches,account:viewAccount}[S.tab]||viewDaily)();
   (function(){var n=0,t=setInterval(function(){bindRepTabs();if(++n>12)clearInterval(t)},250)})();
 }
