@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-21.2245';
+var QSH_BUILD='2026-12-21.2355';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -1837,7 +1837,7 @@ function viewShift(){
       var v=$('cc').value,nt=$('cn').value||'';
       askPin({title:'قفل الشيفت',sub:'باسورد المدير مطلوب عشان الشيفت يتقفل ويتطبع تقريره.',ok:'اقفل الشيفت',onOk:function(pin){
         var b=$('bClose');if(b){b.disabled=true;b.textContent='...'}
-        api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:s.shift_id,p_closing_cash:v===''?null:parseFloat(v),p_notes:nt||null}})
+        api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:s.shift_id,p_closing_cash:v===''?null:parseFloat(v),p_notes:nt||null,p_pin:pin}})
           .then(function(r){showShiftReport(s,r,v===''?null:parseFloat(v),nt,hide)})
           .catch(function(e){if(b){b.disabled=false;b.textContent='اقفل الشيفت'}var x=$('serr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
       }});
