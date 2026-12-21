@@ -597,6 +597,80 @@ function Poll-Orders {
   }
 }
 
+
+function Poll-Jobs {
+  if (-not $script:Cfg) { return }
+  if ($null -eq $script:JobDone) { $script:JobDone = @{} }
+  if ($null -eq $script:JobTries) { $script:JobTries = @{} }
+  try { Add-Type -AssemblyName System.Drawing } catch {}
+  $url = $script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_bridge_jobs'
+  foreach ($br in @($script:Branches)) {
+    if (-not $br) { continue }
+    $body = '{"p_branch":"' + [string]$br + '","p_limit":3}'
+    $jobs = $null
+    try {
+      $jobs = Invoke-RestMethod -Uri $url -Method Post -Body $body -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 12
+    } catch {
+      Log-Line ("JOBPOLL failed for " + [string]$br + ": " + $_.Exception.Message)
+      continue
+    }
+    foreach ($j in @($jobs)) {
+      $jid = ""
+      try { $jid = [string]$j.id } catch { $jid = "" }
+      if ($jid -eq "") { continue }
+      if ($script:JobDone.ContainsKey($jid)) { continue }
+      $kind = "job"
+      try { $kind = [string]$j.kind } catch { $kind = "job" }
+      try {
+        $b64 = [string]$j.raster_b64
+        if ($b64 -eq "") { continue }
+        $raw = [Convert]::FromBase64String($b64)
+        $ms = New-Object System.IO.MemoryStream(,$raw)
+        $bmp = [System.Drawing.Image]::FromStream($ms)
+        $bytes = [QeshtaRaw]::EscPosFromBitmap($bmp)
+        try { $bmp.Dispose() } catch {}
+        try { $ms.Dispose() } catch {}
+        $ip = ""
+        try { $ip = [string]$j.printer_ip } catch { $ip = "" }
+        $ip = $ip.Trim()
+        if ($ip -eq "") { try { $ip = [string]$script:BranchIp[[string]$br] } catch { $ip = "" } }
+        $err = ""
+        $via = "queue"
+        if ($ip -ne "") {
+          $via = "LAN " + $ip + ":9100"
+          $err = Send-ToTcp $ip 9100 $bytes
+          if ($err -ne "") {
+            Log-Line ("JOB " + $kind + " (" + $jid + ") LAN failed: " + $err + " - falling back to Windows queue")
+            $via = "queue " + $script:ResolvedQueue + " (LAN failed)"
+            $err = Send-Receipt $bytes
+          }
+        } else {
+          $err = Send-Receipt $bytes
+        }
+        if ($err -eq "") {
+          $script:JobDone[$jid] = $true
+          $script:Printed = $script:Printed + 1
+          $bd = '{"p_job":"' + $jid + '"}'
+          try {
+            Invoke-RestMethod -Uri ($script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_bridge_job_done') -Method Post -Body $bd -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 10 | Out-Null
+          } catch {
+            Log-Line ("job mark failed " + $jid + ": " + $_.Exception.Message)
+          }
+          Log-Line ("JOB " + $kind + " (" + $jid + ") printed " + $bytes.Length + " bytes via " + $via)
+        } else {
+          $n = 0
+          if ($script:JobTries.ContainsKey($jid)) { $n = [int]$script:JobTries[$jid] }
+          $n = $n + 1
+          $script:JobTries[$jid] = $n
+          Log-Line ("JOB " + $kind + " (" + $jid + ") print failed (try " + $n + "): " + $err)
+        }
+      } catch {
+        Log-Line ("JOB " + $kind + " (" + $jid + ") decode failed: " + $_.Exception.Message)
+      }
+    }
+  }
+}
+
 function New-TestReceipt {
   Add-Type -AssemblyName System.Drawing
   $W = 576
@@ -698,6 +772,7 @@ while ($true) {
     if ($elapsed -ge $script:PollSeconds) {
       $script:lastPoll = Get-Date
       Refresh-BranchPrinters
+      Poll-Jobs
       Poll-Orders
       $hb = 0.0
       try { $hb = ((Get-Date) - $script:LastBeat).TotalSeconds } catch { $hb = 9999.0 }
