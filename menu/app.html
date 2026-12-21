@@ -187,6 +187,7 @@ td.dt{background:#f9fcfc;white-space:normal;line-height:1.9}
 .mtabs{display:flex;gap:8px;margin:10px 0 14px;flex-wrap:wrap}
 .mtabs button{min-height:46px;padding:0 20px;border:1.5px solid var(--bd);background:#fff;border-radius:999px;font-family:inherit;font-weight:800;font-size:15px;color:var(--t);cursor:pointer}
 .mtabs button.on{background:var(--t);color:#fff;border-color:var(--t)}
+.mdlx{position:fixed;top:18px;left:18px;z-index:60;min-width:42px;min-height:42px;border:1.5px solid #d7e3e1;background:#fff;border-radius:12px;font-size:26px;line-height:1;font-weight:700;color:#0b4a4f;cursor:pointer;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 </style>
 <style id="qs-launch-css">
 #qsLaunch{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:1;transition:opacity .34s ease;background:radial-gradient(120% 82% at 50% 34%,#ffffff 0%,#eefbfb 46%,#ddf1f2 100%)}
@@ -2203,7 +2204,7 @@ function viewOrders(){
 var _tt=null;
 function toast(m){var d=document.getElementById('toast');if(!d){d=document.createElement('div');d.id='toast';document.body.appendChild(d)}d.textContent=m;d.classList.add('on');clearTimeout(_tt);_tt=setTimeout(function(){d.classList.remove('on')},1800)}
 var MF={cat:null,grp:null,msg:'',reload:0};
-function modal(html){var m=$('mdl');if(!m){m=document.createElement('div');m.id='mdl';m.className='mdl';document.body.appendChild(m)}m.innerHTML='<div class="mdlcard">'+html+'</div>';m.classList.remove('hide')}
+function modal(html){var m=$('mdl');if(!m){m=document.createElement('div');m.id='mdl';m.className='mdl';document.body.appendChild(m);m.onclick=function(e){if(e.target===m)closeModal()}}m.innerHTML='<div class="mdlcard"><button type="button" class="mdlx" aria-label="إغلاق" onclick="closeModal()">\u00d7</button>'+html+'</div>';m.classList.remove('hide')}
 function closeModal(){var m=$('mdl');if(m){m.classList.add('hide');m.innerHTML=''}}
 function itemPhoto(i){return i.image_url||''}
 function uploadPhoto(itemId,file){
