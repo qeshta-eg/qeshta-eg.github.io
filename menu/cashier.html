@@ -1072,9 +1072,23 @@ function modalBox(html,onMount){
   var ov=document.createElement('div');ov.id='mdl';
   ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';
   var card=document.createElement('div');
-  card.style.cssText='background:#fff;border-radius:18px;width:100%;max-width:460px;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.3);max-height:94vh;overflow:auto';
-  card.innerHTML=html;ov.appendChild(card);document.body.appendChild(ov);
-  var close=function(){if(ov.parentNode)ov.parentNode.removeChild(ov)};
+  card.style.cssText='background:#fff;border-radius:18px;width:100%;max-width:460px;box-shadow:0 10px 40px rgba(0,0,0,.3);max-height:94vh;display:flex;flex-direction:column;overflow:hidden';
+  var bar=document.createElement('div');
+  bar.style.cssText='display:flex;align-items:center;gap:8px;padding:10px 10px 0 10px;flex:0 0 auto';
+  var xb=document.createElement('button');
+  xb.type='button';xb.setAttribute('aria-label','إغلاق');xb.title='إغلاق';
+  xb.textContent='\u00d7';
+  xb.style.cssText='min-width:42px;min-height:42px;border:1.5px solid #e2e8e7;background:#fff;border-radius:12px;font-size:26px;line-height:1;font-weight:700;cursor:pointer;color:#0b4a4f;margin-inline-start:auto;padding:0';
+  bar.appendChild(xb);
+  var inner=document.createElement('div');
+  inner.style.cssText='padding:4px 16px 16px 16px;overflow:auto;flex:1 1 auto;min-height:0';
+  inner.innerHTML=html;
+  card.appendChild(bar);card.appendChild(inner);ov.appendChild(card);document.body.appendChild(ov);
+  var onKey=function(e){if(e.key==='Escape'||e.keyCode===27)close()};
+  var close=function(){if(ov.parentNode)ov.parentNode.removeChild(ov);document.removeEventListener('keydown',onKey)};
+  xb.onclick=function(e){e.preventDefault();e.stopPropagation();close()};
+  ov.onclick=function(e){if(e.target===ov)close()};
+  document.addEventListener('keydown',onKey);
   if(onMount)onMount(card,close);
   return close;
 }
