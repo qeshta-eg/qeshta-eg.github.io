@@ -162,7 +162,10 @@ td.dt{background:#f9fcfc;white-space:normal;line-height:1.9}
 .xbtn{position:sticky;top:0;float:left;border:0;background:transparent;font-size:26px;line-height:1;color:var(--mu);cursor:pointer;padding:0 4px}
 .bg2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.bg2>div{min-width:0}@media(max-width:620px){.bg2{grid-template-columns:1fr}}
 
-.secact{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.secact{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:0 0 12px}
+.secact .btn{min-height:46px;font-size:15px}
+.brchk{display:flex;flex-wrap:wrap;gap:10px 18px;margin:4px 0 8px}
+.brl{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;cursor:pointer}
 .uhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px}
 .uhtabs{display:flex;gap:8px;flex:0 0 auto}
 .usertabs{display:flex;gap:8px;margin:0 0 12px}
@@ -1297,7 +1300,7 @@ function viewUsers(){
     addForm+='<div class="card" style="max-width:640px;margin:18px auto 0"><h2 style="margin-top:0">إضافة مستخدم</h2>'+
       '<label>الاسم</label><input id="uN" placeholder="مثال: محمود">'+
       '<div class="bg2"><div><label>اسم المستخدم</label><input id="uE" dir="ltr" autocapitalize="none" spellcheck="false"></div>'+
-      '<div><label>الفرع</label><select id="uB"><option value="">بدون فرع</option>'+br.map(function(b){return '<option value="'+b.id+'">'+esc(b.name_ar)+'</option>'}).join('')+'</select></div></div>'+
+      '</div><label style="margin-top:10px">الفروع</label><div class="brchk">'+'<label class="brl"><input type="checkbox" id="uBall" style="width:20px;height:20px;min-height:0"> كل الفروع</label>'+br.map(function(b){return '<label class="brl"><input type="checkbox" class="uBx" value="'+b.id+'" style="width:20px;height:20px;min-height:0"> '+esc(b.name_ar)+'</label>'}).join('')+'</div>'+
       '<label>كلمة السر (٨ حروف على الأقل)</label><div style="display:flex;gap:8px;align-items:center"><input id="uP" type="password" dir="ltr" autocomplete="new-password" style="flex:1"><button type="button" class="mini" id="uPeye" style="white-space:nowrap">إظهار</button></div>'+
       '<label style="margin-top:14px">الصلاحيات</label><div class="note">الافتراضي للموظف الجديد: طلبات فرعه + الكاشير + فتح وقفل الشيفت. علّم على اللي عايز تديهوله زيادة.</div>'+boxes('n_',DEFPERMS)+
       '<div id="serr" class="err hide"></div><button class="btn" id="uSave">أضف المستخدم</button></div>';
@@ -1337,17 +1340,20 @@ function viewUsers(){
     }});
     var openAdd=function(){
       modal('<h2 style="margin-top:0">إضافة مستخدم</h2>'+addForm.replace('<div class="card" style="max-width:640px;margin:18px auto 0">','<div>').replace('<h2 style="margin-top:0">إضافة مستخدم</h2>',''));
+      if($('uBall'))$('uBall').onchange=function(){var on=this.checked;[].slice.call(document.querySelectorAll('.uBx')).forEach(function(x){x.checked=false;x.disabled=on})};
       $('uPeye').onclick=function(){var i=$('uP'),s2=i.type==='password';i.type=s2?'text':'password';this.textContent=s2?'إخفاء':'إظهار'};
       $('uSave').onclick=function(){
       var b=this,x=$('serr');x.classList.add('hide');
-      var nm=$('uN').value.trim(),un=$('uE').value.trim(),pw=$('uP').value,brv=$('uB').value||null,pm=readBoxes('n_');
+      var allBr=$('uBall')&&$('uBall').checked;
+      var picked=allBr?[]:[].slice.call(document.querySelectorAll('.uBx')).filter(function(x){return x.checked}).map(function(x){return x.value});
+      var nm=$('uN').value.trim(),un=$('uE').value.trim(),pw=$('uP').value,brv=(!allBr&&picked.length===1)?picked[0]:null,pm=readBoxes('n_');
       if(!nm){x.textContent='اكتب الاسم';x.classList.remove('hide');return}
       if(!/^[A-Za-z0-9._\- ]{3,}$/.test(un)){x.textContent='اسم المستخدم حروف إنجليزي أو أرقام، ٣ على الأقل';x.classList.remove('hide');return}
       if((pw||'').length<8){x.textContent='كلمة السر ٨ حروف على الأقل';x.classList.remove('hide');return}
       b.disabled=true;b.textContent='بيضيف...';
       api('/rest/v1/rpc/admin_create_user',{method:'POST',body:{p_username:un,p_password:pw,p_full_name:nm,p_role:roleFor(null,pm),p_branch_id:brv}})
         .then(function(){return api('/rest/v1/profiles?username=eq.'+encodeURIComponent(un)+'&select=id')})
-        .then(function(rows){var id=rows&&rows[0]&&rows[0].id;if(!id)throw new Error('اتعمل بس مش لاقي الصف');return api('/rest/v1/profiles?id=eq.'+id,{method:'PATCH',body:{perms:pm}}).then(function(){return true}).catch(function(){return false})})
+        .then(function(rows){var id=rows&&rows[0]&&rows[0].id;if(!id)throw new Error('اتعمل بس مش لاقي الصف');return api('/rest/v1/profiles?id=eq.'+id,{method:'PATCH',body:{perms:pm,branch_ids:(allBr?null:picked)}}).then(function(){return true}).catch(function(){return false})})
         .then(function(ok){closeModal();UF.msg=ok?'اتضاف المستخدم. يدخل باسم المستخدم وكلمة السر اللي كتبتها.':'اتضاف المستخدم. الصلاحيات هتتحفظ بعد ما عمود الصلاحيات يتفعل في قاعدة البيانات.';viewUsers()})
         .catch(function(e){b.disabled=false;b.textContent='أضف المستخدم';x.textContent=arErr(e);x.classList.remove('hide')});
     };
@@ -1378,7 +1384,7 @@ function editUser(u,br,PERMS,pOf,roleFor,boxes,readBoxes){
   var h='<h2 style="margin-top:0">تعديل: '+esc(u.full_name||u.username)+'</h2>'+
     '<label>الاسم</label><input id="eN" value="'+esc(u.full_name||'')+'">'+
     '<div class="bg2"><div><label>اسم المستخدم</label><input id="eU" dir="ltr" value="'+esc(u.username||'')+'"></div>'+
-    '<div><label>الفرع</label><select id="eB"><option value="">بدون فرع</option>'+br.map(function(b){return '<option value="'+b.id+'"'+((u.branch_id===b.id)?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join('')+'</select></div></div>'+
+    '<div><label>الفروع</label><div class="note" style="margin:0">'+((u.branch_ids&&u.branch_ids.length)?u.branch_ids.map(function(id){var b=br.filter(function(x){return x.id===id})[0];return esc(b?b.name_ar:id)}).join(' · '):(u.branch_id?esc((br.filter(function(x){return x.id===u.branch_id})[0]||{}).name_ar||'فرع'):'كل الفروع'))+'</div></div></div>'+
     '<label>كلمة سر جديدة (سيبها فاضية لو مش هتغيرها)</label><div style="display:flex;gap:8px;align-items:center"><input id="eP" type="password" dir="ltr" autocomplete="new-password" style="flex:1"><button type="button" class="mini" id="eEye" style="white-space:nowrap">إظهار</button></div>'+
     '<label style="margin-top:14px">الصلاحيات</label>'+boxes('e_',pm)+
     '<label>الحالة</label><select id="eA"><option value="true"'+(u.active?' selected':'')+'>شغال</option><option value="false"'+(!u.active?' selected':'')+'>موقوف</option></select>'+
@@ -2466,7 +2472,7 @@ function viewMenu(){
         bindCatActions(cat,gs,catItems);
         return;
       }
-      h+='<div class="secact"><button class="btn" id="cAdd" style="margin:0">+ قسم رئيسي جديد</button><button class="btn sec" id="gAddTop" style="margin:0">+ قسم فرعي</button><span class="note" style="margin:0">الترتيب هنا هو ترتيب شريط الأقسام في الكاشير.</span></div>';
+      h+='<div class="secact"><button class="btn" id="cAdd" style="margin:0;min-width:190px">+ قسم رئيسي جديد</button><button class="btn" id="gAddTop" style="margin:0;min-width:190px">+ قسم فرعي</button></div>';
       h+='<div class="card" style="padding:0;overflow:hidden"><table class="sectbl"><thead><tr><th>القسم</th><th>عدد الأصناف</th><th>أقسام فرعية</th><th>الحالة</th><th>الترتيب</th><th>الصورة</th><th></th></tr></thead><tbody>';
       cats.forEach(function(c){
         var gs=grps.filter(function(g){return g.category_id===c.id});
