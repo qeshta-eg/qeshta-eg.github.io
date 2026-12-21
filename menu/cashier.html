@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-21.2355';
+var QSH_BUILD='2026-12-22.0010';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -769,7 +769,7 @@ function viewHeld(){
     Array.prototype.forEach.call(document.querySelectorAll('[data-refund]'),function(b){
       b.onclick=function(e){e.stopPropagation();
         var id=b.getAttribute('data-refund');
-        askPin({title:'مرتجع فاتورة',sub:'باسورد المدير مطلوب عشان المرتجع يتسجل باسمه.',reason:true,ok:'اعمل المرتجع',onOk:function(pin,reason){
+        askPin({title:'مرتجع فاتورة',what:'تعمل مرتجع',sub:'باسورد المدير مطلوب عشان المرتجع يتسجل باسمه.',reason:true,ok:'اعمل المرتجع',onOk:function(pin,reason){
           b.disabled=true;b.textContent='...';
           api('/rest/v1/rpc/pos_refund_order',{method:'POST',body:{p_order_id:id,p_pin:pin,p_reason:reason||null}})
             .then(function(r){toastMsg('مرتجع للفاتورة '+(r&&r.order_no||'')+' بمبلغ '+money((r&&r.amount)||0));viewHeld()})
@@ -1767,10 +1767,23 @@ function sendCall(brs){
 }
 
 /* ---------- manager PIN ---------- */
+function noPinBox(what){
+  modalBox('<h3 style="margin:0 0 8px">مفيش باسورد مدير متسجل</h3>'+
+    '<div class="note" style="line-height:1.9">عشان '+(what||'تقفل الشيفت')+' لازم يكون فيه باسورد مدير.<br>'+
+    'المالك يحطه مرة واحدة من: <b>لوحة التحكم ← الفروع والطابعات ← كارت «باسورد المدير»</b>.<br>'+
+    'بعد ما يتحفظ، الباسورد ده هو اللي هيتطلب منك.</div>'+
+    '<button class="btn" id="goPin" type="button">افتح صفحة باسورد المدير</button>'+
+    '<div class="note">الشيفت لسه مفتوح زي ما هو ومفيش أي تقرير اتطبع.</div>',function(card,close){
+    card.querySelector('#goPin').onclick=function(){
+      try{window.open('https://qeshta-eg.github.io/menu/app.html#branches','_blank')}catch(e){location.href='https://qeshta-eg.github.io/menu/app.html#branches'}
+      close();
+    };
+  });
+}
 function askPin(opts){
   opts=opts||{};
   api('/rest/v1/rpc/pos_pin_is_set',{method:'POST',body:{}}).then(function(ok){
-    if(!ok){toastMsg('مفيش باسورد مدير متسجل. المالك يظبطه من لوحة التحكم ← الفروع.');return}
+    if(!ok){noPinBox(opts.what);return}
     openPinBox(opts);
   }).catch(function(e){toastMsg(arErr(e))});
 }
@@ -1828,14 +1841,15 @@ function viewShift(){
       '<div class="kpi"><small>إجمالي المبيعات</small><b>'+money(s.total_sales)+'</b></div>'+
       '<div class="kpi"><small>كاش</small><b>'+money(s.cash_sales)+'</b></div>'+
       '<div class="kpi"><small>المتوقع في الدرج</small><b>'+money(Number(s.opening_cash)+Number(s.cash_sales))+'</b></div></div>')+
-      '<label for="cc">الكاش اللي عديته في الدرج (اختياري)</label><input id="cc" type="number" inputmode="decimal" min="0" step="0.5" dir="ltr">'+
+      '<label for="cc">الكاش اللي عديته في الدرج (اختياري)</label><input id="cc" type="number" inputmode="decimal" min="0" step="0.5" dir="ltr" placeholder="سيبه فاضي لو مش عايز">'+
+      '<div class="note">مش لازم تكتب رقم. لو سيبته فاضي، الشيفت يتقفل عادي والتقرير بيطلع بالكاش المتوقع من غير فرق.</div>'+
       '<label for="cn">ملاحظات (اختياري)</label><input id="cn" type="text">'+
       '<div id="serr" class="err hide"></div><button class="btn red" id="bClose">اقفل الشيفت</button></div>';
     body(h);
     $('bClose').onclick=function(){
       if(!confirm('تقفل الشيفت دلوقتي؟ بعد القفل مش هيتعدل.'))return;
       var v=$('cc').value,nt=$('cn').value||'';
-      askPin({title:'قفل الشيفت',sub:'باسورد المدير مطلوب عشان الشيفت يتقفل ويتطبع تقريره.',ok:'اقفل الشيفت',onOk:function(pin){
+      askPin({title:'قفل الشيفت',what:'تقفل الشيفت',sub:'باسورد المدير مطلوب عشان الشيفت يتقفل ويتطبع تقريره.',ok:'اقفل الشيفت',onOk:function(pin){
         var b=$('bClose');if(b){b.disabled=true;b.textContent='...'}
         api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:s.shift_id,p_closing_cash:v===''?null:parseFloat(v),p_notes:nt||null,p_pin:pin}})
           .then(function(r){showShiftReport(s,r,v===''?null:parseFloat(v),nt,hide)})
