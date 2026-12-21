@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.0240">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.0300">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.0240';
+var QSH_BUILD='2026-12-22.0300';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -337,6 +337,13 @@ body.sale-lock{height:100dvh;overflow:hidden;overscroll-behavior:none}
 /* صف الأقسام الفرعية بيلف على صفوف في أي مقاس شاشة (آيباد/كمبيوتر/زوم) — مش سطر واحد مقصوص */
 .sale .chips.sm{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;gap:8px!important;height:auto!important;max-height:none!important;white-space:normal!important}
 .sale .chips.sm button{flex:0 0 auto!important;min-width:0!important;max-width:none!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;min-height:44px!important;font-size:15px!important;padding:0 14px!important}
+/* ترقيم صفوف الأقسام: مفيش شريط سحب — صفحات وصوّر السابق/التالي */
+.sale .chips{flex-wrap:nowrap!important;overflow:hidden!important;overflow-x:hidden!important;scrollbar-width:none}
+.sale .chips::-webkit-scrollbar{display:none!important;height:0!important}
+.cpag{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 10px}
+.cpag button{min-height:44px;min-width:92px;border:1.5px solid #cfe0de;background:#fff;color:#0b4a4f;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;padding:0 14px}
+.cpag button:disabled{opacity:.4;cursor:default}
+.cpag span{font-weight:800;font-size:15px;color:#0b4a4f;min-width:64px;text-align:center;direction:ltr}
 </style>
 </head>
 <body>
@@ -550,7 +557,46 @@ function render(){
   else if(S.tab==='users')viewUsers();
   else $('body').innerHTML='<div class="msg">الحساب ده مفيهوش شاشات لسه.</div>';
 }
-function body(h){var b=$('body');if(b)b.innerHTML=h}
+var CHIPPAGE={};
+function paginateChips(){
+  try{
+    var rows=[].slice.call(document.querySelectorAll('#body .chips'));
+    rows.forEach(function(row,idx){
+      if(row.getAttribute('data-pg'))return;
+      var btns=[].slice.call(row.children).filter(function(x){return x.tagName==='BUTTON'});
+      if(btns.length<5)return;
+      var w=row.getBoundingClientRect().width||0;
+      if(!w){var m=document.getElementById('main');w=(m?m.getBoundingClientRect().width:0)||600}
+      var per=Math.max(4,Math.min(6,Math.floor(w/165)));
+      var pages=Math.max(1,Math.ceil(btns.length/per));
+      var key=(row.classList.contains('sm')?'s':'m')+idx;
+      var pg=CHIPPAGE[key]||0;
+      if(pg>pages-1)pg=pages-1;
+      if(pg<0)pg=0;
+      var act=-1;btns.forEach(function(b,i){if(b.classList.contains('on'))act=i});
+      if(act>=0){var ap=Math.floor(act/per);if(ap!==pg)pg=ap}
+      row.setAttribute('data-pg','1');
+      row.style.flexWrap='nowrap';
+      row.style.overflow='hidden';
+      function paint(p){
+        pg=p;
+        btns.forEach(function(b,i){b.style.display=(i>=pg*per&&i<(pg+1)*per)?'':'none'});
+      }
+      CHIPPAGE[key]=pg;paint(pg);
+      if(pages<2)return;
+      var bar=document.createElement('div');bar.className='cpag';
+      var prev=document.createElement('button');prev.type='button';prev.textContent='السابق';
+      var ind=document.createElement('span');ind.textContent=(pg+1)+' / '+pages;
+      var next=document.createElement('button');next.type='button';next.textContent='التالي';
+      prev.disabled=(pg<=0);next.disabled=(pg>=pages-1);
+      prev.onclick=function(e){e.preventDefault();CHIPPAGE[key]=Math.max(0,pg-1);paint(CHIPPAGE[key]);ind.textContent=(CHIPPAGE[key]+1)+' / '+pages;prev.disabled=(CHIPPAGE[key]<=0);next.disabled=(CHIPPAGE[key]>=pages-1)};
+      next.onclick=function(e){e.preventDefault();CHIPPAGE[key]=Math.min(pages-1,pg+1);paint(CHIPPAGE[key]);ind.textContent=(CHIPPAGE[key]+1)+' / '+pages;prev.disabled=(CHIPPAGE[key]<=0);next.disabled=(CHIPPAGE[key]>=pages-1)};
+      bar.appendChild(prev);bar.appendChild(ind);bar.appendChild(next);
+      if(row.parentNode)row.parentNode.insertBefore(bar,row.nextSibling);
+    });
+  }catch(e){}
+}
+function body(h){var b=$('body');if(b){b.innerHTML=h;paginateChips()}}
 function fail(e){body('<div class="err">'+esc(arErr(e))+' ['+esc(String((e&&(e.message||e))||''))+' @ '+esc(String((e&&e.stack)||'').split('\n')[1]||'')+']</div>')}
 
 /* ---------- sale (cashier) ---------- */
