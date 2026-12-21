@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.0010';
+var QSH_BUILD='2026-12-22.0045';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -1818,6 +1818,23 @@ function viewShift(){
   api('/rest/v1/shift_summary?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=*').then(function(r){
     var s=r&&r[0];
     if(!s){
+      var cl=closedLoad();
+      if(cl){
+        var h2='<div class="card" style="max-width:640px;margin:0 auto"><h2 style="margin-top:0">الشيفت ال'+esc(cl.shift_name)+' <span class="pill" style="background:#e8f5ee;color:#0a7a3d">اتقفل</span></h2>'+
+          '<div class="note">الفرع: '+esc(S.prof.branches?S.prof.branches.name_ar:'')+' · الكاشير: '+esc(cl.cashier||'')+'</div>'+
+          '<div class="note">اتفتح: '+esc(tm(cl.opened_at))+' · اتقفل: '+esc(cl.closed_at||'')+'</div>'+
+          '<div class="grid"><div class="kpi"><small>الطلبات</small><b>'+nf(cl.orders_count)+'</b></div>'+
+          '<div class="kpi"><small>إجمالي المبيعات</small><b>'+money(cl.total_sales)+'</b></div>'+
+          '<div class="kpi"><small>كاش</small><b>'+money(cl.cash_sales)+'</b></div>'+
+          '<div class="kpi"><small>المتوقع في الدرج</small><b>'+money(Number(cl.opening_cash||0)+Number(cl.cash_sales||0))+'</b></div></div>'+
+          (cl.counted==null?'':'<div class="grid"><div class="kpi"><small>الكاش المعدود</small><b>'+money(cl.counted)+'</b></div><div class="kpi"><small>الفرق</small><b>'+((Number(cl.diff)>0?'+':'')+money(cl.diff))+'</b></div></div>')+
+          '<button class="btn" id="bPrintR2" type="button">اطبع التقرير تاني</button>'+
+          '<button class="btn red" id="bNewS" type="button" style="margin-top:8px">افتح شيفت جديد</button></div>';
+        body(h2);
+        $('bNewS').onclick=function(){closedClear();viewShift()};
+        $('bPrintR2').onclick=function(){printShiftReport(cl,cl.counted,cl.notes)};
+        return;
+      }
       var h='<div class="card" style="max-width:520px;margin:0 auto"><h2 style="margin-top:0">افتح شيفت جديد</h2>'+
         '<div class="note">الفرع: '+esc(S.prof.branches?S.prof.branches.name_ar:'')+'</div>'+
         '<label>اختار الشيفت</label><div class="seg" id="seg"><button data-n="صباحي" class="'+(S.pick==='صباحي'?'on':'')+'">صباحي</button><button data-n="مسائي" class="'+(S.pick==='مسائي'?'on':'')+'">مسائي</button></div>'+
@@ -1829,7 +1846,7 @@ function viewShift(){
       $('bOpen').onclick=function(){
         var b=this;b.disabled=true;
         api('/rest/v1/rpc/open_shift',{method:'POST',body:{p_shift_name:S.pick,p_opening_cash:parseFloat($('oc').value)||0}})
-          .then(function(){S.tab='sale';render()})
+          .then(function(){closedClear();S.tab='sale';setTab('sale');render()})
           .catch(function(e){b.disabled=false;var x=$('serr');x.textContent=arErr(e);x.classList.remove('hide')});
       };
       return;
@@ -1858,6 +1875,13 @@ function viewShift(){
     };
   }).catch(fail);
 }
+
+/* ---------- last closed shift (persist across refresh) ---------- */
+var CLOSEDSK='qeshta.shift.closed.v1';
+function closedSave(o){try{localStorage.setItem(CLOSEDSK,JSON.stringify(o))}catch(e){}}
+function closedLoad(){try{var d=JSON.parse(localStorage.getItem(CLOSEDSK)||'null');if(!d||!d.id)return null;
+  if(d.at&&(Date.now()-new Date(d.at).getTime())>12*3600*1000)return null;return d}catch(e){return null}}
+function closedClear(){try{localStorage.removeItem(CLOSEDSK)}catch(e){}}
 
 /* ---------- shift report ---------- */
 function shiftReportRows(s,r,counted,notes){
@@ -1896,6 +1920,13 @@ function printShiftReport(s,counted,notes){
   });
 }
 function showShiftReport(s,r,counted,notes,hide){
+  try{
+    var exp0=Number(s.opening_cash||0)+Number(s.cash_sales||0);
+    closedSave({id:s.shift_id||'x',shift_name:s.shift_name,opened_at:s.opened_at,closed_at:new Date().toLocaleString('ar-EG'),
+      cashier:(S.prof&&(S.prof.full_name||S.prof.username))||'',orders_count:s.orders_count,total_sales:s.total_sales,
+      cash_sales:s.cash_sales,opening_cash:s.opening_cash,counted:(counted==null?null:counted),
+      diff:(counted==null?null:counted-exp0),notes:notes||'',at:new Date().toISOString()});
+  }catch(e){}
   var exp=Number(s.opening_cash||0)+Number(s.cash_sales||0);
   var diff=(counted==null)?null:(counted-exp);
   var h='<div class="card" style="max-width:640px;margin:0 auto"><h2 style="margin-top:0">تقرير قفل الشيفت ال'+esc(s.shift_name)+' <span class="pill" style="background:#e8f5ee;color:#0a7a3d">اتقفل</span></h2>'+
