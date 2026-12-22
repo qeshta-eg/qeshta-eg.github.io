@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2764">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2765">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -3686,7 +3686,7 @@ function viewMenu(){
         var gi=menuOrder(items.filter(function(i){return i.group_id===grp.id}));
         h+='<div class="crumb"><button class="mini" id="bk1">‹ كل الأصناف</button><h2>'+esc(grp.name_ar)+'</h2><span class="pill o">'+esc(nameOf[catOf[grp.id]]||'')+'</span></div>';
         h+='<div class="note">دوس على أي صنف عشان تعدّل الاسم أو الصورة أو السعر أو الوزن. السهمين بيغيّروا ترتيب الصنف في الكاشير.</div>';
-        h+='<div class="menuactions" style="margin-bottom:8px"><button class="mini" id="gDel">'+(gi.length?'إخفاء القسم':'حذف القسم')+'</button></div>';
+        h+='<div class="menuactions" style="margin-bottom:8px"><button class="mini" id="gDel">حذف القسم</button></div>';
         h+='<div class="itgrid">';
         gi.filter(function(i){return i.active!==false}).forEach(function(i,k){
           h+='<div class="itcard'+(i.active?'':' off')+'">'+
@@ -3707,14 +3707,8 @@ function viewMenu(){
         $('bk1').onclick=function(){MF.grp=null;viewMenu()};
         if($('gDel'))$('gDel').onclick=function(){
           var n=gi.length;
-          if(n>0){
-            if(!confirm('«'+grp.name_ar+'» فيه '+n+' صنف. الإخفاء بيشيله هو وأصنافه من الكاشير والمنيو وبيحفظ الداتا. تحب تخفيه؟'))return;
-            api('/rest/v1/rpc/pos_group_action',{method:'POST',body:{p_group_id:grp.id,p_action:'hide'}})
-              .then(function(){MF.grp=null;MF.msg='اتخفي القسم «'+grp.name_ar+'»';viewMenu()})
-              .catch(function(er){alert(arErr(er))});
-            return;
-          }
-          if(!confirm('حذف القسم «'+grp.name_ar+'» نهائي؟ مفيش أصناف جواه.'))return;
+          var _m='حذف القسم «'+grp.name_ar+'» نهائي؟'+(n>0?'\n\nجواه '+n+' صنف — هيتحذفوا معاه من الكاشير والمنيو. الأصناف اللي عليها مبيعات قديمة، مبيعاتها هتفضل باسمها في التقارير.':'\n\nمفيش أصناف جواه.')+'\nالحذف مش بيترجع.';
+          if(!confirm(_m))return;
           api('/rest/v1/rpc/pos_group_action',{method:'POST',body:{p_group_id:grp.id,p_action:'delete'}})
             .then(function(){MF.grp=null;MF.msg='اتحذف القسم «'+grp.name_ar+'»';viewMenu()})
             .catch(function(er){alert(arErr(er))});
@@ -3805,15 +3799,8 @@ function bindSubTiles(list,items){
       var g=list.filter(function(x){return x.id===id})[0];
       if(!g)return;
       var n=items.filter(function(i){return i.group_id===g.id}).length;
-      if(n>0){
-        if(!confirm('«'+g.name_ar+'» فيه '+n+' صنف. الإخفاء بيشيله هو وأصنافه من الكاشير والمنيو وبيحفظ الداتا. تحب تخفيه؟'))return;
-        b.disabled=true;
-        api('/rest/v1/rpc/pos_group_action',{method:'POST',body:{p_group_id:g.id,p_action:'hide'}})
-          .then(function(){MF.msg='اتخفي القسم «'+g.name_ar+'»';viewMenu()})
-          .catch(function(er){b.disabled=false;alert(arErr(er))});
-        return;
-      }
-      if(!confirm('حذف القسم «'+g.name_ar+'» نهائي؟ مفيش أصناف جواه.'))return;
+      var _m='حذف القسم «'+g.name_ar+'» نهائي؟'+(n>0?'\n\nجواه '+n+' صنف — هيتحذفوا معاه من الكاشير والمنيو. الأصناف اللي عليها مبيعات قديمة، مبيعاتها هتفضل باسمها في التقارير.':'\n\nمفيش أصناف جواه.')+'\nالحذف مش بيترجع.';
+      if(!confirm(_m))return;
       b.disabled=true;
       api('/rest/v1/rpc/pos_group_action',{method:'POST',body:{p_group_id:g.id,p_action:'delete'}})
         .then(function(){MF.msg='اتحذف القسم «'+g.name_ar+'»';viewMenu()})
@@ -3939,22 +3926,22 @@ function confirmBox(title,note,okLabel,cb){
 function mountDanger(id,items){
   var box=$('mDel');if(!box)return;
   var it=items.filter(function(x){return x.id===id})[0]||{};
-  api('/rest/v1/order_items?select=id&item_id=eq.'+id+'&limit=1').then(function(r){
-    var used=(r||[]).length>0;
-    box.innerHTML='<h2 style="margin-top:22px">'+(used?'أرشفة الصنف':'حذف الصنف')+'</h2>'+
-      '<div class="note">'+(used?'الصنف ده عليه مبيعات مسجلة، فمش بنحذفه نهائي: الأرشفة بتشيله من الكاشير والمنيو، ومبيعاته القديمة تفضل في التقارير والإكسل.':'الصنف ده مش عليه أي مبيعات مسجلة، فحذفه مش هيأثر على أي تقرير.')+'</div>'+
-      '<button class="btn red" id="mDanger">'+(used?'أرشف الصنف':'احذف الصنف نهائي')+'</button>';
+  api('/rest/v1/order_items?select=id&item_id=eq.'+id+'&limit=1000').then(function(r){
+    var used=(r||[]).length;
+    box.innerHTML='<h2 style="margin-top:22px">حذف الصنف</h2>'+
+      '<div class="note">'+(used?'الصنف ده عليه '+used+' مبيعة مسجلة. الحذف بيشيله نهائي من المنيو والكاشير، ومبيعاته القديمة تفضل باسمها في التقارير والإكسل.':'الصنف ده مش عليه أي مبيعات مسجلة، فحذفه مش هيأثر على أي تقرير.')+'</div>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn red" id="mDanger">حذف الصنف نهائي</button><button class="btn sec" id="mArch">أرشف بدل الحذف</button></div>';
+    $('mArch').onclick=function(){
+      var nm=it.name_ar||'الصنف';
+      confirmBox('أرشفة «'+nm+'»؟','هيختفي من الكاشير والمنيو، ومبيعاته القديمة تفضل في التقارير والإكسل زي ما هي.','أرشف',function(done,fail){
+        api('/rest/v1/rpc/pos_item_action',{method:'POST',body:{p_item_id:id,p_action:'archive'}}).then(function(){done('اتأرشف الصنف')}).catch(fail);
+      });
+    };
     $('mDanger').onclick=function(){
       var nm=it.name_ar||'الصنف';
-      if(used){
-        confirmBox('أرشفة «'+nm+'»؟','هيختفي من الكاشير والمنيو، ومبيعاته القديمة تفضل في التقارير والإكسل زي ما هي.','أرشف',function(done,fail){
-          api('/rest/v1/rpc/pos_item_action',{method:'POST',body:{p_item_id:id,p_action:'archive'}}).then(function(){done('اتأرشف الصنف')}).catch(fail);
-        });
-      }else{
-        confirmBox('حذف «'+nm+'» نهائي؟','مفيش مبيعات مسجلة عليه، فمش هيأثر على أي تقرير. الحذف مش بيترجع.','احذف',function(done,fail){
-          api('/rest/v1/rpc/pos_item_action',{method:'POST',body:{p_item_id:id,p_action:'delete'}}).then(function(){done('اتحذف الصنف')}).catch(fail);
-        });
-      }
+      confirmBox('حذف «'+nm+'» نهائي؟',(used?'عليه '+used+' مبيعة مسجلة — هيتشال نهائي من المنيو والكاشير، ومبيعاته القديمة هتفضل باسمها في التقارير. الحذف مش بيترجع.':'مفيش مبيعات مسجلة عليه. الحذف مش بيترجع.'),'احذف',function(done,fail){
+        api('/rest/v1/rpc/pos_item_action',{method:'POST',body:{p_item_id:id,p_action:'delete'}}).then(function(){done('اتحذف الصنف')}).catch(fail);
+      });
     };
   }).catch(function(){box.innerHTML=''});
 }
