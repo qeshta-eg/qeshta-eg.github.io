@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2704">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2705">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1453,7 +1453,9 @@ function viewUsers(){
     h+='<div class="uhead"><button type="button" class="btn" id="uAddBtn" style="margin:0;flex:0 0 auto">+ إضافة مستخدم</button><div class="uhtabs"><button type="button" class="utab'+(UF.sub==='act'?' on':'')+'" data-ut="act">المستخدمين ('+act.length+')</button><button type="button" class="utab'+(UF.sub==='del'?' on':'')+'" data-ut="del">المحذوفين ('+sus.length+')</button></div></div>';
     h+='<div class="note">علّم على اللي الشخص ده يشوفه. اللي مش متعلّم مش هيظهر له خالص، ولا في الكاشير ولا في الداشبورد.</div>';
     var row=function(u){
-      return '<button type="button" class="urow" data-open="'+u.id+'"><span class="unm">'+esc(u.full_name||u.username)+'</span><span class="uun" dir="ltr">'+esc(u.username||'')+'</span><span class="pill '+(u.active?'o':'c')+'">'+(u.active?'نشط':'موقوف')+'</span></button>';
+      var del=(u.role==='owner'||u.id===S.sess.uid)?'':'<button type="button" class="mini" data-purg="'+u.id+'" style="background:#dc2626;border-color:#dc2626;color:#fff;white-space:nowrap;margin-inline-start:6px">حذف</button>';
+      return '<div style="display:flex;gap:6px;align-items:center;margin:0 0 6px">'+
+        '<button type="button" class="urow" data-open="'+u.id+'" style="flex:1;min-width:0;margin:0"><span class="unm">'+esc(u.full_name||u.username)+'</span><span class="uun" dir="ltr">'+esc(u.username||'')+'</span><span class="pill '+(u.active?'o':'c')+'">'+(u.active?'نشط':'موقوف')+'</span></button>'+del+'</div>';
     };
     if(UF.sub!=='del')UF.sub='act';
     h+='<div class="ulist">'+((UF.sub==='del'?sus:act).map(row).join('')||'<div class="note" style="padding:14px;margin:0">مفيش حسابات هنا.</div>')+'</div>';
@@ -1490,6 +1492,7 @@ function viewUsers(){
     Array.prototype.forEach.call(document.querySelectorAll('[data-open]'),function(b){b.onclick=function(){openUser(us.filter(function(x){return x.id===b.getAttribute('data-open')})[0])}});
     Array.prototype.forEach.call(document.querySelectorAll('[data-ed]'),function(b){b.onclick=function(){openUser(us.filter(function(x){return x.id===b.getAttribute('data-ed')})[0])}});
     Array.prototype.forEach.call(document.querySelectorAll('[data-del]'),function(b){b.onclick=function(){delUser(us.filter(function(x){return x.id===b.getAttribute('data-del')})[0])}});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-purg]'),function(b){b.onclick=function(){purgeUser(us.filter(function(x){return x.id===b.getAttribute('data-purg')})[0])}});
     if($('susToggle'))$('susToggle').onclick=function(){var b=$('susBox');var open=b.style.display!=='none';b.style.display=open?'none':'block';this.textContent=open?('موقوفين ('+sus.length+') ▾'):('موقوفين ('+sus.length+') ▴')};
     Array.prototype.forEach.call(document.querySelectorAll('[data-react]'),function(b){b.onclick=function(){
       var u=us.filter(function(x){return x.id===b.getAttribute('data-react')})[0];
@@ -1523,6 +1526,23 @@ function viewUsers(){
   }).catch(fail);
 }
 
+function purgeUser(u){
+  if(!u)return;
+  var nm=u.full_name||u.username||'';
+  var h='<h2 style="margin-top:0">حذف مستخدم</h2>'+
+    '<div class="note">متأكد إنك عايز تحذف <b>'+esc(nm)+'</b>؟</div>'+
+    '<div class="note">الحساب هيتشال خالص ومش هيرجع تاني. الأوردرات والورديات القديمة بتاعته هتفضل في التقارير زي ما هي، بس من غير اسم كاشير.</div>'+
+    '<div id="pErr" class="err hide"></div>'+
+    '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn" id="pYes" style="flex:1;margin-top:0;background:#dc2626;border-color:#dc2626">احذف خالص</button><button class="btn sec" id="pNo" style="flex:1;margin-top:0">إلغاء</button></div>';
+  modal(h);
+  $('pNo').onclick=closeModal;
+  $('pYes').onclick=function(){
+    var b=this,x=$('pErr');b.disabled=true;b.textContent='بيحذف...';
+    api('/rest/v1/rpc/admin_purge_user',{method:'POST',body:{p_user_id:u.id}})
+      .then(function(){closeModal();UF.msg='اتحذف خالص: '+nm;viewUsers()})
+      .catch(function(e){b.disabled=false;b.textContent='احذف خالص';x.textContent=arErr(e);x.classList.remove('hide')});
+  };
+}
 function delUser(u){
   if(!u)return;
   if(u.role==='owner'){alert('حساب الأونر مينفعش يتمسح');return}
