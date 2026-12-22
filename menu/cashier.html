@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4504">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4505">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2356,8 +2356,8 @@ function viewShift(){
           hh+='<div class="card" style="margin:0 0 12px;padding:12px;background:#fff7ed;border:1px solid #fed7aa">'+
               '<b>الوردية '+esc(x.shift_name||'')+' مفتوحة على '+esc(x.cashier||'كاشير تاني')+'</b>'+
               '<div class="note" style="margin:4px 0 0">اتفتحت: '+esc(tm(x.opened_at))+'</div>'+
-              '<div class="note" style="margin:4px 0 0">الشيفت ده مفتوح على كاشير تاني — المدير بس يقدر يقفله.</div>'+
-              (isMgr?'<button class="btn sec" type="button" data-oth="'+esc(x.shift_id)+'" style="margin-top:8px">قفل الوردية (باسورد المدير)</button>':'')+
+              '<div class="note" style="margin:4px 0 0">الإقفال بيتعمل بباسورد المدير.</div>'+
+              '<button class="btn sec" type="button" data-oth="'+esc(x.shift_id)+'" style="margin-top:8px">قفل الوردية (باسورد المدير)</button>'+
               '</div>';
         });
         box.innerHTML=hh;
@@ -2395,8 +2395,9 @@ function viewShift(){
       '<div class="note">مش لازم تكتب رقم. لو سيبته فاضي، الشيفت يتقفل عادي والتقرير بيطلع بالكاش المتوقع من غير فرق.</div>'+
       '<label for="cn">ملاحظات (اختياري)</label><input id="cn" type="text">'+
       '<div id="serr" class="err hide"></div>'+
-      '<div style="display:flex;gap:10px;margin-top:8px">'+((S.prof.role==='owner'||S.prof.role==='admin')?'<button class="btn red" id="bClose" style="flex:1;margin-top:0">٢. قفل الوردية</button>':'')+'<button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>'+
-      ((S.prof.role==='owner'||S.prof.role==='admin')?('<button class="btn sec" id="bHand" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">١. إغلاق العهدة (عدّ الكاش)</button>'+'<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">٣. إغلاق اليوم — تقرير اليوم الكامل</button>'):'<div class="note" style="margin-top:10px;background:#fff7ed;border:1px solid #fed7aa;padding:10px;border-radius:10px">الوردية دي مفتوحة على '+esc(s.cashier||S.prof.full_name||S.prof.username||'')+'. إغلاق الوردية وإغلاق العهدة ونهاية اليوم بيعملهم المدير بباسورده.</div>')+'<div id="dayBox" style="margin-top:10px"></div><div id="othShifts"></div></div>';
+      '<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">٢. قفل الوردية</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>'+
+      '<div class="note" style="margin-top:10px;background:#f1f7f6;border:1px solid #d8e6e4;padding:10px;border-radius:10px">الوردية دي مفتوحة على '+esc(s.cashier||S.prof.full_name||S.prof.username||'')+'. إغلاق الوردية وإغلاق العهدة ونهاية اليوم بيتعملوا بباسورد المدير.</div>'+
+      '<button class="btn sec" id="bHand" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">١. إغلاق العهدة (عدّ الكاش)</button>'+'<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">٣. إغلاق اليوم — تقرير اليوم الكامل</button>'+'<div id="dayBox" style="margin-top:10px"></div><div id="othShifts"></div></div>';
     body(h);
     refSum('&shift_id=eq.'+s.id).then(function(ref){
       var e=$('refKpi'),x2=$('expKpi');
@@ -2412,7 +2413,7 @@ function viewShift(){
       var hh='<div class="card" style="margin-top:12px"><h2 style="margin-top:0;font-size:16px">ورديات مفتوحة تانية في الفرع</h2>';
       others.forEach(function(x){
         hh+='<div class="setrow"><div><b>'+esc(x.shift_name||'')+' · '+esc(x.cashier||'')+'</b><div class="note" style="margin:0">اتفتح: '+esc(tm(x.opened_at))+'</div></div>'+
-            (isMgr?'<button class="btnp" type="button" data-oth="'+esc(x.shift_id)+'">قفل</button>':'<span class="note" style="margin:0">المدير بس يقدر يقفلها</span>')+'</div>';
+            '<button class="btnp" type="button" data-oth="'+esc(x.shift_id)+'">قفل</button></div>';
       });
       hh+='</div>';
       box.innerHTML=hh;
