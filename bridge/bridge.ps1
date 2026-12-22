@@ -650,13 +650,18 @@ function Poll-Jobs {
       try { $kind = [string]$j.kind } catch { $kind = "job" }
       try {
         $b64 = [string]$j.raster_b64
-        if ($b64 -eq "") { continue }
-        $raw = [Convert]::FromBase64String($b64)
-        $ms = New-Object System.IO.MemoryStream(,$raw)
-        $bmp = [System.Drawing.Image]::FromStream($ms)
-        $bytes = [QeshtaRaw]::EscPosFromBitmap($bmp)
-        try { $bmp.Dispose() } catch {}
-        try { $ms.Dispose() } catch {}
+        if ($kind -eq "drawer") {
+          $bytes = [byte[]](27,112,0,25,250)
+        }
+        else {
+          if ($b64 -eq "") { continue }
+          $raw = [Convert]::FromBase64String($b64)
+          $ms = New-Object System.IO.MemoryStream(,$raw)
+          $bmp = [System.Drawing.Image]::FromStream($ms)
+          $bytes = [QeshtaRaw]::EscPosFromBitmap($bmp)
+          try { $bmp.Dispose() } catch {}
+          try { $ms.Dispose() } catch {}
+        }
         $ip = ""
         try { $ip = [string]$j.printer_ip } catch { $ip = "" }
         $ip = $ip.Trim()
