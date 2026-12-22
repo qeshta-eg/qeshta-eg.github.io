@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.1900">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2000">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.1900';
+var QSH_BUILD='2026-12-22.2000';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -1426,6 +1426,11 @@ function drawCart(){
 }
 var PAY_AR={cash:'كاش',card:'إنستاباي',wallet:'محفظة',instapay:'إنستا باي',vodafone:'فودافون كاش'};
 var DEF_PRINTER='192.168.1.151';
+function refSum(q){
+  return api('/rest/v1/order_refunds?select=amount,created_at,shift_id'+q).then(function(rs){
+    return (rs||[]).reduce(function(a,x){return a+Number(x.amount||0)},0);
+  }).catch(function(){return 0});
+}
 function printerIp(){
   var v=null;try{v=localStorage.getItem('qeshta.pos.printer.ip')}catch(e){}
   if(v)return v;
@@ -2112,7 +2117,8 @@ function viewShift(){
       (hide?'':'<div class="grid"><div class="kpi"><small>الطلبات</small><b>'+nf(s.orders_count)+'</b></div>'+
       '<div class="kpi"><small>إجمالي المبيعات</small><b>'+money(s.total_sales)+'</b></div>'+
       '<div class="kpi"><small>كاش</small><b>'+money(s.cash_sales)+'</b></div>'+
-      '<div class="kpi"><small>المتوقع في الدرج</small><b>'+money(Number(s.opening_cash)+Number(s.cash_sales))+'</b></div></div>')+
+      '<div class="kpi"><small>مرتجع (خارج)</small><b id="refKpi">—</b></div>'+
+      '<div class="kpi"><small>المتوقع في الدرج</small><b id="expKpi">'+money(Number(s.opening_cash)+Number(s.cash_sales))+'</b></div></div>')+
       '<label for="cc">الكاش اللي عديته في الدرج (اختياري)</label><input id="cc" type="number" inputmode="decimal" min="0" step="0.5" dir="ltr" placeholder="سيبه فاضي لو مش عايز">'+
       '<div class="note">مش لازم تكتب رقم. لو سيبته فاضي، الشيفت يتقفل عادي والتقرير بيطلع بالكاش المتوقع من غير فرق.</div>'+
       '<label for="cn">ملاحظات (اختياري)</label><input id="cn" type="text">'+
@@ -2120,6 +2126,11 @@ function viewShift(){
       '<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">اقفل الشيفت</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>'+
       '<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">تقفيل الفرع — تقرير اليوم الكامل</button></div>';
     body(h);
+    refSum('&shift_id=eq.'+s.id).then(function(ref){
+      var e=$('refKpi'),x2=$('expKpi');
+      if(e)e.textContent=money(ref);
+      if(x2)x2.textContent=money(Number(s.opening_cash||0)+Number(s.cash_sales||0)-ref);
+    });
     if(document.querySelector('.shx'))document.querySelector('.shx').onclick=function(){setTab('sale');render()};
     if($('bBack'))$('bBack').onclick=function(){setTab('sale');render()};
     if($('bDay'))$('bDay').onclick=function(){
@@ -2202,13 +2213,25 @@ function showDayReport(d){
     '<div class="grid"><div class="kpi"><small>إنستاباي/محفظة</small><b>'+money(d.card_sales)+'</b></div>'+
     '<div class="kpi"><small>محفظة</small><b>'+money(d.wallet_sales)+'</b></div>'+
     '<div class="kpi"><small>خصومات</small><b>'+money(d.discounts)+'</b></div>'+
-    '<div class="kpi"><small>مرتجعات</small><b>'+money(d.refunds)+'</b></div></div>'+
+    '<div class="kpi"><small>مرتجعات</small><b id="refKpi3">'+money(d.refunds)+'</b></div></div>'+
     ((d.shift_rows||[]).length?'<div class="scroll"><table><tr><th>الشيفت</th><th>الكاشير</th><th>الطلبات</th><th>الإجمالي</th></tr>'+
       d.shift_rows.map(function(r){return '<tr><td>'+esc(r.name||'')+'</td><td>'+esc(r.cashier||'')+'</td><td>'+nf(r.orders)+'</td><td>'+money(r.total)+'</td></tr>'}).join('')+'</table></div>':'')+
     '<div id="dpst" class="note">بيبعت التقرير للطابعة...</div>'+
     '<button class="btn" id="bPrintD" type="button">اطبع التقرير تاني</button>'+
     '<button class="btn sec" id="bBackD" type="button" style="margin-top:8px">رجوع للمنيو</button></div>';
   body(h);
+  try{
+    var dd=String(d.day||'').slice(0,10);
+    api('/rest/v1/order_refunds?select=amount,created_at,order_id').then(function(rs){
+      var part=(rs||[]).filter(function(x){
+        var k='';
+        try{k=new Date(x.created_at).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})}catch(e){k=String(x.created_at).slice(0,10)}
+        return k===dd;
+      }).reduce(function(a,x){return a+Number(x.amount||0)},0);
+      var e=$('refKpi3');
+      if(e&&part>0)e.textContent=money(Number(d.refunds||0)+part);
+    }).catch(function(){});
+  }catch(e){}
   document.querySelector('.shx').onclick=function(){setTab('sale');render()};
   $('bBackD').onclick=function(){setTab('sale');render()};
   $('bPrintD').onclick=function(){printDayReport(d)};
@@ -2282,12 +2305,18 @@ function showShiftReport(s,r,counted,notes,hide){
     '<div class="grid"><div class="kpi"><small>الطلبات</small><b>'+nf(s.orders_count)+'</b></div>'+
     '<div class="kpi"><small>إجمالي المبيعات</small><b>'+money(s.total_sales)+'</b></div>'+
     '<div class="kpi"><small>كاش</small><b>'+money(s.cash_sales)+'</b></div>'+
-    '<div class="kpi"><small>المتوقع في الدرج</small><b>'+money(exp)+'</b></div></div>'+
+    '<div class="kpi"><small>مرتجع (خارج)</small><b id="refKpi2">—</b></div>'+
+    '<div class="kpi"><small>المتوقع في الدرج</small><b id="expKpi2">'+money(exp)+'</b></div></div>'+
     (counted==null?'':'<div class="grid"><div class="kpi"><small>الكاش المعدود</small><b>'+money(counted)+'</b></div><div class="kpi"><small>الفرق</small><b>'+((diff>0?'+':'')+money(diff))+'</b></div></div>')+
     '<div id="rpst" class="note">بيبعت التقرير للطابعة...</div>'+
     '<button class="btn" id="bPrintR" type="button">اطبع التقرير تاني</button>'+
     '<button class="btn red" id="bNew" type="button" style="margin-top:8px">رجوع</button></div>';
   body(h);
+  refSum('&shift_id=eq.'+(s.shift_id||'')).then(function(ref){
+    var e=$('refKpi2'),x2=$('expKpi2');
+    if(e)e.textContent=money(ref);
+    if(x2)x2.textContent=money(Number(s.opening_cash||0)+Number(s.cash_sales||0)-ref);
+  });
   $('bPrintR').onclick=function(){printShiftReport(s,counted,notes)};
   $('bNew').onclick=viewShift;
   var ip=printerIp();
