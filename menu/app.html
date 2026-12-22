@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2722">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2723">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1819,26 +1819,29 @@ function viewSummary(){
     '</div>'+
     '<div id="smCards" style="margin:0"><div class="note">بيحسب...</div></div>';
   var bindSub=function(){Array.prototype.forEach.call(document.querySelectorAll('[data-smt]'),function(x){x.onclick=function(){SUM.sub=x.getAttribute('data-smt');viewSummary()}})};
+  var bindCtl=function(){
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sm]'),function(x){x.onclick=function(){SUM.period=x.getAttribute('data-sm');viewSummary()}});
+    var d1=$('smDate');if(d1)d1.onchange=function(){SUM.date=this.value||cairoDay(new Date());viewSummary()};
+    var c1=$('smCmp');if(c1)c1.onchange=function(){SUM.cmp=this.checked;if(SUM.cmp&&!SUM.cmpDate)SUM.cmpDate=smIso(new Date(new Date((SUM.date||cairoDay(new Date()))+'T00:00:00Z').getTime()-(SUM.period==='week'?7:((SUM.period==='month')?30:1))*864e5));viewSummary()};
+    var d2=$('smDate2');if(d2)d2.onchange=function(){SUM.cmpDate=this.value||SUM.date;viewSummary()};
+  };
   if(sub==='branches'){
     body(h+'<div id="brHost"><div class="note">بيحسب...</div></div>');
-    bindSub();viewBranchStats(document.getElementById('brHost'));return;
+    bindSub();bindCtl();viewBranchStats(document.getElementById('brHost'));return;
   }
   if(sub==='call'){
     body(h+'<div id="ccHost"><div class="note">بيحسب...</div></div>');
-    bindSub();viewCallCenter(document.getElementById('ccHost'));return;
+    bindSub();bindCtl();viewCallCenter(document.getElementById('ccHost'));return;
   }
   if(sub!=='general'){
     body(h+'<div class="note" style="margin:10px 0 0">لسه فاضي — قولّي فيه إيه</div>');
-    bindSub();return;
+    bindSub();bindCtl();return;
   }
   body(h);
   bindSub();
   var b=smBounds();
   $('smRange').textContent='من '+b.d0+' إلى '+b.d1+' (شيفت 11ص → 3ص)'+(S.prof&&S.prof.branch_id?(' · فرع '+(S.prof.branches&&S.prof.branches.name_ar||'')):' · كل الفروع');
-  Array.prototype.forEach.call(document.querySelectorAll('[data-sm]'),function(x){x.onclick=function(){SUM.period=x.getAttribute('data-sm');viewSummary()}});
-  $('smDate').onchange=function(){SUM.date=this.value||cairoDay(new Date());viewSummary()};
-  $('smCmp').onchange=function(){SUM.cmp=this.checked;if(SUM.cmp&&!SUM.cmpDate)SUM.cmpDate=smIso(new Date(new Date((SUM.date||cairoDay(new Date()))+'T00:00:00Z').getTime()-(SUM.period==='week'?7:((SUM.period==='month')?30:1))*864e5));viewSummary()};
-  if($('smDate2'))$('smDate2').onchange=function(){SUM.cmpDate=this.value||SUM.date;viewSummary()};
+  bindCtl();
   var cb=SUM.cmp?smBounds(SUM.cmpDate||SUM.date):null;
   Promise.all([smFetch(b.from,b.to),cb?smFetch(cb.from,cb.to):Promise.resolve(null),smLists(b.from,b.to)]).then(function(r){
     var cur=r[0],prev=r[1],lists=r[2];
