@@ -1,5 +1,5 @@
 // Cache version changes with every publish (BUILD is the hash of index.html).
-const BUILD='724b2f5da3';
+const BUILD='1500';
 const CACHE='qsapp-'+BUILD;
 const CORE=['./','index.html','manifest.webmanifest'];
 self.addEventListener('install',e=>{
@@ -14,6 +14,10 @@ self.addEventListener('fetch',e=>{
   if(r.method!=='GET') return;
   const u=new URL(r.url);
   if(r.mode==='navigate'){
+    // NEVER intercept the POS (cashier) pages: they live under /menu/ and have their own worker.
+    // Intercepting them here could answer a cashier refresh with the customer app shell.
+    if(u.pathname.indexOf('/menu/')===0) return;
+    if(u.pathname!=='/'&&u.pathname!=='/index.html') return;
     // network first (so updates are never stuck), cache when the network is slow or gone
     e.respondWith((async()=>{
       const c=await caches.open(CACHE);
@@ -28,6 +32,7 @@ self.addEventListener('fetch',e=>{
     })());
     return;
   }
+  if(u.origin===location.origin&&u.pathname.indexOf('/menu/')===0) return;
   const ok=u.origin===location.origin||u.hostname==='fonts.googleapis.com'||u.hostname==='fonts.gstatic.com';
   if(!ok) return;
   // everything else: cached copy first, refreshed in the background
