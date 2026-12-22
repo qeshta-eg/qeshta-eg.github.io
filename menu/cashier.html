@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.0500">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.0730">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.0500';
+var QSH_BUILD='2026-12-22.0730';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -335,8 +335,12 @@ body.sale-lock{height:100dvh;overflow:hidden;overscroll-behavior:none}
 
 <style id="subwrap">
 /* صف الأقسام الفرعية بيلف على صفوف في أي مقاس شاشة (آيباد/كمبيوتر/زوم) — مش سطر واحد مقصوص */
-.sale .chips.sm{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;gap:8px!important;height:auto!important;max-height:none!important;white-space:normal!important}
-.sale .chips.sm button{flex:0 0 auto!important;min-width:0!important;max-width:none!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;min-height:44px!important;font-size:15px!important;padding:0 14px!important}
+.sale .chips.sm{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(120px,140px))!important;justify-content:start!important;align-content:start!important;gap:6px!important;flex-wrap:nowrap!important;overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;height:auto!important;max-height:none!important;white-space:normal!important;padding-bottom:2px!important}
+.sale .chips.sm button{width:100%!important;max-width:140px!important;aspect-ratio:1/1!important;height:auto!important;min-height:0!important;min-width:0!important;border-radius:12px!important;padding:5px!important;font-size:13px!important;line-height:1.15!important;white-space:normal!important;overflow:hidden!important;text-overflow:clip!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center;position:relative;background-size:cover!important;background-position:center!important}
+.sale .chips.sm button span{position:absolute;left:0;right:0;bottom:0;z-index:2;display:block;background:rgba(11,74,79,.92);color:#fff;font-size:12px;line-height:1.15;font-weight:800;padding:3px 4px;text-align:center;white-space:normal;word-break:break-word;max-height:58%;overflow:hidden}
+.sale .chips.sm button:not([style]) span{position:static;background:transparent;color:inherit;font-size:13px;padding:0 3px;max-height:none;font-weight:700}
+.sale .chips.sm button.on span{background:var(--t)}
+@media (max-width:1180px){.sale .chips.sm{grid-template-columns:repeat(auto-fill,minmax(112px,126px))!important}.sale .chips.sm button{max-width:126px!important;font-size:12.5px!important}}
 /* ترقيم صفوف الأقسام: مفيش شريط سحب — صفحات وصوّر السابق/التالي */
 .sale .chips{flex-wrap:nowrap!important;overflow:hidden!important;overflow-x:hidden!important;scrollbar-width:none}
 .sale .chips::-webkit-scrollbar{display:none!important;height:0!important}
@@ -346,7 +350,8 @@ body.sale-lock{height:100dvh;overflow:hidden;overscroll-behavior:none}
 .cpag span{font-weight:800;font-size:15px;color:#0b4a4f;min-width:64px;text-align:center;direction:ltr}
 .sale .chips.tiles{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:8px!important;flex-wrap:nowrap!important;overflow:visible!important;padding-bottom:2px}
 .sale .chips.tiles button{width:100%!important;height:auto!important;aspect-ratio:1/1;min-height:0!important;border-radius:14px!important;padding:6px!important;font-size:15px!important;line-height:1.15!important;white-space:normal!important;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
-.sale .chips.tiles button.on{background:var(--t)!important;color:#fff!important;border-color:var(--t)!important;box-shadow:0 0 0 3px rgba(11,74,79,.18)}
+.sale .chips.tiles button.on{color:#fff!important;border-color:var(--t)!important;box-shadow:0 0 0 3px rgba(11,74,79,.30)}
+.sale .chips.tiles button.on:not([style]){background:var(--t)!important}
 .sale .chips.tiles button{position:relative;background-size:cover!important;background-position:center!important;overflow:hidden;padding:0!important;display:block}
 .sale .chips.tiles button span{position:absolute;left:0;right:0;bottom:0;z-index:2;display:block;background:rgba(11,74,79,.92);color:#fff;font-size:13px;line-height:1.2;font-weight:800;padding:4px 5px;text-align:center;white-space:normal;word-break:break-word;max-height:62%;overflow:hidden}
 .sale .chips.tiles button.tile:not([style]) span{position:static;background:transparent;color:#0b4a4f;font-size:15px;padding:0 4px;max-height:none}
@@ -1007,7 +1012,7 @@ function loadMenu(){
   if(S.menu)return Promise.resolve(S.menu);
   return Promise.all([
     api('/rest/v1/categories?active=eq.true&select=id,name_ar,sort_order,branch_ids,image_url&order=sort_order'),
-    api('/rest/v1/groups?active=eq.true&select=id,category_id,name_ar,sort_order&order=sort_order'),
+    api('/rest/v1/groups?active=eq.true&select=id,category_id,name_ar,sort_order,image_url&order=sort_order'),
     api('/rest/v1/items?active=eq.true&select=id,group_id,name_ar,unit,price,sort_order,image_url&order=sort_order&limit=1000'),
     api('/rest/v1/offers?active=eq.true&select=id,name_ar,percent,category_ids,item_ids,branch_id,starts_at,ends_at'),
     (S.prof&&S.prof.branch_id)?api('/rest/v1/item_prices?branch_id=eq.'+S.prof.branch_id+'&select=item_id,price'):Promise.resolve([])
@@ -1087,7 +1092,7 @@ function drawSale(){
   if(!SF.q){
     h+='<div class="chips tiles">'+cats.map(function(c){var on=(SF.cat===c.id)?' on':'';var im=c.image_url?' style="background-image:url('+String(c.image_url).replace(/["()]/g,'')+')"':'';return '<button data-c="'+c.id+'" class="tile'+on+'"'+im+'><span>'+esc(c.name_ar)+'</span></button>'}).join('')+'</div>';
     if(!SF.cat){h+='<div class="tilehint">دوس على القسم عشان تفتح أصنافه</div>'}
-    else{h+='<div class="chips sm">'+grps.map(function(g){return '<button data-g="'+g.id+'" class="'+(SF.grp===g.id?'on':'')+'">'+esc(g.name_ar)+'</button>'}).join('')+'</div>'}
+    else{h+='<div class="chips sm">'+grps.map(function(g){var on=(SF.grp===g.id)?' on':'';var im=g.image_url?' style="background-image:url('+String(g.image_url).replace(/["()]/g,'')+')"':'';return '<button data-g="'+g.id+'" class="'+on.trim()+'"'+im+'><span>'+esc(g.name_ar)+'</span></button>'}).join('')+'</div>'}
   }
   var PS=(window.innerWidth<=1180?(window.innerWidth<=600?20:35):0);
   var pages=PS?Math.max(1,Math.ceil(items.length/PS)):1;
