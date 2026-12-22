@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.1900">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2400">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -810,14 +810,20 @@ function permsOf(p){
   p=p||S.prof||{};
   if(p.role==='owner')return ALLPERMS;
   if(S_PERMS&&Object.keys(S_PERMS).length)return S_PERMS;
+  if(p.role==='admin')return ALLPERMS;
   return {};
 }
 function can(k){return !!permsOf()[k]}
 function navOk(tab){
   if(tab==='account')return true;
-  if(isMgr())return true;
+  if(S.prof&&S.prof.role==='owner')return true;
   var need=TABPERM[tab];
   return need?can(need):false;
+}
+function firstAllowedTab(){
+  var out=null;
+  NAV.forEach(function(g){g[1].forEach(function(t){if(!out&&navOk(t[0]))out=t[0]})});
+  return out;
 }
 function hasDash(){return isMgr()||['orders','reports','allreports','items','offers','customers','callcenter','attendance'].some(function(k){return can(k)})}
 function loadCloseFlag(){
@@ -827,7 +833,45 @@ function loadCloseFlag(){
 }
 function hideCloseNumbers(){return (S_CLOSE===false)&&!isMgr()}
 function viewNewBranch(){
-  body('<div class="err">القسم ده اتشال من اللوحة. إضافة الفروع بقت من فريق قشطة.</div>');
+  var h='<h2 style="margin-top:0">إضافة فرع</h2>';
+  h+='<div class="note">الفرع الجديد بيظهر في الكاشير والتقارير على طول. بعد ما تضيفه، اعمل له كاشير من «المستخدمين» واضبط طابعته من هنا.</div>';
+  h+='<div class="card" style="max-width:640px;margin:0 auto">'+
+    '<label>اسم الفرع</label><input id="nbN" placeholder="مثال: قشطة - المهندسين">'+
+    '<div class="bg2"><div><label>الكود (إنجليزي، مش بيتكرر)</label><input id="nbC" dir="ltr" autocapitalize="none" spellcheck="false" placeholder="mohandessin"></div>'+
+    '<div><label>الترتيب في القايمة</label><input id="nbS" type="number" min="1" step="1" dir="ltr" value="9"></div></div>'+
+    '<label>العنوان</label><input id="nbA" placeholder="الشارع والمنطقة">'+
+    '<div class="bg2"><div><label>التليفون</label><input id="nbP" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div>'+
+    '<div><label>مواعيد العمل</label><input id="nbH" placeholder="مثال: 10 ص - 2 ص"></div></div>'+
+    '<h3 style="margin:16px 0 6px">الطابعات</h3>'+
+    '<label>عدد الطابعات</label><select id="nbMode"><option value="one">طابعة واحدة (كل حاجة عليها)</option><option value="two">طابعتين (كاشير + مطبخ)</option></select>'+
+    '<div class="bg2"><div><label>اسم طابعة الكاشير (لو USB)</label><input id="nbRN" dir="ltr" placeholder="XP-80"></div>'+
+    '<div><label>آي بي طابعة الكاشير</label><input id="nbRI" dir="ltr" placeholder="192.168.1.150"></div></div>'+
+    '<div class="bg2"><div><label>اسم طابعة المطبخ (لو USB)</label><input id="nbKN" dir="ltr" placeholder="Kitchen"></div>'+
+    '<div><label>آي بي طابعة المطبخ</label><input id="nbKI" dir="ltr" placeholder="192.168.1.151"></div></div>'+
+    '<div id="nbErr" class="err hide"></div><div id="nbOk" class="msg hide"></div>'+
+    '<button class="btn" id="nbAdd">أضف الفرع</button></div>';
+  body(h);
+  $('nbAdd').onclick=function(){
+    var b=this,er=$('nbErr'),ok=$('nbOk');er.classList.add('hide');ok.classList.add('hide');
+    var nm=($('nbN').value||'').trim(),code=($('nbC').value||'').trim().toLowerCase(),ip=($('nbRI').value||'').trim(),kip=($('nbKI').value||'').trim();
+    if(!nm){er.textContent='اكتب اسم الفرع';er.classList.remove('hide');return}
+    if(!/^[a-z0-9\-_]{2,}$/.test(code)){er.textContent='الكود لازم حروف إنجليزي أو أرقام، ٢ حرف على الأقل، من غير مسافات';er.classList.remove('hide');return}
+    var ipRe=/^[0-9a-zA-Z.\-]+$/;
+    if(ip&&!ipRe.test(ip)){er.textContent='آي بي طابعة الكاشير مش مظبوط';er.classList.remove('hide');return}
+    if(kip&&!ipRe.test(kip)){er.textContent='آي بي طابعة المطبخ مش مظبوط';er.classList.remove('hide');return}
+    b.disabled=true;b.textContent='بيضيف...';
+    var tk='';try{var ab=new Uint8Array(18);crypto.getRandomValues(ab);tk=Array.prototype.map.call(ab,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}catch(e){tk=''}
+    api('/rest/v1/branches',{method:'POST',body:{code:code,name_ar:nm,address_ar:($('nbA').value||'').trim()||null,phone:($('nbP').value||'').trim()||null,hours:($('nbH').value||'').trim()||null,printer_ip:ip||null,sort_order:parseInt($('nbS').value,10)||99,active:true,print_token:tk||null}})
+      .then(function(rows){
+        var bid=rows&&rows[0]&&rows[0].id;
+        if(!bid)return null;
+        return api('/rest/v1/rpc/owner_set_branch_printers',{method:'POST',body:{p_branch:bid,p_mode:($('nbMode').value==='two'?'two':'one'),
+          p_receipt_name:($('nbRN').value||'').trim(),p_receipt_ip:ip,p_receipt_port:9100,
+          p_kitchen_name:($('nbKN').value||'').trim(),p_kitchen_ip:kip,p_kitchen_port:9100}}).catch(function(){return null});
+      })
+      .then(function(){ok.textContent='اتضاف الفرع. تقدر تلاقيه في «الفروع والطابعات» وتعمله كاشير من «المستخدمين».';ok.classList.remove('hide');b.disabled=false;b.textContent='أضف الفرع';['nbN','nbC','nbA','nbP','nbH','nbRI','nbKI','nbRN','nbKN'].forEach(function(k){var el=$(k);if(el)el.value=''})})
+      .catch(function(e){b.disabled=false;b.textContent='أضف الفرع';var m=(e&&e.message)||'';er.textContent=/duplicate|23505/i.test(m)?'الكود ده مستخدم قبل كده':'مش قادر يضيف الفرع: '+arErr(e);er.classList.remove('hide')});
+  };
   return;
   var h='<h2 style="margin-top:0">إضافة فرع</h2>';
   h+='<div class="note">إضافة الفروع مقصورة على حساب المالك. لو مستخدم محتاج فرع تاني، إنت اللي تضيفه له من هنا. بعد ما تضيف الفرع، روح لـ <b>المستخدمين</b> واعمله كاشير بيوزر وباسورد.</div>';
@@ -880,6 +924,7 @@ function viewBranches(){
     var bst={};st.forEach(function(x){bst[x.branch_id]=x});
     var h=(UF.msg?'<div class="msg">'+esc(UF.msg)+'</div>':'');UF.msg='';
     h+='<h2 style="margin-top:0">الفروع</h2>';
+    h+='<div style="max-width:640px;margin:0 auto 12px;text-align:left"><button class="btn" id="bNewBr" style="margin-top:0;max-width:260px">+ إضافة فرع</button></div>';
     h+='<div class="note">من هنا بتعدّل اسم الفرع وعنوانه وتليفونه. إعداد الطابعات (واحدة أو اتنين، ومين بيطبع إيه) من زرار «الطابعات» جنب كل فرع. الفرع الموقوف مش بيظهر في الكاشير ولا في التقارير. لو محتاج فرع جديد، كلمنا وإحنا نضيفه.</div>';
     h+='<div class="card" style="max-width:640px;margin:0 auto 16px"><h2 style="margin-top:0">إعدادات الكاشير</h2>'+
       '<label>أرقام التقفيلة (إجمالي اليوم والفرق) تظهر للكاشير؟</label>'+
@@ -940,6 +985,7 @@ function viewBranches(){
     Array.prototype.forEach.call(document.querySelectorAll('[data-ed]'),function(btn){
       btn.onclick=function(){editBranch(bs.filter(function(x){return x.id===btn.getAttribute('data-ed')})[0])};
     });
+    if($('bNewBr'))$('bNewBr').onclick=function(){setTab('newbranch');viewNewBranch()};
     Array.prototype.forEach.call(document.querySelectorAll('[data-pr]'),function(btn){
       btn.onclick=function(){editPrinters(bs.filter(function(x){return x.id===btn.getAttribute('data-pr')})[0])};
     });
@@ -1501,7 +1547,11 @@ function viewManager(){
   $('main').innerHTML='<div class="shell"><nav class="side"><div class="slogo"><img src="../logo.webp" alt="قشطة" width="112" height="112"></div>'+tabs+'</nav><div id="body"><div class="note">جاري التحميل...</div></div></div>';
   Array.prototype.forEach.call($('main').querySelectorAll('.nvh'),function(h){h.onclick=function(){h.parentNode.classList.toggle('open')}});
   Array.prototype.forEach.call($('main').querySelectorAll('[data-tab]'),function(b){b.onclick=function(){var u=b.getAttribute('data-url');if(u){handoff(u);return}setTab(b.getAttribute('data-tab'));navClose();viewManager()}});
-  if(!navOk(S.tab)){body('<div class="err">مالكش صلاحية الصفحة دي. اطلب من المالك يفعّلها لك من «المستخدمين».</div>');return}
+  if(!navOk(S.tab)){
+    var ft=firstAllowedTab();
+    if(ft&&ft!==S.tab){S.tab=ft}
+    else{body('<div class="err">مالكش صلاحية أي صفحة في اللوحة. اطلب من المالك يفعّل لك الصلاحيات من «المستخدمين».</div>');return}
+  }
   ({home:viewHome,reports:viewDaily,shifts:viewReports,orders:viewOrders,customers:viewCustomers,call:viewCall,menu:viewMenu,menusubs:function(){MF.view='subs';MF.cat=null;MF.grp=null;viewMenu()},menuprd:function(){MF.view='items';MF.cat=null;MF.grp=null;viewMenu()},offers:viewOffers,visits:viewVisits,social:viewSocial,drivers:viewDrivers,bset:viewBooking,attend:viewAttend,attendadm:viewAttendAdm,users:viewUsers,branches:viewBranches,account:viewAccount}[S.tab]||viewDaily)();
   (function(){var n=0,t=setInterval(function(){bindRepTabs();if(++n>12)clearInterval(t)},250)})();
 }
