@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2707">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2708">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1616,15 +1616,15 @@ function handoff(u){
   }catch(e){}
   window.open(u,'_blank','noopener');
 }
-var SUM={period:'day',date:null,cmp:false};
+var SUM={period:'day',date:null,cmp:false,cmpDate:null};
 function smIso(d){return d.toISOString().slice(0,10)}
-function smBounds(){
-  var d=SUM.date||cairoDay(new Date());
+function smBounds(d){
+  d=d||SUM.date||cairoDay(new Date());
   var end=new Date(d+'T00:00:00Z');
   var days=(SUM.period==='week')?7:((SUM.period==='month')?30:1);
   var start=new Date(end.getTime()-(days-1)*864e5);
   var endEx=new Date(end.getTime()+864e5);
-  return {from:smIso(start),to:smIso(endEx),days:days};
+  return {from:smIso(start),to:smIso(endEx),days:days,end:d};
 }
 function smFetch(from,to){
   var bq=(S.prof&&S.prof.branch_id)?('&branch_id=eq.'+S.prof.branch_id):'';
@@ -1659,20 +1659,22 @@ function smDelta(cur,prev){
   var up=d>=0;
   return '<span style="color:'+(up?'#0a7a3d':'#c0392b')+';font-weight:800">'+(up?'▲ +':'▼ ')+d.toFixed(1)+'%</span> عن الفترة اللي قبلها';
 }
-function smChart(bk){
+function smChart(bk,bk2){
   var W=560,H=110,pad=8;
-  var max=0;bk.forEach(function(v){if(v>max)max=v});
-  var pts=bk.map(function(v,i){
-    var x=pad+(W-2*pad)*(i/7);
-    var y=H-pad-((max?v/max:0)*(H-2*pad));
-    return [Math.round(x),Math.round(y)];
-  });
-  var poly=pts.map(function(p){return p[0]+','+p[1]}).join(' ');
-  var dots=pts.map(function(p){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3" fill="#0b4a4f"/>'}).join('');
+  var max=0;
+  bk.concat(bk2||[]).forEach(function(v){if(v>max)max=v});
+  var line=function(arr,color,width,dash){
+    var pts=arr.map(function(v,i){
+      var x=pad+(W-2*pad)*(i/7);
+      var y=H-pad-((max?v/max:0)*(H-2*pad));
+      return Math.round(x)+','+Math.round(y);
+    }).join(' ');
+    return '<polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="'+width+'"'+(dash?' stroke-dasharray="5 4"':'')+'/>';
+  };
   var lbl=['12ص','3ص','6ص','9ص','12م','3م','6م','9م'];
   var ticks=lbl.map(function(t,i){var x=pad+(W-2*pad)*(i/7);return '<text x="'+x+'" y="'+(H-1)+'" font-size="9" text-anchor="middle" fill="#7b8b8a">'+t+'</text>'}).join('');
   return '<svg viewBox="0 0 '+W+' '+(H+12)+'" style="width:100%;height:auto;direction:ltr">'+
-    '<polyline points="'+poly+'" fill="none" stroke="#0b4a4f" stroke-width="2"/>'+dots+ticks+'</svg>';
+    (bk2?line(bk2,'#9cc3c0',2,true):'')+line(bk,'#0b4a4f',2,false)+ticks+'</svg>';
 }
 function viewSummary(){
   if(!SUM.date)SUM.date=cairoDay(new Date());
@@ -1682,6 +1684,7 @@ function viewSummary(){
       '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">'+
         '<div><label style="margin:0 0 4px">الفترة</label><div class="seg" id="smSeg">'+seg.map(function(x){return '<button type="button" data-sm="'+x[0]+'" class="'+(SUM.period===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div></div>'+
         '<div><label style="margin:0 0 4px">التاريخ</label><input id="smDate" type="date" value="'+esc(SUM.date)+'" style="margin:0;width:170px"></div>'+
+        (SUM.cmp?('<div><label style="margin:0 0 4px">مقارنة مع</label><input id="smDate2" type="date" value="'+esc(SUM.cmpDate||SUM.date)+'" style="margin:0;width:170px"></div>'):'')+
         '<label style="display:flex;align-items:center;gap:8px;margin:0 0 8px"><input type="checkbox" id="smCmp"'+(SUM.cmp?' checked':'')+' style="width:auto;margin:0"> مقارنة</label>'+
       '</div>'+
       '<div id="smRange" class="note" style="margin:8px 0 0"></div>'+
@@ -1692,10 +1695,10 @@ function viewSummary(){
   $('smRange').textContent='من '+b.from+' إلى '+smIso(new Date(new Date(b.to).getTime()-864e5))+(S.prof&&S.prof.branch_id?(' · فرع '+(S.prof.branches&&S.prof.branches.name_ar||'')):' · كل الفروع');
   Array.prototype.forEach.call(document.querySelectorAll('[data-sm]'),function(x){x.onclick=function(){SUM.period=x.getAttribute('data-sm');viewSummary()}});
   $('smDate').onchange=function(){SUM.date=this.value||cairoDay(new Date());viewSummary()};
-  $('smCmp').onchange=function(){SUM.cmp=this.checked;viewSummary()};
-  var prevFrom=smIso(new Date(new Date(b.from).getTime()-b.days*864e5));
-  var prevTo=smIso(new Date(new Date(b.to).getTime()-b.days*864e5));
-  Promise.all([smFetch(b.from,b.to),SUM.cmp?smFetch(prevFrom,prevTo):Promise.resolve(null)]).then(function(r){
+  $('smCmp').onchange=function(){SUM.cmp=this.checked;if(SUM.cmp&&!SUM.cmpDate)SUM.cmpDate=smIso(new Date(new Date((SUM.date||cairoDay(new Date()))+'T00:00:00Z').getTime()-(SUM.period==='week'?7:((SUM.period==='month')?30:1))*864e5));viewSummary()};
+  if($('smDate2'))$('smDate2').onchange=function(){SUM.cmpDate=this.value||SUM.date;viewSummary()};
+  var cb=SUM.cmp?smBounds(SUM.cmpDate||SUM.date):null;
+  Promise.all([smFetch(b.from,b.to),cb?smFetch(cb.from,cb.to):Promise.resolve(null)]).then(function(r){
     var cur=r[0],prev=r[1];
     var box=$('smCards');if(!box)return;
     if(!cur){box.innerHTML='<div class="err">مقدرتش أقرا أرقام الفترة دي</div>';return}
@@ -1710,13 +1713,19 @@ function viewSummary(){
         (sub?'<div class="note" style="margin:6px 0 0">'+sub+'</div>':'')+
       '</div>';
     };
+    var two=function(a,b,fmt){
+      if(!SUM.cmp)return '';
+      var f1=fmt(a),f2=fmt(b);
+      return '<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><span>الحالية: <b>'+f1+'</b></span><span style="opacity:.85">المقارنة: <b>'+f2+'</b></span>'+smDelta(a,b)+'</div>';
+    };
     var html='';
     html+=card('الطلبات',ordersVal,
-      (SUM.cmp?smDelta(cur.okO?cur.count:null,prev&&prev.okO?prev.count:null):('الفترة: '+({day:'يوم',week:'أسبوع',month:'شهر'}[SUM.period])))
-      +'<div style="margin-top:8px">'+smChart(cur.bk)+'</div>','orders');
-    html+=card('صافي المبيعات',netVal,(SUM.cmp?smDelta(cur.okO?cur.net:null,prev&&prev.okO?prev.net:null):'بعد خصم المرتجع'),'reports');
-    html+=card('مبلغ الإرجاع',refVal,(SUM.cmp?smDelta(cur.okR?cur.ref:null,prev&&prev.okR?prev.ref:null):'مرتجعات الفترة'),'reports');
-    html+=card('مبلغ الخصم',discVal,(SUM.cmp?smDelta(cur.okO?cur.disc:null,prev&&prev.okO?prev.disc:null):'خصومات الفترة'),'reports');
+      (SUM.cmp?two(cur.okO?cur.count:null,prev&&prev.okO?prev.count:null,function(v){return v==null?'—':nf(v)}):('الفترة: '+({day:'يوم',week:'أسبوع',month:'شهر'}[SUM.period])))
+      +'<div style="margin-top:8px">'+smChart(cur.bk,prev?prev.bk:null)+'</div>'
+      +(SUM.cmp?'<div class="note" style="margin:4px 0 0"><span style="display:inline-block;width:18px;height:3px;background:#0b4a4f;vertical-align:middle"></span> الفترة الحالية &nbsp; <span style="display:inline-block;width:18px;height:3px;background:#9cc3c0;vertical-align:middle"></span> المقارنة</div>':''),'orders');
+    html+=card('صافي المبيعات',netVal,(SUM.cmp?two(cur.okO?cur.net:null,prev&&prev.okO?prev.net:null,smMoney):'بعد خصم المرتجع'),'reports');
+    html+=card('مبلغ الإرجاع',refVal,(SUM.cmp?two(cur.okR?cur.ref:null,prev&&prev.okR?prev.ref:null,smMoney):'مرتجعات الفترة'),'reports');
+    html+=card('مبلغ الخصم',discVal,(SUM.cmp?two(cur.okO?cur.disc:null,prev&&prev.okO?prev.disc:null,smMoney):'خصومات الفترة'),'reports');
     box.innerHTML=html;
     Array.prototype.forEach.call(box.querySelectorAll('[data-smgo]'),function(x){x.onclick=function(){setTab(x.getAttribute('data-smgo'));viewManager()}});
   }).catch(function(e){var box=$('smCards');if(box)box.innerHTML='<div class="err">'+esc(arErr(e))+'</div>'});
