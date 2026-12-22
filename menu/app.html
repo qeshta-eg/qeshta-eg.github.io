@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2770">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2771">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -2931,6 +2931,37 @@ function apiAll(path){
   };
   return one().catch(function(){return out});
 }
+function cuEdit(phone){
+  var ph=String(phone||'');
+  api('/rest/v1/customers?phone=eq.'+encodeURIComponent(ph)+'&select=name,phone,address,note&limit=1').catch(function(){return []}).then(function(rs){
+    var c=(rs||[])[0]||{};
+    modal('<h3 style="margin:0 0 10px">تعديل بيانات العميل</h3>'+
+      '<label>الاسم</label><input id="ceN" value="'+esc(c.name||'')+'">'+
+      '<label>الموبايل</label><input id="ceP" dir="ltr" inputmode="tel" value="'+esc(ph)+'">'+
+      '<label>العنوان</label><input id="ceA" value="'+esc(c.address||'')+'">'+
+      '<label>ملاحظات</label><input id="ceT" value="'+esc(c.note||'')+'">'+
+      '<div id="ceW" class="note"></div><div id="ceE" class="err hide"></div>'+
+      '<button class="btn" id="ceOk" type="button">حفظ</button><button class="btn sec" id="ceX" type="button">رجوع</button>');
+    $('ceX').onclick=closeModal;
+    if($('ceP'))$('ceP').onblur=function(){
+      var np=(this.value||'').replace(/[^0-9]/g,''),w=$('ceW');
+      if(!np||np===ph){if(w)w.textContent='';return}
+      api('/rest/v1/customers?phone=eq.'+encodeURIComponent(np)+'&select=name,phone&limit=1').catch(function(){return []}).then(function(x){
+        var ex=(x||[])[0];
+        if(w)w.innerHTML=ex?('<b style="color:#c0392b">الرقم ده مسجل لعميل تاني: '+esc(ex.name||ex.phone)+' — الحفظ هيترفض.</b>'):'';
+      });
+    };
+    $('ceOk').onclick=function(){
+      var e=$('ceE');e.classList.add('hide');
+      var np=($('ceP').value||'').replace(/[^0-9]/g,'');
+      if(!np){e.textContent='الرقم مطلوب';e.classList.remove('hide');return}
+      var btn=this;btn.disabled=true;
+      api('/rest/v1/rpc/pos_customer_update',{method:'POST',body:{p_old_phone:ph,p_name:($('ceN').value||'').trim(),p_phone:np,p_address:($('ceA').value||'').trim(),p_note:($('ceT').value||'').trim()}})
+        .then(function(r){closeModal();toast('اتحفظت بيانات العميل');var np2=(r&&r.phone)||np;viewCustomer(np2)})
+        .catch(function(er){btn.disabled=false;e.textContent=arErr(er);e.classList.remove('hide')});
+    };
+  });
+}
 function viewCustomer(phone){
   var ph=String(phone||'');
   apiAll('/rest/v1/orders?select=order_no,created_at,total,discount_total,status,branch_id,branches(name_ar),customer_name,customer_address,customer_floor,customer_apartment,customer_landmark,order_type,order_items(name_ar,qty)&customer_phone=eq.'+encodeURIComponent(ph)+'&order=created_at.desc').then(function(os){
@@ -2956,7 +2987,7 @@ function viewCustomer(phone){
     }
     var lastTxt=last?(money(last.total)+' · '+tm(last.created_at)):'—';
     function card(t,v){return '<div class="kpi"><small>'+t+'</small><b style="font-size:20px">'+v+'</b></div>'}
-    var h='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px"><h2 style="margin:0" id="cuTitle">'+esc(name||ph)+'</h2><div style="display:flex;gap:8px"><button class="mini" id="cuBl" type="button">بلاك ليست</button><button class="mini" id="cuDel" type="button" style="color:#c0392b">حذف العميل</button><button class="mini" id="cuBack" type="button">رجوع</button></div></div>';
+    var h='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px"><h2 style="margin:0" id="cuTitle">'+esc(name||ph)+'</h2><div style="display:flex;gap:8px"><button class="mini" id="cuEdit" type="button">تعديل</button><button class="mini" id="cuBl" type="button">بلاك ليست</button><button class="mini" id="cuDel" type="button" style="color:#c0392b">حذف العميل</button><button class="mini" id="cuBack" type="button">رجوع</button></div></div>';
     h+='<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+
       card('الطلبات المغلقة',nf(closed.length))+card('إجمالي المدفوعات (EGP)',money(paid))+card('إجمالي الخصومات (EGP)',money(disc))+
       card('آخر طلب',lastTxt)+card('المنتج المفضل',esc(top(pc)))+card('الفرع المفضل',esc(top(bc)))+'</div>';
@@ -2984,6 +3015,7 @@ function viewCustomer(phone){
       var tt=$('cuTitle');if(tt)tt.innerHTML=esc(name||ph)+' <span class="pill" style="background:#c0392b;color:#fff">بلاك ليست</span>';
       var bb=$('cuBl');if(bb)bb.textContent='شيل من البلاك ليست';
     }).catch(function(){});
+    if($('cuEdit'))$('cuEdit').onclick=function(){cuEdit(ph)};
     if($('cuBl'))$('cuBl').onclick=function(){
       api('/rest/v1/rpc/pos_customer_check',{method:'POST',body:{p_phone:ph}}).catch(function(){return {}}).then(function(c){
       var on=!(c&&c.blacklisted);
@@ -3028,12 +3060,13 @@ function viewCustomers(){
     else{
       h+='<div class="scroll"><table id="cuTbl"><tr><th>العميل</th><th>الموبايل</th><th>عدد الطلبات</th><th>العنوان</th><th></th></tr>';
       rows.forEach(function(v){
-        h+='<tr data-cu="'+esc(v.phone)+'" data-q="'+esc(((v.name||'')+' '+(v.phone||'')).toLowerCase())+'" style="cursor:pointer"><td><b>'+esc(v.name||'—')+'</b>'+(v.bl?' <span class="pill" style="background:#c0392b;color:#fff">بلاك ليست</span>':'')+'</td><td dir="ltr" style="text-align:left">'+esc(v.phone)+'</td><td>'+nf(v.n)+'</td><td style="max-width:300px">'+esc(v.addr||'—')+'</td><td style="white-space:nowrap"><button class="mini" data-cubl="'+esc(v.phone)+'" data-on="'+(v.bl?'0':'1')+'">'+(v.bl?'شيل من البلاك ليست':'بلاك ليست')+'</button> <button class="mini" data-cudel="'+esc(v.phone)+'" style="color:#c0392b">حذف</button></td></tr>';
+        h+='<tr data-cu="'+esc(v.phone)+'" data-q="'+esc(((v.name||'')+' '+(v.phone||'')).toLowerCase())+'" style="cursor:pointer"><td><b>'+esc(v.name||'—')+'</b>'+(v.bl?' <span class="pill" style="background:#c0392b;color:#fff">بلاك ليست</span>':'')+'</td><td dir="ltr" style="text-align:left">'+esc(v.phone)+'</td><td>'+nf(v.n)+'</td><td style="max-width:300px">'+esc(v.addr||'—')+'</td><td style="white-space:nowrap"><button class="mini" data-cuedit="'+esc(v.phone)+'">تعديل</button> <button class="mini" data-cubl="'+esc(v.phone)+'" data-on="'+(v.bl?'0':'1')+'">'+(v.bl?'شيل من البلاك ليست':'بلاك ليست')+'</button> <button class="mini" data-cudel="'+esc(v.phone)+'" style="color:#c0392b">حذف</button></td></tr>';
       });
       h+='</table></div>';
     }
     body(h);
     Array.prototype.forEach.call(document.querySelectorAll('[data-cu]'),function(tr){tr.onclick=function(ev){if(ev.target&&ev.target.getAttribute&&(ev.target.getAttribute('data-cubl')||ev.target.getAttribute('data-cudel')))return;viewCustomer(tr.getAttribute('data-cu'))}});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cuedit]'),function(b){b.onclick=function(ev){ev.stopPropagation();cuEdit(b.getAttribute('data-cuedit'))}});
     Array.prototype.forEach.call(document.querySelectorAll('[data-cubl]'),function(b){b.onclick=function(ev){ev.stopPropagation();
       var ph=b.getAttribute('data-cubl'),on=b.getAttribute('data-on')==='1';
       if(on){modal('<h3 style="margin:0 0 10px">بلاك ليست '+esc(ph)+'</h3><label>السبب (اختياري)</label><input id="blR" placeholder="مثال: طلبات وهمية"><div id="blE" class="err hide"></div><button class="btn red" id="blOk" type="button">تأكيد</button><button class="btn sec" id="blX" type="button">رجوع</button>');
