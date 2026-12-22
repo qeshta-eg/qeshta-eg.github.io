@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4300">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4400">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.4300';
+var QSH_BUILD='2026-12-22.4400';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -568,10 +568,12 @@ function api(path,opt){
   return token().then(function(t){opt.token=t;return raw(path,opt)});
 }
 function arErr(e){
-  var m=(e&&e.message)||'';
+  var m=((e&&e.message)||'').trim();
+  try{console.warn('[pos]',m,e&&e.code)}catch(x){}
   if(/Invalid login credentials/i.test(m))return 'اسم المستخدم أو كلمة السر غلط';
   if(/Failed to fetch|NetworkError|network/i.test(m))return 'مفيش اتصال بالإنترنت، جرب تاني';
-  return m||'حصلت مشكلة، جرب تاني';
+  if(/[\u0600-\u06FF]/.test(m))return m;
+  return 'حصلت مشكلة، جرب تاني';
 }
 
 /* ---------- login ---------- */
@@ -1723,9 +1725,9 @@ function printMsg(st){
   if(st.state==='sending')return 'بيسجل طلب الطباعة...';
   if(st.state==='pending')return 'مستني جهاز الطباعة...';
   if(st.state==='printed')return 'اتطبع ✓';
-  if(st.state==='failed')return 'الطباعة فشلت: '+(st.error||'');
+  if(st.state==='failed')return 'الطباعة فشلت — كلم المدير';
   if(st.state==='timeout')return 'جهاز الطباعة مش شغال أو مش موصول. الطلب محفوظ ومستني.';
-  return (st.error||'مشكلة في الطباعة');
+  return 'مشكلة في الطباعة';
 }
 function printJob(kind,orderId,branchId,printerIp,cv,drawer,onStatus){
   var st={state:'sending'};
@@ -1777,14 +1779,21 @@ function eposSend(ip,cv,drawer){
     });
 }
 function openDrawer(){
-  var rows=[{t:'c',a:'فتح درج',sz:40,b:1},{t:'c',a:(S.prof.branches?S.prof.branches.name_ar:''),sz:22},
-    {t:'c',a:new Date().toLocaleString('ar-EG'),sz:20},{t:'c',a:'الكاشير: '+(S.prof.full_name||S.prof.username||''),sz:20}];
-  var cv=null;try{cv=rcCanvas(rows)}catch(e){cv=null}
-  if(cv){printJob('drawer',null,S.prof.branch_id,printerIp(),cv,false,function(st){
-    if(st.state==='printed'){try{toastMsg('الدرج اتفتح')}catch(e){}}
-    else if(st.state!=='pending'&&st.state!=='sending'){try{toastMsg('الدرج مافتحش: '+printMsg(st))}catch(e){}}
-  })}
-  api('/rest/v1/rpc/pos_log_drawer',{method:'POST',body:{p_shift:null}}).catch(function(){});
+  var body={p_kind:'drawer',p_order_id:null,p_branch_id:S.prof.branch_id,p_printer_ip:printerIp(),p_width:0,p_height:0,p_raster_b64:null,p_drawer:true};
+  api('/rest/v1/rpc/pos_print_job',{method:'POST',body:body}).then(function(jid){
+    if(typeof jid!=='string'||jid.length<10){toastMsg('مش قادر أفتح الدرج');return}
+    api('/rest/v1/rpc/pos_log_drawer',{method:'POST',body:{p_shift:null}}).catch(function(){});
+    var tries=0;
+    var t=setInterval(function(){
+      tries++;
+      api('/rest/v1/print_jobs?id=eq.'+jid+'&select=status').then(function(rows){
+        var rr=rows&&rows[0];
+        if(rr&&rr.status==='printed'){clearInterval(t);toastMsg('الدرج اتفتح ✓')}
+        else if(rr&&rr.status==='failed'){clearInterval(t);toastMsg('الدرج مافتحش — الطابعة رفضت')}
+        else if(tries>=8){clearInterval(t);toastMsg('الدرج مافتحش — اتأكد من الطابعة')}
+      }).catch(function(){if(tries>=8)clearInterval(t)});
+    },1200);
+  }).catch(function(e){try{console.warn('[drawer]',e&&e.message)}catch(x){};toastMsg('مش قادر أفتح الدرج')});
 }
 function printHandoverSlip(d,s){
   var br=S.prof.branches?S.prof.branches.name_ar:'';
@@ -2306,8 +2315,8 @@ function viewShift(){
       '<div class="note">مش لازم تكتب رقم. لو سيبته فاضي، الشيفت يتقفل عادي والتقرير بيطلع بالكاش المتوقع من غير فرق.</div>'+
       '<label for="cn">ملاحظات (اختياري)</label><input id="cn" type="text">'+
       '<div id="serr" class="err hide"></div>'+
-      '<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">قفل الوردية</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>'+
-      '<button class="btn sec" id="bHand" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">إغلاق العهدة — تسليم الكاش</button>'+'<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">إغلاق اليوم — تقرير اليوم الكامل</button><div id="dayBox" style="margin-top:10px"></div></div>';
+      '<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">٢. قفل الوردية</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>'+
+      '<button class="btn sec" id="bHand" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">١. إغلاق العهدة (عدّ الكاش)</button>'+'<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">٣. إغلاق اليوم — تقرير اليوم الكامل</button><div id="dayBox" style="margin-top:10px"></div></div>';
     body(h);
     refSum('&shift_id=eq.'+s.id).then(function(ref){
       var e=$('refKpi'),x2=$('expKpi');
