@@ -292,6 +292,19 @@ function Load-Config {
     $script:Branches = @()
     if ($c.branchIds) { $script:Branches = @($c.branchIds) }
     elseif ($c.branchId) { $script:Branches = @($c.branchId) }
+    $script:Tokens = @{}
+    $tokPath = Join-Path $PSScriptRoot "bridge.tokens.json"
+    if (Test-Path $tokPath) {
+      try {
+        $t = Get-Content -Path $tokPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach ($p in $t.PSObject.Properties) { $script:Tokens[[string]$p.Name] = [string]$p.Value }
+        Log-Line ("tokens: " + $script:Tokens.Count + " branch token(s) loaded")
+      } catch {
+        Log-Line ("tokens parse failed: " + $_.Exception.Message)
+      }
+    } else {
+      Log-Line "tokens: no bridge.tokens.json - requests carry no token"
+    }
     Log-Line ("config: branches=" + ($script:Branches -join ",") + " poll=" + $c.pollSeconds + "s")
     return $c
   } catch {
@@ -450,10 +463,24 @@ function New-ReceiptBitmap {
   return $bmp
 }
 
+function Branch-Token {
+  param([string]$Branch)
+  try {
+    if ($script:Tokens -and $script:Tokens.ContainsKey([string]$Branch)) { return [string]$script:Tokens[[string]$Branch] }
+  } catch {}
+  return ""
+}
+function Token-Field {
+  param([string]$Branch)
+  $t = Branch-Token ([string]$Branch)
+  if ($t -eq "") { return "" }
+  return ',"p_token":"' + $t + '"'
+}
+
 function Mark-Printed {
-  param([string]$OrderId)
+  param([string]$OrderId, [string]$Branch)
   if (-not $script:Cfg) { return }
-  $body = '{"p_order":"' + $OrderId + '"}'
+  $body = '{"p_order":"' + $OrderId + '"' + (Token-Field $Branch) + '}''
   $url = $script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_mark_printed'
   try {
     Invoke-RestMethod -Uri $url -Method Post -Body $body -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 10 | Out-Null
@@ -532,7 +559,7 @@ function Poll-Orders {
   $url = $script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_print_queue'
   foreach ($br in @($script:Branches)) {
     if (-not $br) { continue }
-    $body = '{"p_branch":"' + [string]$br + '","p_limit":5}'
+    $body = '{"p_branch":"' + [string]$br + '","p_limit":5' + (Token-Field ([string]$br)) + '}''
     $orders = $null
     try {
       $orders = Invoke-RestMethod -Uri $url -Method Post -Body $body -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 12
@@ -571,7 +598,7 @@ function Poll-Orders {
         if ($err -eq "") {
           $script:Done[$id] = $true
           $script:Printed = $script:Printed + 1
-          Mark-Printed $id
+          Mark-Printed $id ([string]$br)
           Send-Beat ([string]$br) $ip $true ""
           Log-Line ("ORDER " + $no + " (" + $id + ") printed " + $bytes.Length + " bytes via " + $via)
         }
@@ -606,7 +633,7 @@ function Poll-Jobs {
   $url = $script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_bridge_jobs'
   foreach ($br in @($script:Branches)) {
     if (-not $br) { continue }
-    $body = '{"p_branch":"' + [string]$br + '","p_limit":3}'
+    $body = '{"p_branch":"' + [string]$br + '","p_limit":3' + (Token-Field ([string]$br)) + '}''
     $jobs = $null
     try {
       $jobs = Invoke-RestMethod -Uri $url -Method Post -Body $body -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 12
@@ -650,7 +677,7 @@ function Poll-Jobs {
         if ($err -eq "") {
           $script:JobDone[$jid] = $true
           $script:Printed = $script:Printed + 1
-          $bd = '{"p_job":"' + $jid + '"}'
+          $bd = '{"p_job":"' + $jid + '"' + (Token-Field ([string]$br)) + '}''
           try {
             Invoke-RestMethod -Uri ($script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_bridge_job_done') -Method Post -Body $bd -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 10 | Out-Null
           } catch {
