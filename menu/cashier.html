@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4520">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4521">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -546,7 +546,7 @@ var money=function(n){return nf(n)+' ج.م'};
 var tm=function(t){if(!t)return '—';var d=new Date(t);return d.toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
 
 function load(){try{return JSON.parse(localStorage.getItem(SK)||'null')}catch(e){return null}}
-function save(s){S.sess=s;if(s)localStorage.setItem(SK,JSON.stringify(s));else localStorage.removeItem(SK)}
+function save(s){S.sess=s;try{if(s){s.at=Date.now();localStorage.setItem(SK,JSON.stringify(s))}else localStorage.removeItem(SK)}catch(e){}}
 function toSess(j){return {access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Math.floor(Date.now()/1000)+(j.expires_in||3600)-30,uid:j.user&&j.user.id}}
 
 function raw(path,opt){
@@ -3550,9 +3550,11 @@ function bootFail(e){
   body('<div class="msg">مفيش اتصال بالإنترنت. الجلسة محفوظة وهنحاول تاني تلقائي...</div>');
   setTimeout(function(){start().catch(bootFail)},4000);
 }
-/* الدخول مطلوب دايمًا على شاشة الكاشير — مفيش دخول تلقائي من جلسة محفوظة */
-try{save(null)}catch(e){}
-show(false);
+/* الجلسة بتفضل شغالة على الجهاز 12 ساعة (طول الشيفت) وبعدها بتطلب دخول تاني.
+   فتح الشيفت نفسه بيطلب يوزر وباسورد الكاشير دايمًا. */
+var FRESH=12*3600e3;
+if(s0&&s0.uid&&s0.at&&(Date.now()-s0.at)<FRESH){S.sess=s0;start().catch(bootFail)}
+else{try{save(null)}catch(e){}show(false)}
 })();
 </script>
 <script id="zoomlock">
