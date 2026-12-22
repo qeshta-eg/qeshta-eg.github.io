@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2755">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2756">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1264,23 +1264,46 @@ function loadCCWin(){return api('/rest/v1/pos_settings?key=eq.cc_edit_window_min
   var v=r&&r[0]&&r[0].val;var n=Number(v&&(v.min!=null?v.min:v));if(isFinite(n)&&n>=0)S_CCWIN=n;return S_CCWIN;
 }).catch(function(){return S_CCWIN})}
 function ccSettings(){
-  var isAdm=((S.prof&&S.prof.role)||'')==='owner'||((S.prof&&S.prof.role)||'')==='admin';
-  var h='<h3 style="margin:0 0 10px">إعدادات مركز الاتصال</h3>'+
+  var br=CCF.br||null;
+  modal('<h3 style="margin:0 0 10px">إعدادات مركز الاتصال</h3>'+
+    '<div class="note" style="margin:0 0 8px">عشان تفتح الإعدادات محتاج باسورد مدير الفرع'+(br?'':' (أو المالك)')+'.</div>'+
+    '<label>اسم المستخدم</label><input id="mgu" dir="ltr" placeholder="username" autocomplete="off">'+
+    '<label>الباسورد</label><input id="mgp" type="password" dir="ltr" autocomplete="off">'+
+    '<div id="mgErr" class="err hide"></div>'+
+    '<button class="btn" id="mgOk" type="button">فتح الإعدادات</button>'+
+    '<button class="btn sec" id="mgX" type="button">إغلاق</button>');
+  $('mgX').onclick=closeModal;
+  $('mgOk').onclick=function(){
+    var u=$('mgu').value.trim(),pw=$('mgp').value,err=$('mgErr');
+    err.classList.add('hide');
+    if(!u||!pw){err.textContent='اكتب اسم المستخدم والباسورد';err.classList.remove('hide');return}
+    var b=this;b.disabled=true;b.textContent='بيتحقق...';
+    api('/rest/v1/rpc/pos_cc_manager_check',{method:'POST',body:{p_username:u,p_password:pw,p_branch:br}}).then(function(r){
+      if(!r||!r.ok){b.disabled=false;b.textContent='فتح الإعدادات';err.textContent=(r&&r.msg)||'مش مسموح';err.classList.remove('hide');return}
+      ccPanel(u,pw,r.name||'');
+    }).catch(function(e){b.disabled=false;b.textContent='فتح الإعدادات';err.textContent=arErr(e);err.classList.remove('hide')});
+  };
+}
+function ccPanel(u,pw,who){
+  var br=CCF.br||null;
+  modal('<h3 style="margin:0 0 10px">إعدادات مركز الاتصال</h3>'+
+    '<div class="note" style="margin:0 0 8px">داخل بـ '+esc(who||u)+'</div>'+
     '<label>مدة السماح بتعديل أو إلغاء الطلب (دقايق)</label>'+
-    '<input id="ccWinIn" type="number" min="0" max="240" step="1" dir="ltr" value="'+S_CCWIN+'"'+(isAdm?'':' disabled')+'>'+
+    '<input id="ccWinIn" type="number" min="0" max="240" step="1" dir="ltr" value="'+S_CCWIN+'">'+
     '<div class="note">بعد المدة دي التعديل والإلغاء بيقفلوا على السيرفر كمان، مش في الشاشة بس.</div>'+
     '<div id="ccWinErr" class="err hide"></div>'+
-    (isAdm?'<button class="btn" id="ccWinSave" type="button">حفظ</button>':'<div class="note">الحفظ للمالك أو الأدمن بس.</div>')+
-    '<button class="btn sec" id="ccWinX" type="button">إغلاق</button>';
-  modal(h);
-  if($('ccWinX'))$('ccWinX').onclick=closeModal;
-  if($('ccWinSave'))$('ccWinSave').onclick=function(){
-    var v=Number($('ccWinIn').value);
-    if(!isFinite(v)||v<0||v>240){var e=$('ccWinErr');e.textContent='اكتب رقم من 0 لـ 240';e.classList.remove('hide');return}
+    '<button class="btn" id="ccWinSave" type="button">حفظ</button>'+
+    '<button class="btn sec" id="ccWinX" type="button">إغلاق</button>');
+  $('ccWinX').onclick=closeModal;
+  $('ccWinSave').onclick=function(){
+    var v=Number($('ccWinIn').value),err=$('ccWinErr');
+    err.classList.add('hide');
+    if(!isFinite(v)||v<0||v>240){err.textContent='اكتب رقم من 0 لـ 240';err.classList.remove('hide');return}
     var b=this;b.disabled=true;b.textContent='بيحفظ...';
-    api('/rest/v1/pos_settings?on_conflict=key',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},body:{key:'cc_edit_window_min',val:v}}).then(function(){
+    api('/rest/v1/rpc/pos_cc_set_window',{method:'POST',body:{p_username:u,p_password:pw,p_min:v,p_branch:br}}).then(function(r){
+      if(!r||!r.ok){b.disabled=false;b.textContent='حفظ';err.textContent=(r&&r.msg)||'مش مسموح';err.classList.remove('hide');return}
       S_CCWIN=v;closeModal();toast('اتحفظت: '+v+' دقيقة');
-    }).catch(function(e){b.disabled=false;b.textContent='حفظ';var x=$('ccWinErr');x.textContent=arErr(e);x.classList.remove('hide')});
+    }).catch(function(e){b.disabled=false;b.textContent='حفظ';err.textContent=arErr(e);err.classList.remove('hide')});
   };
 }
 function viewCall(){
