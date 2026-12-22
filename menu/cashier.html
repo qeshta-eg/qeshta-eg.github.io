@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4515">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4516">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -775,8 +775,24 @@ function heldTotal(o){
   (o.lines||[]).forEach(function(l){var m=its.filter(function(i){return i.id===l.id})[0];if(m)t+=priceOf(m)*(Number(l.qty)||0)});
   return t;
 }
+var ORD_N=null;
+function ordBadgePaint(){
+  var b=document.querySelector('[data-bn="held"]');if(!b)return;
+  b.innerHTML='<i>\u2630</i>الطلبات'+((typeof ORD_N==='number'&&ORD_N>0)?' <b>('+ORD_N+')</b>':'');
+}
+function ordBadgeLoad(){
+  var q='/rest/v1/orders?select=id&status=in.(new,preparing,ready)&limit=1000';
+  if(S.prof.branch_id)q+='&branch_id=eq.'+S.prof.branch_id;else q+='&cashier_id=eq.'+S.prof.id;
+  return api('/rest/v1/shifts?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=id&order=opened_at.desc&limit=1').then(function(sr){
+    var sh=(sr&&sr[0])||null;
+    if(!sh){ORD_N=0;ordBadgePaint();return}
+    q+='&shift_id=eq.'+sh.id;
+    return api(q).then(function(r){ORD_N=(r||[]).length;ordBadgePaint()});
+  }).catch(function(){});
+}
 function heldBar(){
-  var n=heldLoad().length;
+  var n=(typeof ORD_N==='number'?ORD_N:0);
+  setTimeout(ordBadgeLoad,250);
   return '<div class="bnav">'
    +'<button type="button" data-bn="home" class="main'+(S.tab==='sale'?' on':'')+'"><i>\u2302</i>الرئيسية</button>'
    +'<button type="button" data-bn="new" class="plus"><i>+</i>جديد</button>'
@@ -1073,7 +1089,8 @@ function heldTotal(o){
   return t;
 }
 function heldBar(){
-  var n=heldLoad().length;
+  var n=(typeof ORD_N==='number'?ORD_N:0);
+  setTimeout(ordBadgeLoad,250);
   return '<div class="bnav">'
    +'<button type="button" data-bn="home" class="main'+(S.tab==='sale'?' on':'')+'"><i>\u2302</i>الرئيسية</button>'
    +'<button type="button" data-bn="new" class="plus"><i>+</i>جديد</button>'
