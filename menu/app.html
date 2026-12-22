@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2600">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2700">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -250,7 +250,7 @@ td.dt{background:#f9fcfc;white-space:normal;line-height:1.9}
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-22.2600";(function(){var KEY="qsh.app.gate";function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD)return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v)return;hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
+<body><script>var QSH_APP_BUILD="2026-12-22.2700";(function(){var KEY="qsh.app.gate";function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD)return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v)return;hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
 <script>(function(){var el=document.getElementById('qsLaunch');if(!el)return;var done=false;function hide(){if(done)return;done=true;el.classList.add('qsL-out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},420)}setTimeout(hide,1050);addEventListener('pagehide',hide);document.addEventListener('visibilitychange',function(){if(document.hidden)hide()})})();</script>
 
@@ -292,9 +292,57 @@ var S={sess:null,prof:null,tab:'shift',pick:'صباحي',menu:null,ver:null,sync
 var $=function(i){return document.getElementById(i)};
 function navClose(){document.body.classList.remove('navopen')}
 function setTab(k){
+  if(k!==S.tab){scrollSave()}
   S.tab=k;
   try{history.replaceState(null,'','#'+k)}catch(e){}
+  try{localStorage.setItem('qeshta.tab',k)}catch(e){}
 }
+/* --- page state memory: a refresh must never move him --- */
+var PSK='qeshta.app.state.v1';
+function pAll(){try{return JSON.parse(localStorage.getItem(PSK)||'{}')||{}}catch(e){return {}}}
+function pGet(k){var o=pAll();return (o&&o[k]!=null)?o[k]:null}
+function pSet(k,v){try{var o=pAll();o[k]=v;localStorage.setItem(PSK,JSON.stringify(o))}catch(e){}}
+var _scR=0,_scT=null,_userAct=0;
+['wheel','touchmove','pointerdown','keydown'].forEach(function(ev){try{window.addEventListener(ev,function(){_userAct=Date.now()},true)}catch(e){}});
+function scrollHost(){return document.scrollingElement||document.documentElement}
+function scrollSave(){
+  if(_scR||!_userAct)return;
+  try{var b=scrollHost();if(!b)return;pSet('scroll.'+(S.tab||''),{y:b.scrollTop||0,at:Date.now()})}catch(e){}
+}
+function scrollRestore(){
+  try{
+    var d=pGet('scroll.'+(S.tab||''));
+    if(!d||!d.y)return;
+    if(Date.now()-(d.at||0)>43200000)return;
+    var u0=_userAct,n=0;_scR=1;
+    var iv=setInterval(function(){
+      if(_userAct!==u0){clearInterval(iv);_scR=0;return}
+      try{var b=scrollHost();if(b&&b.scrollTop!==d.y){b.scrollTop=d.y}}catch(e){}
+      if(++n>14){clearInterval(iv);_scR=0}
+    },220);
+  }catch(e){_scR=0}
+}
+try{window.addEventListener('scroll',function(){if(_scT)return;_scT=setTimeout(function(){_scT=null;scrollSave()},350)},true)}catch(e){}
+try{window.addEventListener('beforeunload',function(){scrollSave()})}catch(e){}
+function saveScreen(){
+  try{if(typeof OQ!=='undefined'&&OQ)pSet('oq',{tab:OQ.tab,branch:OQ.branch,day:OQ.day,page:OQ.page,per:OQ.per,cc:OQ.cc})}catch(e){}
+  try{if(typeof MF!=='undefined'&&MF)pSet('mf',{cat:MF.cat,grp:MF.grp,view:MF.view||'cats'})}catch(e){}
+  try{if(typeof OF!=='undefined'&&OF)pSet('of',{scope:OF.scope,q:OF.q,allBr:OF.allBr})}catch(e){}
+  try{pSet('glob',{day:(typeof DAY!=='undefined'?DAY:null),dayto:(typeof DAYTO!=='undefined'?DAYTO:''),daybr:(typeof DAYBR!=='undefined'?DAYBR:''),home:(typeof HOME!=='undefined'&&HOME)?{from:HOME.from,to:HOME.to,branch:HOME.branch}:null})}catch(e){}
+}
+function pRestoreAll(){
+  try{var o=pGet('oq');if(o&&typeof o==='object'){if(o.tab)OQ.tab=o.tab;if(o.branch!=null)OQ.branch=o.branch;if(o.day!=null)OQ.day=o.day;if(o.page)OQ.page=o.page;if(o.cc)OQ.cc=o.cc}}catch(e){}
+  try{var m=pGet('mf');if(m&&typeof m==='object'){if(m.cat)MF.cat=m.cat;if(m.grp)MF.grp=m.grp;if(m.view)MF.view=m.view}}catch(e){}
+  try{var f=pGet('of');if(f&&typeof f==='object'){if(f.scope)OF.scope=f.scope;if(f.q)OF.q=f.q;if(f.allBr===false)OF.allBr=false}}catch(e){}
+  try{var g=pGet('glob');if(g&&typeof g==='object'){
+    if(g.day)DAY=g.day;
+    if(g.dayto)DAYTO=g.dayto;
+    if(g.daybr!=null)DAYBR=g.daybr||'';
+    if(g.home&&HOME){if(g.home.from)HOME.from=g.home.from;if(g.home.to)HOME.to=g.home.to;if(g.home.branch!=null)HOME.branch=g.home.branch}
+  }}catch(e){}
+}
+try{document.addEventListener('click',function(){setTimeout(saveScreen,150)},true)}catch(e){}
+try{document.addEventListener('change',function(){setTimeout(saveScreen,150)},true)}catch(e){}
 function doRefresh(){
   try{localStorage.setItem('qeshta.refreshed.at',String(Date.now()))}catch(e){}
   try{
@@ -386,6 +434,7 @@ function savedRole(){try{return localStorage.getItem(ROLESK)||'owner'}catch(e){r
 
 /* ---------- start ---------- */
 function start(){
+  try{pRestoreAll()}catch(e){}
   return api('/rest/v1/profiles?id=eq.'+S.sess.uid+'&select=id,username,full_name,role,active,branch_id,branches(name_ar,printer_ip)').then(function(r){
     var p=r&&r[0];
     if(!p||!p.active){save(null);throw new Error('الحساب ده مش مفعّل. كلم المدير.')}
@@ -396,6 +445,7 @@ function start(){
     $('whoRole').textContent=(ROLE_AR[p.role]||p.role)+(p.branches?' | '+p.branches.name_ar:'');
     S.tab=(p.role==='owner'||p.role==='admin')?'home':(p.role==='cashier'?'sale':(p.role==='callcenter'?'call':'shift'));
     var ht=hashTab();
+    if(!ht){try{ht=localStorage.getItem('qeshta.tab')||''}catch(e){}}
     if(ht&&((p.role==='owner'||p.role==='admin')?['home','reports','shifts','orders','customers','call','menu','menusubs','menuprd','offers','visits','social','drivers','bset','attend','attendadm','users','branches','account'].indexOf(ht)>-1:['sale','shift','call'].indexOf(ht)>-1))S.tab=ht;
     Promise.all([loadPerms(),loadCloseFlag()]).then(function(){initSync();show(true);render();afterRefreshToast()}).catch(function(){show(true);render();afterRefreshToast()});
   });
@@ -410,7 +460,7 @@ function render(){
       ['home','reports','shifts','orders','customers','call','menu','menusubs','menuprd','offers','attend','users','branches','account'].forEach(function(t){if(!first&&navOk(t))first=t});
       S.tab=first||'account';
     }
-    viewManager();return;
+    viewManager();scrollRestore();return;
   }
   var tabs=[];
   if(p.role==='cashier'){tabs.push(['sale','البيع']);tabs.push(['shift','الشيفت'])}
@@ -427,6 +477,7 @@ function render(){
   else if(S.tab==='reports')viewReports();
   else if(S.tab==='users')viewUsers();
   else $('body').innerHTML='<div class="msg">الحساب ده مفيهوش شاشات لسه.</div>';
+  scrollRestore();
 }
 function body(h){var b=$('body');if(b)b.innerHTML=h}
 function fail(e){body('<div class="err">'+esc(arErr(e))+'</div>')}
