@@ -651,7 +651,12 @@ function Poll-Jobs {
       try {
         $b64 = [string]$j.raster_b64
         if ($kind -eq "drawer") {
-          $bytes = [byte[]](27,112,0,25,250)
+          $dpin = 2
+          try { if ($null -ne $j.drawer_pin) { $dpin = [int]$j.drawer_pin } } catch { $dpin = 2 }
+          $dpulse = 0
+          if ($dpin -eq 5) { $dpulse = 1 }
+          $bytes = [byte[]](27,112,$dpulse,25,250)
+          Log-Line ("JOB drawer (" + $jid + ") pulse pin " + $dpin + " connector " + $dpulse)
         }
         else {
           if ($b64 -eq "") { continue }
