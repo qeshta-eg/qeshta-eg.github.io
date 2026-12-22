@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2771">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2772">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -945,6 +945,41 @@ function loadCloseFlag(){
 function hideCloseNumbers(){return (S_CLOSE===false)&&!isMgr()}
 function noOrdersPerm(){return !!(S.prof&&S.prof.role!=='owner'&&!(S_PERMS&&S_PERMS.orders))}
 var NOPERM_MSG='مالكش صلاحية الطلبات — كلّم المالك يفعّلها لك من «المستخدمين».';
+var THEMES={teal:{t:'#0e7c7b',td:'#0a5c5b',tl:'#e3f4f3',ar:'تركواز'},royal:{t:'#1e3a8a',td:'#152a63',tl:'#e6ecf9',ar:'أزرق ملكي'}};
+function applyTheme(k){
+  var th=THEMES[k]||THEMES.teal,r=document.documentElement.style;
+  r.setProperty('--t',th.t);r.setProperty('--td',th.td);r.setProperty('--tl',th.tl);
+}
+function applyLogo(url){var im=document.querySelector('.slogo img');if(im)im.src=url||'../logo.webp'}
+function applyBranchBrand(id){
+  if(!id){applyTheme('teal');applyLogo(null);return Promise.resolve(null)}
+  return api('/rest/v1/branches?id=eq.'+id+'&select=theme,logo_url').catch(function(){return []}).then(function(r){
+    var b=(r&&r[0])||{};applyTheme(b.theme||'teal');applyLogo(b.logo_url||null);return b;
+  });
+}
+function themePick(cur){
+  var h='<label>لون الشاشة</label><div id="thPick" style="display:flex;gap:10px;margin:0 0 12px">';
+  Object.keys(THEMES).forEach(function(k){
+    var th=THEMES[k],on=(cur||'teal')===k;
+    h+='<button type="button" data-th="'+k+'" style="flex:1;display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;border:2px solid '+(on?th.t:'var(--bd)')+';background:#fff;font-family:inherit;font-weight:800;cursor:pointer"><span style="width:22px;height:22px;border-radius:50%;background:'+th.t+';display:inline-block"></span>'+th.ar+'</button>';
+  });
+  return h+'</div>';
+}
+function bindThemePick(cur){
+  var box=$('thPick');if(!box)return;
+  Array.prototype.forEach.call(box.querySelectorAll('[data-th]'),function(b){
+    b.onclick=function(){
+      var k=b.getAttribute('data-th');
+      Array.prototype.forEach.call(box.querySelectorAll('[data-th]'),function(x){
+        var kk=x.getAttribute('data-th');
+        x.style.borderColor=(kk===k)?THEMES[kk].t:'var(--bd)';
+      });
+      box.setAttribute('data-val',k);
+    };
+  });
+  box.setAttribute('data-val',cur||'teal');
+}
+function themeVal(){var b=$('thPick');return (b&&b.getAttribute('data-val'))||'teal'}
 function blWarn(hostId,res){
   var h=$(hostId);if(!h)return;
   if(res&&res.blacklisted){h.className='err';h.innerHTML='⛔ العميل ده في البلاك ليست'+(res.reason?(' — '+esc(res.reason)):'')+' — كلّم المدير قبل ما تكمّل الأوردر.';return}
@@ -971,9 +1006,12 @@ function viewNewBranch(){
     '<div><label>آي بي طابعة الكاشير</label><input id="nbRI" dir="ltr" placeholder="192.168.1.150"></div></div>'+
     '<div class="bg2"><div><label>اسم طابعة المطبخ (لو USB)</label><input id="nbKN" dir="ltr" placeholder="Kitchen"></div>'+
     '<div><label>آي بي طابعة المطبخ</label><input id="nbKI" dir="ltr" placeholder="192.168.1.151"></div></div>'+
+    themePick('teal')+
+    '<label>لوجو الفرع (اختياري)</label><input id="nbLogo" type="file" accept="image/*" style="padding:8px"><div class="note" style="margin:-6px 0 10px">لو ما رفعتش لوجو، هيفضل لوجو قشطة العام.</div>'+
     '<div id="nbErr" class="err hide"></div><div id="nbOk" class="msg hide"></div>'+
     '<button class="btn" id="nbAdd">أضف الفرع</button></div>';
   body(h);
+  bindThemePick('teal');
   $('nbAdd').onclick=function(){
     var b=this,er=$('nbErr'),ok=$('nbOk');er.classList.add('hide');ok.classList.add('hide');
     var nm=($('nbN').value||'').trim(),code=($('nbC').value||'').trim().toLowerCase(),ip=($('nbRI').value||'').trim(),kip=($('nbKI').value||'').trim();
@@ -984,7 +1022,19 @@ function viewNewBranch(){
     if(kip&&!ipRe.test(kip)){er.textContent='آي بي طابعة المطبخ مش مظبوط';er.classList.remove('hide');return}
     b.disabled=true;b.textContent='بيضيف...';
     var tk='';try{var ab=new Uint8Array(18);crypto.getRandomValues(ab);tk=Array.prototype.map.call(ab,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}catch(e){tk=''}
-    api('/rest/v1/branches',{method:'POST',body:{code:code,name_ar:nm,address_ar:($('nbA').value||'').trim()||null,phone:($('nbP').value||'').trim()||null,hours:($('nbH').value||'').trim()||null,printer_ip:ip||null,sort_order:parseInt($('nbS').value,10)||99,active:true,print_token:tk||null}})
+    var thv=themeVal();
+    var logoFile=($('nbLogo')&&$('nbLogo').files&&$('nbLogo').files[0])||null;
+    api('/rest/v1/branches',{method:'POST',body:{code:code,name_ar:nm,address_ar:($('nbA').value||'').trim()||null,phone:($('nbP').value||'').trim()||null,hours:($('nbH').value||'').trim()||null,printer_ip:ip||null,sort_order:parseInt($('nbS').value,10)||99,active:true,print_token:tk||null,theme:thv}})
+      .then(function(rows){
+        var bid=rows&&rows[0]&&rows[0].id;
+        if(!bid)return null;
+        if(logoFile){
+          return uploadPhoto('branch-'+code,logoFile).then(function(u){
+            return api('/rest/v1/branches?id=eq.'+bid,{method:'PATCH',body:{logo_url:u}}).catch(function(){return null});
+          }).catch(function(){return null}).then(function(){return rows});
+        }
+        return rows;
+      })
       .then(function(rows){
         var bid=rows&&rows[0]&&rows[0].id;
         if(!bid)return null;
@@ -1220,17 +1270,23 @@ function editBranch(b){
     '<label>العنوان</label><input id="eA" value="'+esc(b.address_ar||'')+'">'+
     '<label>التليفون</label><input id="eP" dir="ltr" inputmode="tel" value="'+esc(b.phone||'')+'">'+
     '<div class="note" style="margin:0 0 12px">الطابعات بتتظبط من زرار «الطابعات» في قايمة الفروع: واحدة ولا اتنين، ومين بيطبع إيه.</div>'+
+    themePick(b.theme||'teal')+
+    '<label>لوجو الفرع (اختياري)</label><input id="eLogo" type="file" accept="image/*" style="padding:8px"><div class="note" style="margin:-6px 0 10px">'+(b.logo_url?'فيه لوجو مرفوع — لو رفعت غيره هيستبدله.':'مفيش لوجو مرفوع — بيظهر لوجو قشطة العام.')+'</div>'+
     '<label>الحالة</label><select id="eAct"><option value="true"'+(b.active?' selected':'')+'>شغال</option><option value="false"'+(!b.active?' selected':'')+'>موقوف</option></select>'+
     '<div id="eErr" class="err hide"></div>'+
     '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn" id="eSave" style="flex:1;margin-top:0">احفظ</button><button class="btn sec" id="eCancel" style="flex:1;margin-top:0">إلغاء</button></div>';
   modal(h);
+  bindThemePick(b.theme||'teal');
   $('eCancel').onclick=closeModal;
   $('eSave').onclick=function(){
     var btn=this,x=$('eErr');x.classList.add('hide');
     var nm=$('eN').value.trim();
     if(!nm){x.textContent='اكتب اسم الفرع';x.classList.remove('hide');return}
     btn.disabled=true;btn.textContent='بيحفظ...';
-    api('/rest/v1/branches?id=eq.'+b.id,{method:'PATCH',body:{name_ar:nm,code:$('eC').value.trim().toLowerCase(),address_ar:$('eA').value.trim()||null,phone:$('eP').value.trim()||null,sort_order:parseInt($('eS').value,10)||b.sort_order,active:$('eAct').value==='true'}})
+    var patch={name_ar:nm,code:$('eC').value.trim().toLowerCase(),address_ar:$('eA').value.trim()||null,phone:$('eP').value.trim()||null,sort_order:parseInt($('eS').value,10)||b.sort_order,active:$('eAct').value==='true',theme:themeVal()};
+    var lf=($('eLogo')&&$('eLogo').files&&$('eLogo').files[0])||null;
+    (lf?uploadPhoto('branch-'+(patch.code||b.code),lf).then(function(u){patch.logo_url=u}).catch(function(){return null}):Promise.resolve())
+      .then(function(){return api('/rest/v1/branches?id=eq.'+b.id,{method:'PATCH',body:patch})})
       .then(function(){closeModal();viewBranches()})
       .catch(function(e){btn.disabled=false;btn.textContent='احفظ';x.textContent=arErr(e);x.classList.remove('hide')});
   };
@@ -1458,7 +1514,7 @@ function viewCall(){
     if(CCF.br&&!(brs||[]).some(function(x){return x.id===CCF.br})){CCF.br='';ccSave()}
     var sbr=$('ccBr');
     if(sbr)sbr.innerHTML='<option value="">كل الفروع</option>'+brs.map(function(x){return '<option value="'+x.id+'"'+(CCF.br===x.id?' selected':'')+'>'+esc(x.name_ar||'')+'</option>'}).join('');
-    if(sbr)sbr.onchange=function(){CCF.br=this.value||'';ccSave();viewCall()};
+    if(sbr)sbr.onchange=function(){CCF.br=this.value||'';ccSave();applyBranchBrand(CCF.br);viewCall()};
     try{pSet('call.mode','board')}catch(e){}
     var host=$('ccBoard');
     if(!host)return;
@@ -2467,6 +2523,7 @@ function viewManager(){
   }
   ({summary:viewSummary,inventory:viewInventory,store:viewStore,home:viewHome,reports:viewDaily,repsales:viewDaily,repstock:viewStockReport,repbiz:function(){viewWip('تقارير الأعمال')},repanalytics:function(){viewWip('تقارير التحليلات')},shifts:viewReports,orders:viewOrders,customers:viewCustomers,call:function(){try{if(pGet('call.mode')==='new'){viewCallNew();return}}catch(e){}viewCall()},menu:viewMenu,menusubs:function(){MF.view='subs';MF.cat=null;MF.grp=null;viewMenu()},menuprd:function(){MF.view='items';MF.cat=null;MF.grp=null;viewMenu()},offers:viewOffers,visits:viewVisits,social:viewSocial,drivers:viewDrivers,bset:viewBooking,attend:viewAttend,attendadm:viewAttendAdm,users:viewUsers,branches:viewBranches,account:viewAccount}[S.tab]||viewDaily)();
   (function(){var n=0,t=setInterval(function(){bindRepTabs();if(++n>12)clearInterval(t)},250)})();
+  applyBranchBrand(S.prof&&S.prof.branch_id);
 }
 var DAY=null;
 var HOME={from:null,to:null,branch:''};
@@ -3594,7 +3651,7 @@ function viewOrders(){
           .then(function(){viewOrders()})
           .catch(function(e){b.disabled=false;b.textContent=lbl;alert(arErr(e))});
       }});
-      if($('oBr'))$('oBr').onchange=function(){OQ.branch=this.value;OQ.page=0;viewOrders()};
+      if($('oBr'))$('oBr').onchange=function(){OQ.branch=this.value;OQ.page=0;applyBranchBrand(OQ.branch);viewOrders()};
       if($('oDayReset'))$('oDayReset').onclick=function(){OQ.day='';OQ.page=0;viewOrders()};
       if($('oDay'))$('oDay').onchange=function(){OQ.day=this.value;OQ.page=0;viewOrders()};
       if($('oRefresh'))$('oRefresh').onclick=function(){viewOrders()};
