@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2705">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2706">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -857,7 +857,8 @@ var TABPERM={home:'reports',reports:'reports',shifts:'reports',visits:'reports',
   orders:'orders',customers:'customers',call:'callcenter',
   menu:'items',menusubs:'items',menuprd:'items',offers:'offers',puzzle:'offers',notif:'offers',
   attend:'attendance',attendadm:'allreports',
-  users:'allreports',branches:'allreports',bset:'allreports',cart:'allreports',drivers:'allreports',ratings:'allreports',branchdata:'allreports'};
+  users:'allreports',branches:'allreports',bset:'allreports',cart:'allreports',drivers:'allreports',ratings:'allreports',branchdata:'allreports',
+  summary:'reports',inventory:'items',store:'allreports'};
 function permsOf(p){
   p=p||S.prof||{};
   if(p.role==='owner')return ALLPERMS;
@@ -1591,6 +1592,18 @@ function editUser(u,br,PERMS,pOf,roleFor,boxes,readBoxes){
 var SHORT={home:'الرئيسية',orders:'الطلبات',call:'الاتصال',customers:'العملاء',reports:'التقارير',shifts:'الشيفتات',menu:'المنتجات',offers:'العروض',users:'المستخدمين',branches:'الفروع',attend:'الحضور',account:'حسابي',visits:'زيارات',social:'فيسبوك',appmenu:'المنيو',menusubs:'المنتجات',menuprd:'المنتجات',puzzle:'بازل',notif:'الإشعارات',attendadm:'انصراف',bset:'الحجز',cart:'السلة',drivers:'الطيارين',ratings:'التقييم',branchdata:'الفروع'};
 var APP='https://qeshta-eg.github.io/orders/', ATT='https://qeshta-attendance.pages.dev/admin.html';
 var NAV=[['التقارير',[['home','الرئيسية'],['reports','إيراد الفروع اليومي'],['shifts','تقرير الشيفتات']]],['الطلبات',[['orders','كل الطلبات']]],['مركز الاتصال',[['call','الكول سنتر']]],['العملاء',[['customers','العملاء']]],['قائمة المنتجات',[['menu','الأقسام'],['menusubs','الأصناف'],['menuprd','المنتجات']]],['التسويق',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],['الحضور',[['attend','الحضور'],['attendadm','الحضور والانصراف']]],['إدارة',[['users','المستخدمين'],['branches','الفروع والطابعات'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['account','حسابي']]]];
+var SIDE=[
+ ['الملخص','▤',[['summary','الملخص']]],
+ ['الطلبات','🧾',[['orders','كل الطلبات']]],
+ ['مركز الاتصال','☎',[['call','الكول سنتر']]],
+ ['العملاء','👥',[['customers','العملاء']]],
+ ['التقارير','📊',[['home','الرئيسية'],['reports','إيراد الفروع اليومي'],['shifts','تقرير الشيفتات']]],
+ ['المخزون','📦',[['inventory','المخزون']]],
+ ['قائمة المنتجات','🍽',[['menu','الأقسام'],['menusubs','الأصناف'],['menuprd','المنتجات']]],
+ ['إدارة','⚙',[['users','المستخدمين'],['branches','الفروع والطابعات'],['attend','الحضور'],['attendadm','الحضور والانصراف'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['account','حسابي']]],
+ ['التسويق','📣',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],
+ ['متجر التطبيقات','🛍',[['store','متجر التطبيقات']]]
+];
 function cairoDay(d){return new Date(d.getTime()+2*3600e3).toISOString().slice(0,10)}
 
 var OSESS='qeshta.unified-owner.v1';
@@ -1603,15 +1616,28 @@ function handoff(u){
   }catch(e){}
   window.open(u,'_blank','noopener');
 }
+function viewSummary(){
+  body('<h2 style="margin-top:0">الملخص</h2><div class="note">لسه فاضي — قولّي فيه إيه</div>');
+}
+function viewInventory(){
+  body('<h2 style="margin-top:0">المخزون</h2><div class="note">لسه فاضي — قولّي فيه إيه</div>');
+}
+function viewStore(){
+  body('<h2 style="margin-top:0">متجر التطبيقات</h2><div class="note">لسه فاضي — قولّي فيه إيه</div>');
+}
 function viewManager(){
-  var tabs=NAV.map(function(g){
-    var items=g[1].filter(function(t){return navOk(t[0])&&((['users','branches'].indexOf(t[0])<0)||S.prof.role==='owner')});
+  var tabs=SIDE.map(function(g){
+    var items=g[2].filter(function(t){return navOk(t[0])&&((['users','branches'].indexOf(t[0])<0)||S.prof.role==='owner')});
     if(!items.length)return '';
+    var icon='<span style="display:inline-block;width:24px;text-align:center;margin-inline-end:6px">'+g[1]+'</span>';
+    if(items.length===1){
+      var one=items[0];
+      return '<button type="button" data-tab="'+one[0]+'"'+(one[2]?' data-url="'+esc(one[2])+'"':'')+' class="nv'+(S.tab===one[0]?' on':'')+'" style="display:flex;align-items:center">'+icon+'<span class="lg">'+one[1]+'</span></button>';
+    }
     var open=items.some(function(t){return t[0]===S.tab});
-    var btns=items.map(function(t){return '<button data-tab="'+t[0]+'"'+(t[2]?' data-url="'+esc(t[2])+'"':'')+' class="nv'+(S.tab===t[0]?' on':'')+'"><span class="lg">'+t[1]+'</span><span class="sm">'+(SHORT[t[0]]||t[1])+'</span></button>'}).join('');
-    if(g[2])return btns;
-    return '<div class="navg'+(open?' open':'')+'"><button type="button" class="nvh">'+g[0]+'<span class="chev">▾</span></button><div class="nvlist">'+btns+'</div></div>';
-  }).join('');
+    var btns=items.map(function(t){return '<button data-tab="'+t[0]+'"'+(t[2]?' data-url="'+esc(t[2])+'"':'')+' class="nv'+(S.tab===t[0]?' on':'')+'"><span class="lg">'+t[1]+'</span></button>'});
+    return '<div class="navg'+(open?' open':'')+'"><button type="button" class="nvh" style="display:flex;align-items:center">'+icon+g[0]+'<span class="chev">▾</span></button><div class="nvlist">'+btns.join('')+'</div></div>';
+}).join('');
   $('main').innerHTML='<div class="shell"><nav class="side"><div class="slogo"><img src="../logo.webp" alt="قشطة" width="112" height="112"></div>'+tabs+'</nav><div id="body"><div class="note">جاري التحميل...</div></div></div>';
   Array.prototype.forEach.call($('main').querySelectorAll('.nvh'),function(h){h.onclick=function(){h.parentNode.classList.toggle('open')}});
   Array.prototype.forEach.call($('main').querySelectorAll('[data-tab]'),function(b){b.onclick=function(){var u=b.getAttribute('data-url');if(u){handoff(u);return}setTab(b.getAttribute('data-tab'));navClose();viewManager()}});
@@ -1620,7 +1646,7 @@ function viewManager(){
     if(ft&&ft!==S.tab){S.tab=ft}
     else{body('<div class="err">مالكش صلاحية أي صفحة في اللوحة. اطلب من المالك يفعّل لك الصلاحيات من «المستخدمين».</div>');return}
   }
-  ({home:viewHome,reports:viewDaily,shifts:viewReports,orders:viewOrders,customers:viewCustomers,call:viewCall,menu:viewMenu,menusubs:function(){MF.view='subs';MF.cat=null;MF.grp=null;viewMenu()},menuprd:function(){MF.view='items';MF.cat=null;MF.grp=null;viewMenu()},offers:viewOffers,visits:viewVisits,social:viewSocial,drivers:viewDrivers,bset:viewBooking,attend:viewAttend,attendadm:viewAttendAdm,users:viewUsers,branches:viewBranches,account:viewAccount}[S.tab]||viewDaily)();
+  ({summary:viewSummary,inventory:viewInventory,store:viewStore,home:viewHome,reports:viewDaily,shifts:viewReports,orders:viewOrders,customers:viewCustomers,call:viewCall,menu:viewMenu,menusubs:function(){MF.view='subs';MF.cat=null;MF.grp=null;viewMenu()},menuprd:function(){MF.view='items';MF.cat=null;MF.grp=null;viewMenu()},offers:viewOffers,visits:viewVisits,social:viewSocial,drivers:viewDrivers,bset:viewBooking,attend:viewAttend,attendadm:viewAttendAdm,users:viewUsers,branches:viewBranches,account:viewAccount}[S.tab]||viewDaily)();
   (function(){var n=0,t=setInterval(function(){bindRepTabs();if(++n>12)clearInterval(t)},250)})();
 }
 var DAY=null;
