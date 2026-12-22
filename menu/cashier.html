@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4505">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4506">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -1826,7 +1826,10 @@ function eposSend(ip,cv,drawer){
     });
 }
 function openDrawer(){
-  var body={p_kind:'drawer',p_order_id:null,p_branch_id:S.prof.branch_id,p_printer_ip:printerIp(),p_width:0,p_height:0,p_raster_b64:'',p_drawer:true};
+  askPin({title:'فتح الدرج',what:'تفتح الدرج',sub:'باسورد مدير الفرع مطلوب عشان الدرج يتفتح.',ok:'افتح الدرج',onOk:function(pin){openDrawerWith(pin)}});
+}
+function openDrawerWith(pin){
+  var body={p_kind:'drawer',p_order_id:null,p_branch_id:S.prof.branch_id,p_printer_ip:printerIp(),p_width:0,p_height:0,p_raster_b64:'',p_drawer:true,p_pin:pin||null};
   api('/rest/v1/rpc/pos_print_job',{method:'POST',body:body}).then(function(jid){
     if(typeof jid!=='string'||jid.length<10){toastMsg('مش قادر أفتح الدرج');return}
     api('/rest/v1/rpc/pos_log_drawer',{method:'POST',body:{p_shift:null}}).catch(function(){});
@@ -2357,14 +2360,14 @@ function viewShift(){
               '<b>الوردية '+esc(x.shift_name||'')+' مفتوحة على '+esc(x.cashier||'كاشير تاني')+'</b>'+
               '<div class="note" style="margin:4px 0 0">اتفتحت: '+esc(tm(x.opened_at))+'</div>'+
               '<div class="note" style="margin:4px 0 0">الإقفال بيتعمل بباسورد المدير.</div>'+
-              '<button class="btn sec" type="button" data-oth="'+esc(x.shift_id)+'" style="margin-top:8px">قفل الوردية (باسورد المدير)</button>'+
+              '<button class="btn sec" type="button" data-oth="'+esc(x.shift_id)+'" style="margin-top:8px">قفل الوردية (باسورد مدير الفرع)</button>'+
               '</div>';
         });
         box.innerHTML=hh;
         Array.prototype.forEach.call(box.querySelectorAll('[data-oth]'),function(b){
           b.onclick=function(){
             var id=b.getAttribute('data-oth');
-            askPin({title:'قفل وردية كاشير تاني',what:'تقفل وردية كاشير تاني',sub:'باسورد المدير مطلوب عشان تقفل وردية حد تاني.',ok:'قفل الوردية',onOk:function(pin){
+            askPin({title:'قفل وردية كاشير تاني',what:'تقفل وردية كاشير تاني',sub:'باسورد مدير الفرع مطلوب عشان تقفل وردية حد تاني.',ok:'قفل الوردية',onOk:function(pin){
               api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:id,p_closing_cash:null,p_notes:null,p_pin:pin}})
                 .then(function(){toastMsg('الوردية اتقفلت');viewShift()})
                 .catch(function(e){toastMsg(arErr(e))});
@@ -2396,7 +2399,7 @@ function viewShift(){
       '<label for="cn">ملاحظات (اختياري)</label><input id="cn" type="text">'+
       '<div id="serr" class="err hide"></div>'+
       '<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">٢. قفل الوردية</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>'+
-      '<div class="note" style="margin-top:10px;background:#f1f7f6;border:1px solid #d8e6e4;padding:10px;border-radius:10px">الوردية دي مفتوحة على '+esc(s.cashier||S.prof.full_name||S.prof.username||'')+'. إغلاق الوردية وإغلاق العهدة ونهاية اليوم بيتعملوا بباسورد المدير.</div>'+
+      '<div class="note" style="margin-top:10px;background:#f1f7f6;border:1px solid #d8e6e4;padding:10px;border-radius:10px">الوردية دي مفتوحة على '+esc(s.cashier||S.prof.full_name||S.prof.username||'')+'. إغلاق الوردية وإغلاق العهدة ونهاية اليوم بيتعملوا بباسورد مدير الفرع.</div>'+
       '<button class="btn sec" id="bHand" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">١. إغلاق العهدة (عدّ الكاش)</button>'+'<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">٣. إغلاق اليوم — تقرير اليوم الكامل</button>'+'<div id="dayBox" style="margin-top:10px"></div><div id="othShifts"></div></div>';
     body(h);
     refSum('&shift_id=eq.'+s.id).then(function(ref){
@@ -2420,7 +2423,7 @@ function viewShift(){
       Array.prototype.forEach.call(box.querySelectorAll('[data-oth]'),function(b){
         b.onclick=function(){
           var id=b.getAttribute('data-oth');
-          askPin({title:'قفل وردية كاشير تاني',what:'تقفل وردية كاشير تاني',sub:'باسورد المدير مطلوب عشان تقفل وردية حد تاني.',ok:'قفل الوردية',onOk:function(pin){
+          askPin({title:'قفل وردية كاشير تاني',what:'تقفل وردية كاشير تاني',sub:'باسورد مدير الفرع مطلوب عشان تقفل وردية حد تاني.',ok:'قفل الوردية',onOk:function(pin){
             api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:id,p_closing_cash:null,p_notes:null,p_pin:pin}})
               .then(function(){toastMsg('الوردية اتقفلت');viewShift()})
               .catch(function(e){toastMsg(arErr(e))});
@@ -2454,12 +2457,12 @@ function viewShift(){
               .then(function(d){try{closeModal()}catch(e){};toastMsg('العهدة اتسجلت — الفرق '+((Number(d.diff)>0?'+':'')+money(d.diff||0)));try{printHandoverSlip(d,s)}catch(e){};viewShift()})
               .catch(function(e){b.disabled=false;var x=$('hErr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
           };
-          askPin({title:'إغلاق العهدة',what:'تسلم العهدة',sub:'باسورد المدير مطلوب عشان العهدة تتسجل ويتطبع إيصالها.',ok:'تسليم العهدة',onOk:submit});
+          askPin({title:'إغلاق العهدة',what:'تسلم العهدة',sub:'باسورد مدير الفرع مطلوب عشان العهدة تتسجل ويتطبع إيصالها.',ok:'تسليم العهدة',onOk:submit});
         };
       }).catch(function(e){toastMsg(arErr(e))});
     };
     if($('bDay'))$('bDay').onclick=function(){
-      askPin({title:'تقفيل الفرع',what:'تقفل الفرع وتطبع تقرير اليوم',sub:'باسورد المدير مطلوب عشان اليوم يتقفل ويتطبع تقريره.',ok:'اقفل الفرع',onOk:function(pin){
+      askPin({title:'تقفيل الفرع',what:'تقفل الفرع وتطبع تقرير اليوم',sub:'باسورد مدير الفرع مطلوب عشان اليوم يتقفل ويتطبع تقريره.',ok:'اقفل الفرع',onOk:function(pin){
         var b=$('bDay');if(b){b.disabled=true;b.textContent='بيقفل...'}
         api('/rest/v1/rpc/pos_day_close',{method:'POST',body:{p_pin:pin,p_notes:($('cn')?$('cn').value:'')||null}})
           .then(function(d){showDayReport(d)})
@@ -2470,7 +2473,7 @@ function viewShift(){
     if(bCloseEl)bCloseEl.onclick=function(){
       if(!confirm('تقفل الوردية دلوقتي؟ بعد القفل مش هيتعدل.'))return;
       var v=$('cc').value,nt=$('cn').value||'';
-      askPin({title:'قفل الوردية',what:'تقفل الوردية',sub:'باسورد المدير مطلوب عشان الشيفت يتقفل ويتطبع تقريره.',ok:'قفل الوردية',onOk:function(pin){
+      askPin({title:'قفل الوردية',what:'تقفل الوردية',sub:'باسورد مدير الفرع مطلوب عشان الشيفت يتقفل ويتطبع تقريره.',ok:'قفل الوردية',onOk:function(pin){
         var b=$('bClose');if(b){b.disabled=true;b.textContent='...'}
         api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:s.shift_id,p_closing_cash:v===''?null:parseFloat(v),p_notes:nt||null,p_pin:pin||null}})
           .then(function(r){
