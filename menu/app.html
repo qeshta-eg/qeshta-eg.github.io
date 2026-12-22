@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2714">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2715">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -263,6 +263,9 @@ label,.note{font-weight:400!important;font-size:12.5px!important;line-height:1.6
 .card{padding:16px!important}
 .nv,.nvh,.mini,.utab{font-weight:600!important}
 .unm{font-weight:600!important}
+#body [style*="max-width:900px"]{max-width:none!important;margin-left:0!important;margin-right:0!important}
+#body .mini{white-space:nowrap}
+#smCards>div{width:100%}
 </style>
 </head>
 <body><script>var QSH_APP_BUILD="2026-12-22.2700";(function(){var KEY="qsh.app.gate";function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD)return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v)return;hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
@@ -1273,7 +1276,7 @@ function drawCall(brs){
   var m=S.menu,its=(m&&m.items)||[],gs=(m&&m.grps)||[],cats=(m&&m.cats)||[];
   CF.notes=CF.notes||{};
   var h='<h2 style="margin-top:0">الكول سنتر</h2>';
-  h+='<div class="card" style="max-width:900px;margin:0 auto 14px">'+
+  h+='<div class="card" style="margin:0 0 14px">'+
     '<label style="margin-top:0">تليفون العميل</label>'+
     '<div class="phrow"><input id="cPhone" dir="ltr" inputmode="tel" value="'+esc(CF.phone)+'" placeholder="01xxxxxxxxx"><button type="button" class="mini" id="cLook" title="ابحث عن العميل">🔍</button></div>'+
     '<div id="cLookMsg" class="note"></div>'+
@@ -1777,7 +1780,7 @@ function viewSummary(){
   if(!SUM.date)SUM.date=cairoDay(new Date());
   var seg=[['day','يوم'],['week','أسبوع'],['month','شهر']];
   var h='<h2 style="margin-top:0">الملخص</h2>'+
-    '<div class="card" style="max-width:900px;margin:0 auto 12px;padding:14px">'+
+    '<div class="card" style="margin:0 0 12px;padding:14px">'+
       '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">'+
         '<div><label style="margin:0 0 4px">الفترة</label><div class="seg" id="smSeg">'+seg.map(function(x){return '<button type="button" data-sm="'+x[0]+'" class="'+(SUM.period===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div></div>'+
         '<div><label style="margin:0 0 4px">التاريخ</label><input id="smDate" type="date" value="'+esc(SUM.date)+'" style="margin:0;width:170px"></div>'+
@@ -1786,7 +1789,7 @@ function viewSummary(){
       '</div>'+
       '<div id="smRange" class="note" style="margin:8px 0 0"></div>'+
     '</div>'+
-    '<div id="smCards" style="max-width:900px;margin:0 auto"><div class="note">بيحسب...</div></div>';
+    '<div id="smCards" style="margin:0"><div class="note">بيحسب...</div></div>';
   body(h);
   var b=smBounds();
   $('smRange').textContent='من '+b.from+' إلى '+smIso(new Date(new Date(b.to).getTime()-864e5))+(S.prof&&S.prof.branch_id?(' · فرع '+(S.prof.branches&&S.prof.branches.name_ar||'')):' · كل الفروع');
@@ -1804,9 +1807,9 @@ function viewSummary(){
     var refVal=cur.okR?smMoney(cur.ref):'—';
     var discVal=cur.okO?smMoney(cur.disc):'—';
     var card=function(title,val,sub,tab){
-      return '<div class="card" style="padding:12px;margin:0;display:flex;flex-direction:column;justify-content:space-between">'+
+      return '<div class="card" style="padding:20px 18px;margin:0;min-height:172px;display:flex;flex-direction:column;justify-content:space-between">'+
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+title+'</b><button type="button" class="mini" data-smgo="'+tab+'">عرض التقرير</button></div>'+
-        '<div style="font-size:26px;font-weight:600;margin-top:8px">'+val+'</div>'+
+        '<div style="font-size:31px;font-weight:600;margin-top:14px;line-height:1.2">'+val+'</div>'+
         (sub?'<div class="note" style="margin:6px 0 0">'+sub+'</div>':'')+
       '</div>';
     };
