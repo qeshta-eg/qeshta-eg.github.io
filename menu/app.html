@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2777">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2778">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -3804,6 +3804,17 @@ function menuTabs(cur){
     return '<button type="button" data-mv="'+x[0]+'" class="'+(cur===x[0]?'on':'')+'">'+x[1]+'</button>';
   }).join('')+'</div>';
 }
+function renamePrompt(title,cur,cb){
+  modal('<h3 style="margin:0 0 10px">'+esc(title)+'</h3><label>الاسم</label><input id="rnV" value="'+esc(cur||'')+'"><div id="rnE" class="err hide"></div><button class="btn" id="rnOk" type="button">احفظ</button><button class="btn sec" id="rnX" type="button">رجوع</button>');
+  var inp=$('rnV');if(inp){inp.focus();inp.select()}
+  $('rnX').onclick=closeModal;
+  $('rnOk').onclick=function(){
+    var v=(inp.value||'').trim(),e=$('rnE');e.classList.add('hide');
+    if(!v){e.textContent='اكتب الاسم';e.classList.remove('hide');return}
+    var b=this;b.disabled=true;b.textContent='بيحفظ...';
+    cb(v).then(function(){closeModal()}).catch(function(er){b.disabled=false;b.textContent='احفظ';e.textContent=arErr(er);e.classList.remove('hide')});
+  };
+}
 function viewMenu(){
   Promise.all([
     api('/rest/v1/categories?select=id,name_ar,active,sort_order,branch_ids,image_url&order=sort_order'),
@@ -3836,7 +3847,7 @@ function viewMenu(){
         gs.forEach(function(g,k){
           var n=items.filter(function(i){return i.group_id===g.id}).length;
           h+='<div class="subtile"><button class="subopen" data-g="'+g.id+'"><b>'+esc(g.name_ar)+'</b><span>'+n+' صنف</span></button>'+
-             '<div class="updown"><button data-gu="'+g.id+'"'+''+' aria-label="فوق">▲</button><button data-gd="'+g.id+'"'+''+' aria-label="تحت">▼</button><button data-gdel="'+g.id+'" aria-label="حذف القسم" style="border-color:#c0392b;color:#c0392b">✕</button></div></div>';
+             '<div class="updown"><button data-gu="'+g.id+'"'+''+' aria-label="فوق">▲</button><button data-gd="'+g.id+'"'+''+' aria-label="تحت">▼</button><button data-gren="'+g.id+'" aria-label="تعديل الاسم" title="تعديل الاسم">✎</button><button data-gdel="'+g.id+'" aria-label="حذف القسم" style="border-color:#c0392b;color:#c0392b">✕</button></div></div>';
         });
         if(!gs.length)h+='<div class="note">مفيش أقسام فرعية هنا لسه.</div>';
         h+='</div>';
@@ -3846,6 +3857,15 @@ function viewMenu(){
         bindMenuTabs();
         $('bk0').onclick=function(){MF.cat=null;viewMenu()};
         bindSubTiles(gs,items);
+        Array.prototype.forEach.call(document.querySelectorAll('[data-gren]'),function(b){
+          b.onclick=function(ev){
+            ev.stopPropagation();
+            var gid=b.getAttribute('data-gren'),g=gs.filter(function(z){return z.id===gid})[0]||{};
+            renamePrompt('تعديل اسم القسم الفرعي',g.name_ar||'',function(v){
+              return api('/rest/v1/groups?id=eq.'+gid,{method:'PATCH',body:{name_ar:v}}).then(function(){MF.msg='اتغيّر الاسم لـ«'+v+'»';S.menu=null;viewMenu()});
+            });
+          };
+        });
         $('gAdd').onclick=function(){
           var x=$('gerr');x.classList.add('hide');var nm=$('gN').value.trim();
           if(!nm){x.textContent='اكتب الاسم';x.classList.remove('hide');return}
@@ -3921,7 +3941,7 @@ function viewMenu(){
         var gi=menuOrder(items.filter(function(i){return i.group_id===grp.id}));
         h+='<div class="crumb"><button class="mini" id="bk1">‹ كل الأصناف</button><h2>'+esc(grp.name_ar)+'</h2><span class="pill o">'+esc(nameOf[catOf[grp.id]]||'')+'</span></div>';
         h+='<div class="note">دوس على أي صنف عشان تعدّل الاسم أو الصورة أو السعر أو الوزن. السهمين بيغيّروا ترتيب الصنف في الكاشير.</div>';
-        h+='<div class="menuactions" style="margin-bottom:8px"><button class="mini" id="gDel">حذف القسم</button></div>';
+        h+='<div class="menuactions" style="margin-bottom:8px"><button class="mini" id="gRen">تعديل اسم القسم</button><button class="mini" id="gDel">حذف القسم</button></div>';
         h+='<div class="itgrid">';
         gi.filter(function(i){return i.active!==false}).forEach(function(i,k){
           h+='<div class="itcard'+(i.active?'':' off')+'">'+
@@ -3940,6 +3960,11 @@ function viewMenu(){
         body(h);
         bindMenuTabs();
         $('bk1').onclick=function(){MF.grp=null;viewMenu()};
+        if($('gRen'))$('gRen').onclick=function(){
+          renamePrompt('تعديل اسم القسم',grp.name_ar,function(v){
+            return api('/rest/v1/groups?id=eq.'+grp.id,{method:'PATCH',body:{name_ar:v}}).then(function(){MF.grp=null;MF.msg='اتغيّر الاسم لـ«'+v+'»';S.menu=null;viewMenu()});
+          });
+        };
         if($('gDel'))$('gDel').onclick=function(){
           var n=gi.length;
           var _m='حذف القسم «'+grp.name_ar+'» نهائي؟'+(n>0?'\n\nجواه '+n+' صنف — هيتحذفوا معاه من الكاشير والمنيو. الأصناف اللي عليها مبيعات قديمة، مبيعاتها هتفضل باسمها في التقارير.':'\n\nمفيش أصناف جواه.')+'\nالحذف مش بيترجع.';
