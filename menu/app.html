@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2772">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2773">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1123,6 +1123,7 @@ function viewBranches(){
     });
     h+='</table></div>';
     h+='<div class="note" style="max-width:640px;margin:6px auto 0">«حالة الفرع» دي بتاعة فتح وقفل الفرع في الأبليكيشن (مش حالة الطباعة). حالة الطباعة الحقيقية في عمود «جهاز الطباعة»: متصل لو البريدج لسه بيبعت خلال آخر ٣ دقايق.</div>';
+    h+='<div id="tpRes" style="display:none;max-width:640px;margin:10px auto 0"></div>';
     body(h);
     var ipOk=function(ip){return !ip||/^[0-9a-zA-Z.\-]+$/.test(ip)};
     var pinStEl=$('pinSt');
@@ -1153,17 +1154,35 @@ function viewBranches(){
     });
     if($('bNewBr'))$('bNewBr').onclick=function(){setTab('newbranch');viewNewBranch()};
     Array.prototype.forEach.call(document.querySelectorAll('[data-tp]'),function(x){x.onclick=function(){
-        var bid=x.getAttribute('data-tp'),k=x.getAttribute('data-tpk'),lbl=x.textContent;x.disabled=true;x.textContent='بيبعت...';
-        var rows=[{t:'c',a:'قشطة',sz:36,b:1},{t:'c',a:(k==='kitchen'?'تجربة طباعة — مطبخ':'تجربة طباعة — كاشير'),sz:24,b:1},{t:'hr'},
-          {t:'lr',a:'الفرع',l:esc((document.querySelector('[data-tp="'+bid+'"]')?x.closest('tr').children[0].innerText:''))},
-          {t:'lr',a:'النوع',l:(k==='kitchen'?'kitchen queue':'receipt queue')},
-          {t:'lr',a:'الوقت',l:new Date().toLocaleString('ar-EG')},{t:'hr'}];
-        printJob(k==='kitchen'?'kitchen':'report',null,bid,null,rcCanvas(rows),false,function(st){
-          x.disabled=false;x.textContent=lbl;
-          if(st&&st.state==='printed')toast('التجربة اتطبع ✓');
-          else if(st&&st.state==='failed')toast('فشلت: '+(st.error||''));
-          else toast(printMsg?printMsg(st):'بيبعت للطابعة...');
-        });
+        var bid=x.getAttribute('data-tp'),k=x.getAttribute('data-tpk'),lbl=x.textContent;
+        var br=bs.filter(function(z){return z.id===bid})[0]||{};
+        var ip=(k==='kitchen'?String(br.kitchen_ip||''):String(br.printer_ip||'')).trim();
+        var nm=(k==='kitchen'?'المطبخ':'الكاشير');
+        var box=$('tpRes');
+        var show=function(txt,kind){if(!box)return;box.className=(kind==='ok'?'msg':(kind==='bad'?'err':'note'));box.style.display='block';box.textContent=txt};
+        if(box){box.style.display='none'}
+        if(!ip){show('مفيش آي بي متسجل لطابعة '+nm+' للفرع ده — اضبطها من زرار «الطابعات» الأول.',(k==='kitchen'?'bad':'bad'));return}
+        x.disabled=true;x.textContent='بيبعت...';show('بجرّب طابعة '+nm+' على '+ip+' ...','note');
+        api('/rest/v1/rpc/bridge_status',{method:'POST',body:{}}).catch(function(){return []}).then(function(st){
+          var s=(st||[]).filter(function(z){return z.branch_id===bid})[0];
+          if(!s||!s.online){
+            x.disabled=false;x.textContent=lbl;
+            show('جهاز الطباعة مش متصل — برنامج البريدج مش شغال على كمبيوتر الفرع، أو الفرع مش مفتوح. شغّل البريدج وجرّب تاني.',(k?'bad':'bad'));
+            return null;
+          }
+          var rows=[{t:'c',a:'قشطة',sz:36,b:1},{t:'c',a:(k==='kitchen'?'تجربة طباعة — مطبخ':'تجربة طباعة — كاشير'),sz:24,b:1},{t:'hr'},
+            {t:'lr',a:'الفرع',l:esc((document.querySelector('[data-tp="'+bid+'"]')?x.closest('tr').children[0].innerText:''))},
+            {t:'lr',a:'الآي بي',l:ip},
+            {t:'lr',a:'الوقت',l:new Date().toLocaleString('ar-EG')},{t:'hr'}];
+          return printJob(k==='kitchen'?'kitchen':'report',null,bid,null,rcCanvas(rows),false,function(st2){
+            if(st2&&st2.state==='sending')show('بيبعت الأمر للطابعة...','note');
+            if(st2&&st2.state==='pending')show('الأمر وصل البريدج — مستني رد الطابعة...','note');
+            if(st2&&st2.state==='printed'){x.disabled=false;x.textContent=lbl;show('اتطبع ✓ — الطابعة '+nm+' على '+ip+' استلمت وشغالة.','ok')}
+            if(st2&&st2.state==='failed'){x.disabled=false;x.textContent=lbl;show('الطابعة مش موجودة أو الآي بي غلط ('+ip+'): '+(st2.error||'البريدج رجع فشل'),'bad')}
+            if(st2&&st2.state==='timeout'){x.disabled=false;x.textContent=lbl;show('مفيش رد من الطابعة على '+ip+' خلال 20 ثانية — اتأكد إن الطابعة شغالة على نفس الشبكة والآي بي صح.','bad')}
+            if(st2&&st2.state==='error'){x.disabled=false;x.textContent=lbl;show('مش قادر أبعت أمر الطباعة: '+(st2.error||'خطأ'),'bad')}
+          });
+        }).catch(function(e){x.disabled=false;x.textContent=lbl;show('مش قادر أجرّب الطباعة: '+arErr(e),'bad')});
       }});
 Array.prototype.forEach.call(document.querySelectorAll('[data-pr]'),function(btn){
       btn.onclick=function(){editPrinters(bs.filter(function(x){return x.id===btn.getAttribute('data-pr')})[0])};
