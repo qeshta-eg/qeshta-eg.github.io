@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2721">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2722">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1894,41 +1894,51 @@ function viewSummary(){
 }
 function viewBranchStats(host){
   if(!host)return;
-  var ago=function(ts){var t=new Date(ts).getTime();return isNaN(t)?null:Math.round((Date.now()-t)/60000)};
+  var cb=SUM.cmp?smBounds(SUM.cmpDate||SUM.date):null;
   var card=function(t,v,sub){return '<div class="card" style="padding:20px 18px;margin:0;min-height:172px;display:flex;flex-direction:column;justify-content:space-between"><div><b>'+t+'</b></div><div style="font-size:31px;font-weight:600;margin-top:14px;line-height:1.2">'+v+'</div>'+(sub?'<div class="note" style="margin:6px 0 0">'+sub+'</div>':'')+'</div>'};
+  var oq=function(a,b){return '/rest/v1/orders?select=branch_id,total&status=in.(new,pending,preparing,ready,active)&created_at=gte.'+a+'&created_at=lt.'+b+'&limit=20000'};
   Promise.all([
     api('/rest/v1/branches?select=id,name_ar,sort_order&active=eq.true&order=sort_order'),
-    api('/rest/v1/orders?select=branch_id,total&status=in.(new,pending,preparing,ready,active)&limit=20000').catch(function(){return []}),
+    api(oq(smBounds().from,smBounds().to)).catch(function(){return []}),
+    cb?api(oq(cb.from,cb.to)).catch(function(){return null}):Promise.resolve(null),
     api('/rest/v1/orders?select=branch_id,created_at&order=created_at.desc&limit=300').catch(function(){return []}),
     api('/rest/v1/shifts?select=branch_id&status=eq.open&limit=500').catch(function(){return []}),
     api('/rest/v1/shifts?select=branch_id,closed_at&closed_at=not.is.null&order=closed_at.desc&limit=300').catch(function(){return []}),
     api('/rest/v1/pos_bridge_status?select=branch_id,updated_at,ok').catch(function(){return []})
   ]).then(function(r){
-    var brs=r[0]||[],act=r[1]||[],lastO=r[2]||[],open=r[3]||[],closed=r[4]||[],brg=r[5]||[];
-    var A={},LO={},OP={},CL={},BG={};
+    var brs=r[0]||[],act=r[1]||[],pact=r[2],lastO=r[3]||[],open=r[4]||[],closed=r[5]||[],brg=r[6]||[];
+    var A={},P={},LO={},OP={},CL={},BG={};
     act.forEach(function(o){var k=o.branch_id||'';if(!A[k])A[k]={n:0,v:0};A[k].n++;A[k].v+=Number(o.total||0)});
+    (pact||[]).forEach(function(o){var k=o.branch_id||'';if(!P[k])P[k]={n:0,v:0};P[k].n++;P[k].v+=Number(o.total||0)});
     lastO.forEach(function(o){var k=o.branch_id||'';if(!LO[k]&&o.created_at)LO[k]=o.created_at});
     open.forEach(function(x){var k=x.branch_id||'';OP[k]=(OP[k]||0)+1});
     closed.forEach(function(x){var k=x.branch_id||'';if(!CL[k]&&x.closed_at)CL[k]=x.closed_at});
     brg.forEach(function(x){var k=x.branch_id||'';var t=new Date(x.updated_at||0).getTime();if(!isNaN(t)&&(!BG[k]||t>BG[k]))BG[k]=t});
-    var totN=0,totV=0,offline=0;
+    var totN=0,totV=0,pN=0,pV=0,offline=0;
     brs.forEach(function(b){
-      var k=b.id,a0=A[k]||{n:0,v:0};totN+=a0.n;totV+=a0.v;
-      var t=BG[k];var off=(!t)||((Date.now()-t)>180000);if(off)offline++;
+      var k=b.id,a0=A[k]||{n:0,v:0},p0=P[k]||{n:0,v:0};
+      totN+=a0.n;totV+=a0.v;pN+=p0.n;pV+=p0.v;
+      var t=BG[k];if((!t)||((Date.now()-t)>180000))offline++;
     });
+    var cmpLine=function(cur,prev,fmt){
+      if(!cb)return null;
+      return 'المقارنة: '+fmt(prev)+' · '+smDelta(cur,prev);
+    };
     var h='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 14px">'+
-      card('عدد الطلبات النشطة',nf(totN),'كل الفروع')+
-      card('قيمة الطلبات النشطة',money(totV),'بالجنيه')+
+      card('عدد الطلبات النشطة',nf(totN),cb?cmpLine(totN,pN,nf):'كل الفروع')+
+      card('قيمة الطلبات النشطة',money(totV),cb?cmpLine(totV,pV,money):'بالجنيه')+
       card('الطاولات المشغولة','مش متتبَّع','مفيش متابعة طاولات عندنا لسه')+
       card('أجهزة الكاشير الغير متصلة',nf(offline),'من '+nf(brs.length)+' فرع')+
       '</div>';
     h+='<div class="card" style="padding:14px"><b>إحصائيات الفروع</b><div class="scroll" style="margin-top:10px"><table class="rtbl"><tr><th>الفرع</th><th>الطلبات النشطة</th><th>قيمة الطلبات النشطة</th><th>الطاولات المشغولة</th><th>أجهزة الكاشير الغير متصلة</th><th>العهدات المفتوحة</th><th>آخر مراجعة</th><th>آخر طلب</th></tr>';
     brs.forEach(function(b){
-      var k=b.id,a0=A[k]||{n:0,v:0};
+      var k=b.id,a0=A[k]||{n:0,v:0},p0=P[k]||{n:0,v:0};
       var t=BG[k];var off=(!t)||((Date.now()-t)>180000);
-      h+='<tr><td><b>'+esc(b.name_ar||'')+'</b></td><td>'+nf(a0.n)+'</td><td>'+money(a0.v)+'</td><td><span class="note">مش متتبَّع</span></td><td>'+(off?'<span style="color:#c0392b">غير متصل</span>':'<span style="color:#1e8449">متصل</span>')+'</td><td>'+nf(OP[k]||0)+'</td><td>'+esc(CL[k]?tm(CL[k]):'—')+'</td><td>'+esc(LO[k]?tm(LO[k]):'—')+'</td></tr>';
+      var subN=cb?('<div class="note" style="margin:2px 0 0">← '+nf(p0.n)+'</div>'):'';
+      var subV=cb?('<div class="note" style="margin:2px 0 0">← '+money(p0.v)+'</div>'):'';
+      h+='<tr><td><b>'+esc(b.name_ar||'')+'</b></td><td>'+nf(a0.n)+subN+'</td><td>'+money(a0.v)+subV+'</td><td><span class="note">مش متتبَّع</span></td><td>'+(off?'<span style="color:#c0392b">غير متصل</span>':'<span style="color:#1e8449">متصل</span>')+'</td><td>'+nf(OP[k]||0)+'</td><td>'+esc(CL[k]?tm(CL[k]):'—')+'</td><td>'+esc(LO[k]?tm(LO[k]):'—')+'</td></tr>';
     });
-    h+='</table></div><div class="note" style="margin:8px 0 0">«الطاولات المشغولة» مش متتبَّعة عندنا. «أجهزة الكاشير» بتتحسب من آخر إشارة من البريدج (أقل من ٣ دقايق = متصل). «آخر مراجعة» = آخر قفل شيفت.</div></div>';
+    h+='</table></div><div class="note" style="margin:8px 0 0">«الطاولات المشغولة» مش متتبَّعة عندنا. «أجهزة الكاشير» بتتحسب من آخر إشارة من البريدج (أقل من ٣ دقايق = متصل). «آخر مراجعة» = آخر قفل شيفت.'+(cb?' السطر الصغير تحت الرقم = نفس الرقم في فترة المقارنة.':'')+'</div></div>';
     host.innerHTML=h;
   }).catch(function(e){host.innerHTML='<div class="err">مش قادر أقرا بيانات الفروع دلوقتي، جرّب تحديث.</div>'});
 }
@@ -1936,48 +1946,63 @@ var CCB={br:''};
 function viewCallCenter(host){
   if(!host)return;
   var b=smBounds();
+  var cb=SUM.cmp?smBounds(SUM.cmpDate||SUM.date):null;
   var card=function(t,v,sub){return '<div class="card" style="padding:20px 18px;margin:0;min-height:172px;display:flex;flex-direction:column;justify-content:space-between"><div><b>'+t+'</b></div><div style="font-size:31px;font-weight:600;margin-top:14px;line-height:1.2">'+v+'</div>'+(sub?'<div class="note" style="margin:6px 0 0">'+sub+'</div>':'')+'</div>'};
   var bq=(CCB.br?('&branch_id=eq.'+CCB.br):'');
+  var oq=function(a,z){return '/rest/v1/orders?select=branch_id,total,discount_total,status,channel,cashier_id,cashier:profiles!cashier_id(full_name)&created_at=gte.'+a+'&created_at=lt.'+z+bq+'&limit=20000'};
   host.innerHTML='<div class="note">بيحسب...</div>';
   Promise.all([
     api('/rest/v1/branches?select=id,name_ar&active=eq.true&order=sort_order').catch(function(){return []}),
-    api('/rest/v1/orders?select=branch_id,total,discount_total,status,channel,cashier_id,cashier:profiles!cashier_id(full_name)&created_at=gte.'+b.from+'&created_at=lt.'+b.to+bq+'&limit=20000').catch(function(){return null})
+    api(oq(b.from,b.to)).catch(function(){return null}),
+    cb?api(oq(cb.from,cb.to)).catch(function(){return null}):Promise.resolve(null)
   ]).then(function(r){
-    var brs=r[0]||[],os=r[1];
+    var brs=r[0]||[],os=r[1],pos=r[2];
     if(!os){host.innerHTML='<div class="err">مش قادر أقرا بيانات مركز الاتصال دلوقتي، جرّب تحديث.</div>';return}
     var ACT={new:1,pending:1,preparing:1,ready:1,active:1};
-    var cc=os.filter(function(o){return String(o.channel||'')==='callcenter'});
-    var act=cc.filter(function(o){return ACT[String(o.status||'').toLowerCase()]});
-    var pend=cc.filter(function(o){return String(o.status||'').toLowerCase()==='pending'});
-    var net=0;
-    cc.forEach(function(o){if(String(o.status||'')==='canceled')return;net+=Number(o.total||0)-Number(o.discount_total||0)});
+    var calc=function(rows){
+      var cc=(rows||[]).filter(function(o){return String(o.channel||'')==='callcenter'});
+      var act=cc.filter(function(o){return ACT[String(o.status||'').toLowerCase()]});
+      var pend=cc.filter(function(o){return String(o.status||'').toLowerCase()==='pending'});
+      var net=0,emp={},byb={};
+      cc.forEach(function(o){
+        var v=(String(o.status||'')==='canceled')?0:(Number(o.total||0)-Number(o.discount_total||0));
+        net+=v;
+        var k=o.cashier_id||'';if(!emp[k])emp[k]={n:0,v:0,name:(o.cashier&&o.cashier.full_name)||'—'};emp[k].n++;emp[k].v+=v;
+        var bk=o.branch_id||'';if(!byb[bk])byb[bk]={n:0,v:0,act:0};byb[bk].n++;byb[bk].v+=v;if(ACT[String(o.status||'').toLowerCase()])byb[bk].act++;
+      });
+      return {act:act.length,pend:pend.length,net:net,emp:emp,byb:byb};
+    };
+    var cur=calc(os),prev=cb?calc(pos):null;
+    var cmpSub=function(c,p,fmt){return cb?('المقارنة: '+fmt(p)+' · '+smDelta(c,p)):null};
     var h='<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:0 0 14px">'+
       '<div><label style="margin:0 0 4px">الفرع</label><select id="ccBr" style="min-width:180px"><option value="">كل الفروع</option>'+brs.map(function(x){return '<option value="'+x.id+'"'+(CCB.br===x.id?' selected':'')+'>'+esc(x.name_ar||'')+'</option>'}).join('')+'</select></div>'+
-      '<div class="note" style="margin:0 0 10px">من '+b.d0+' إلى '+b.d1+' (شيفت 11ص → 3ص)</div></div>';
+      '<div class="note" style="margin:0 0 10px">من '+b.d0+' إلى '+b.d1+' (شيفت 11ص → 3ص)'+(cb?(' · مقارنة مع '+cb.d0):'')+'</div></div>';
     h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 14px">'+
-      card('الطلبات النشطة',nf(act.length),'مركز الاتصال')+
-      card('الطلبات المعلقة',nf(pend.length),'مركز الاتصال')+
-      card('صافي المبيعات',money(net),'بعد الخصم')+
+      card('الطلبات النشطة',nf(cur.act),cmpSub(cur.act,prev?prev.act:0,nf)||'مركز الاتصال')+
+      card('الطلبات المعلقة',nf(cur.pend),cmpSub(cur.pend,prev?prev.pend:0,nf)||'مركز الاتصال')+
+      card('صافي المبيعات',money(cur.net),cmpSub(cur.net,prev?prev.net:0,money)||'بعد الخصم')+
       '</div>';
-    var emp={};
-    cc.forEach(function(o){var k=o.cashier_id||'';if(!emp[k])emp[k]={n:0,v:0,name:(o.cashier&&o.cashier.full_name)||'—'};emp[k].n++;if(String(o.status||'')!=='canceled')emp[k].v+=Number(o.total||0)-Number(o.discount_total||0)});
-    var ek=Object.keys(emp);
+    var ek=Object.keys(cur.emp);
     h+='<div class="card" style="padding:14px;margin:0 0 14px"><b>أداء موظفي مركز الاتصال</b>';
     if(!ek.length)h+='<div class="note" style="margin:8px 0 0">مفيش طلبات مركز اتصال في الفترة دي.</div>';
     else{
       h+='<div class="scroll" style="margin-top:10px"><table class="rtbl"><tr><th>الموظف</th><th>الطلبات</th><th>صافي المبيعات</th></tr>';
-      ek.sort(function(x,y){return emp[y].v-emp[x].v}).forEach(function(k){h+='<tr><td><b>'+esc(emp[k].name)+'</b></td><td>'+nf(emp[k].n)+'</td><td>'+money(emp[k].v)+'</td></tr>'});
+      ek.sort(function(x,y){return cur.emp[y].v-cur.emp[x].v}).forEach(function(k){
+        var e=cur.emp[k],pv=(cb&&prev&&prev.emp[k])?prev.emp[k].v:0;
+        h+='<tr><td><b>'+esc(e.name)+'</b></td><td>'+nf(e.n)+'</td><td>'+money(e.v)+(cb?('<div class="note" style="margin:2px 0 0">← '+money(pv)+'</div>'):'')+'</td></tr>';
+      });
       h+='</table></div>';
     }
     h+='</div>';
-    var byb={};
-    cc.forEach(function(o){var k=o.branch_id||'';if(!byb[k])byb[k]={n:0,v:0,act:0};byb[k].n++;if(String(o.status||'')!=='canceled')byb[k].v+=Number(o.total||0)-Number(o.discount_total||0);if(ACT[String(o.status||'').toLowerCase()])byb[k].act++});
-    var names={};brs.forEach(function(x){names[x.id]=x.name_ar||''});
     h+='<div class="card" style="padding:14px"><b>إحصائيات الفروع</b>';
-    if(!Object.keys(byb).length)h+='<div class="note" style="margin:8px 0 0">مفيش بيانات في الفترة دي.</div>';
+    if(!Object.keys(cur.byb).length)h+='<div class="note" style="margin:8px 0 0">مفيش بيانات في الفترة دي.</div>';
     else{
       h+='<div class="scroll" style="margin-top:10px"><table class="rtbl"><tr><th>الفرع</th><th>طلبات مركز الاتصال</th><th>نشطة</th><th>صافي المبيعات</th></tr>';
-      brs.forEach(function(x){var v=byb[x.id];if(!v)return;h+='<tr><td><b>'+esc(x.name_ar||'')+'</b></td><td>'+nf(v.n)+'</td><td>'+nf(v.act)+'</td><td>'+money(v.v)+'</td></tr>'});
+      brs.forEach(function(x){
+        var v=cur.byb[x.id];if(!v)return;
+        var pv=(cb&&prev&&prev.byb[x.id])?prev.byb[x.id]:{n:0,v:0,act:0};
+        h+='<tr><td><b>'+esc(x.name_ar||'')+'</b></td><td>'+nf(v.n)+(cb?('<div class="note" style="margin:2px 0 0">← '+nf(pv.n)+'</div>'):'')+'</td><td>'+nf(v.act)+(cb?('<div class="note" style="margin:2px 0 0">← '+nf(pv.act)+'</div>'):'')+'</td><td>'+money(v.v)+(cb?('<div class="note" style="margin:2px 0 0">← '+money(pv.v)+'</div>'):'')+'</td></tr>';
+      });
       h+='</table></div>';
     }
     h+='</div>';
