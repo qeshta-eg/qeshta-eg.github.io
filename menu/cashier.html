@@ -725,7 +725,13 @@ function syncBnav(){
 addEventListener('resize',function(){syncBnav()});
 addEventListener('orientationchange',function(){setTimeout(syncBnav,250)});
 function body(h){var b=$('body');if(b){b.innerHTML=h;paginateChips();syncBnav()}}
-function fail(e){body('<div class="err">'+esc(arErr(e))+' ['+esc(String((e&&(e.message||e))||''))+' @ '+esc(String((e&&e.stack)||'').split('\n')[1]||'')+']</div>')}
+function fail(e){
+  var code='';
+  try{code=String((e&&(e.code||e.status))||'')}catch(x){code=''}
+  if(!code){try{var mm=String((e&&e.message)||e||'');code=mm.slice(0,16)}catch(x){code=''}}
+  try{console.error('[pos]',(e&&e.message)||e,(e&&e.stack)||'')}catch(x){}
+  body('<div class="err">'+esc(arErr(e))+(code?' <span style="opacity:.65;font-size:12px">('+esc(code)+')</span>':'')+'</div>');
+}
 
 /* ---------- sale (cashier) ---------- */
 var cart=[],SF={cat:null,grp:null,q:'',pay:'cash',note:'',disc:null,mgr:null};
@@ -2459,7 +2465,8 @@ function viewShift(){
           .catch(function(e){if(b){b.disabled=false;b.textContent='إغلاق اليوم — تقرير اليوم الكامل'}var x=$('serr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
       }});
     };
-    $('bClose').onclick=function(){
+    var bCloseEl=$('bClose');
+    if(bCloseEl)bCloseEl.onclick=function(){
       if(!confirm('تقفل الوردية دلوقتي؟ بعد القفل مش هيتعدل.'))return;
       var v=$('cc').value,nt=$('cn').value||'';
       askPin({title:'قفل الوردية',what:'تقفل الوردية',sub:'باسورد المدير مطلوب عشان الشيفت يتقفل ويتطبع تقريره.',ok:'قفل الوردية',onOk:function(pin){
