@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.3800">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.3900">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.3800';
+var QSH_BUILD='2026-12-22.3900';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -1683,6 +1683,7 @@ function rasterB64(cv){
   var s='';for(var k=0;k<out.length;k+=8192)s+=String.fromCharCode.apply(null,out.subarray(k,k+8192));
   return btoa(s);
 }
+function rasterPng(cv){var u=cv.toDataURL('image/png');return u.slice(u.indexOf(',')+1)}
 function eposErr(code,txt,d){var e=new Error(txt);e.code=code;e.detail=d||{};return e}
 function eposHint(code){
   if(code==='timeout')return 'الآي بي غلط، أو الطابعة مقفولة، أو على شبكة تانية غير شبكة الآيباد.';
@@ -1722,7 +1723,7 @@ function printMsg(st){
 function printJob(kind,orderId,branchId,printerIp,cv,drawer,onStatus){
   var st={state:'sending'};
   onStatus(st);
-  return api('/rest/v1/rpc/pos_print_job',{method:'POST',body:{p_kind:kind,p_order_id:orderId||null,p_branch_id:branchId||null,p_printer_ip:printerIp||null,p_width:cv.width,p_height:cv.height,p_raster_b64:rasterB64(cv),p_drawer:!!drawer}})
+  return api('/rest/v1/rpc/pos_print_job',{method:'POST',body:{p_kind:kind,p_order_id:orderId||null,p_branch_id:branchId||null,p_printer_ip:printerIp||null,p_width:cv.width,p_height:cv.height,p_raster_b64:rasterPng(cv),p_drawer:!!drawer}})
     .then(function(jid){
       if(typeof jid!=='string'||jid.length<10)throw new Error('السيرفر مرجعش رقم طلب الطباعة');
       st.state='pending';onStatus(st);
