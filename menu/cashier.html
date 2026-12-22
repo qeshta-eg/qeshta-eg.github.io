@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.3400">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.3500">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.3400';
+var QSH_BUILD='2026-12-22.3500';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -875,7 +875,9 @@ function orderDetails(id,kind){
   }).catch(function(e){toastMsg(arErr(e))});
 }
 function viewHeld(){
-  var tab=S.heldTab||'all';
+  var tab=S.heldTab||null;
+  if(!tab){try{tab=localStorage.getItem('qeshta.held.tab')||'all'}catch(e){tab='all'}}
+  S.heldTab=tab;
   var its=(S.menu&&S.menu.items)||[];
   var held=heldLoad().map(function(o){
     var txt=(o.lines||[]).map(function(l){var mm=its.filter(function(i){return i.id===l.id})[0];return (mm?mm.name_ar:'صنف')+' × '+(l.qty||1)}).join(' · ');
@@ -892,7 +894,7 @@ function viewHeld(){
   out+='<div id="ordBody"><div class="note">بيحمّل...</div></div>'+heldBar();
   body(out);bindHeldBar();
   Array.prototype.forEach.call(document.querySelectorAll('[data-ht]'),function(b){
-    b.onclick=function(){S.heldTab=b.getAttribute('data-ht');viewHeld()};
+    b.onclick=function(){S.heldTab=b.getAttribute('data-ht');try{localStorage.setItem('qeshta.held.tab',S.heldTab)}catch(e){};viewHeld()};
   });
   var day=cairoDay(new Date());
   var oq='/rest/v1/orders?select=id,order_no,call_no,created_at,total,status,channel,payment_method,order_type&order=created_at.desc&limit=200';
