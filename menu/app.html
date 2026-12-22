@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2749">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2750">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -47,9 +47,12 @@ input:focus,select:focus{outline:none;border-color:var(--t)}
 .cline{display:grid;grid-template-columns:1fr auto;gap:6px 8px;padding:8px 0;border-bottom:1px solid #e6efee;align-items:center}
 .cline .cn{font-weight:700}
 .cline .cq{display:flex;gap:6px;align-items:center}
-.cline .cq input{width:64px;text-align:center;min-height:40px;padding:4px}
+.cline .cq input{width:40px;text-align:center;min-height:28px;padding:1px;font-size:14px;border-radius:8px;border-width:1px}
+.cline .cq .mini{min-height:28px;padding:0 7px;font-size:14px;line-height:1;border-radius:8px;border-width:1px}
+.cline .pen{background:none;border:0;color:var(--t);font-size:13px;cursor:pointer;padding:0 4px;opacity:.75;line-height:1}
+.cline .cnl{grid-column:1/-1;font-size:12.5px;color:#4a6362;background:#f3f8f8;border-radius:8px;padding:3px 8px}
 .cline .cn2{grid-column:1/-1}
-.cline .cn2 input{min-height:38px;font-size:13px;padding:6px 8px}
+.cline .cn2 input{min-height:32px;font-size:12.5px;padding:4px 8px}
 .cline .cpr{grid-column:2;text-align:left}
 .tabs{display:flex;gap:8px;margin-bottom:14px}
 .tabs button{flex:1;min-height:52px;border:1.5px solid var(--bd);background:#fff;border-radius:12px;font-weight:700;cursor:pointer}
@@ -1504,9 +1507,9 @@ custHtml+='</div>';
   ks.forEach(function(k){
     var it=its.filter(function(x){return x.id===k})[0];if(!it)return;
     h+='<div class="cline">'+
-      '<div class="cn">'+esc(it.name_ar)+(it.unit==='kilo'?' <small class="note">(بالكيلو — اكتب الوزن)</small>':' <small class="note">(بالقطعة)</small>')+'</div>'+
+      '<div class="cn">'+esc(it.name_ar)+' <button type="button" class="pen" data-pen="'+k+'" title="ملاحظة على الصنف">✎</button>'+(it.unit==='kilo'?' <small class="note">(بالكيلو)</small>':' <small class="note">(بالقطعة)</small>')+'</div>'+
       '<div class="cq"><button class="mini" data-minus="'+k+'">−</button><input type="text" inputmode="'+((it.unit==='kilo')?'decimal':'numeric')+'" data-qty="'+k+'" value="'+CF.cart[k]+'"><button class="mini" data-plus="'+k+'">+</button></div>'+
-      '<div class="cn2"><input type="text" data-note="'+k+'" value="'+esc(CF.notes[k]||'')+'" placeholder="ملاحظة على الصنف"></div>'+
+      (CF.nopen===k?'<div class="cn2"><input type="text" data-note="'+k+'" value="'+esc(CF.notes[k]||'')+'" placeholder="ملاحظة على الصنف"></div>':((CF.notes[k]||'').trim()?'<div class="cnl">✎ '+esc(CF.notes[k])+'</div>':''))+
       '<b class="cpr" id="cpr-'+k+'">'+money(callPrice(it)*CF.cart[k])+'</b></div>';
   });
   h+='<label style="margin-top:12px">طريقة الدفع</label><select id="cPay"><option value="cash"'+(CF.pay==='cash'?' selected':'')+'>كاش</option><option value="instapay"'+(CF.pay==='instapay'?' selected':'')+'>إنستا باي</option><option value="vodafone"'+(CF.pay==='vodafone'?' selected':'')+'>فودافون كاش</option></select>';
@@ -1605,7 +1608,8 @@ custHtml+='</div>';
     var it0=its.filter(function(x){return x.id===id})[0];
     if(it0&&it0.unit!=='kilo'){v=Math.floor(v);if(v<1)v=1}else{v=Math.round(v*1000)/1000}
     CF.cart[id]=v;drawCall(brs)}});
-  Array.prototype.forEach.call(document.querySelectorAll('[data-note]'),function(inp){inp.oninput=function(){CF.notes[inp.getAttribute('data-note')]=inp.value}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-note]'),function(inp){inp.oninput=function(){CF.notes[inp.getAttribute('data-note')]=inp.value};inp.onblur=function(){CF.nopen=null;drawCall(brs)}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pen]'),function(b){b.onclick=function(){var id=b.getAttribute('data-pen');CF.nopen=(CF.nopen===id?null:id);drawCall(brs);var e=document.querySelector('[data-note="'+id+'"]');if(e){e.focus();try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}}}});
   $('cSend').onclick=function(){sendCall(brs)};
 }
 function sendCall(brs){
