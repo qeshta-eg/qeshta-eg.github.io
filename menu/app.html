@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2709">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2711">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1155,7 +1155,7 @@ function editBranch(b){
 
 
 /* ---------- call center ---------- */
-var CF={br:null,cart:{},prices:{},type:'pickup',pay:'cash',name:'',phone:''};
+var CF={br:null,cart:{},prices:{},type:'delivery',pay:'cash',name:'',phone:''};
 var CFSK='qeshta.call.draft.v1';
 function cfSave(){
   try{localStorage.setItem(CFSK,JSON.stringify({cart:CF.cart||{},notes:CF.notes||{},type:CF.type,pay:CF.pay,name:CF.name||'',phone:CF.phone||'',br:CF.br||null}))}catch(e){}
@@ -1258,7 +1258,7 @@ function drawCall(brs){
     '<div class="phrow"><input id="cPhone" dir="ltr" inputmode="tel" value="'+esc(CF.phone)+'" placeholder="01xxxxxxxxx"><button type="button" class="mini" id="cLook" title="ابحث عن العميل">🔍</button></div>'+
     '<div id="cLookMsg" class="note"></div>'+
     '<label>اسم العميل</label><input id="cName" value="'+esc(CF.name)+'" placeholder="اسم العميل">'+
-    '<div class="bg2"><div><label>نوع الطلب</label><select id="cType"><option value="pickup"'+(CF.type==='pickup'?' selected':'')+'>استلام من الفرع</option><option value="delivery"'+(CF.type==='delivery'?' selected':'')+'>توصيل</option></select></div>'+
+    '<div class="bg2"><div><label>نوع الطلب</label><select id="cType"><option value="pickup"'+(CF.type==='pickup'?' selected':'')+'>استلام من الفرع</option><option value="delivery"'+(CF.type==='delivery'?' selected':'')+'>توصيل</option><option value="dinein"'+(CF.type==='dinein'?' selected':'')+'>الصالة</option></select></div>'+
     '<div><label>الفرع</label><select id="cBr">'+brs.map(function(b){return '<option value="'+b.id+'"'+(b.id===CF.br?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join('')+'</select></div></div>'+
     (CF.type==='delivery'?
       '<label>عنوان العميل</label><input id="cAddr" value="'+esc(CF.addr||'')+'" placeholder="الشارع والمنطقة">'+
@@ -1684,8 +1684,12 @@ function smChart(bk,bk2){
   return '<svg viewBox="0 0 '+W+' '+(H+12)+'" style="width:100%;height:auto;direction:ltr">'+
     (bk2?line(bk2,'#9cc3c0',2,true):'')+line(bk,'#0b4a4f',2,false)+ticks+'</svg>';
 }
+function smLists(from,to){
+  var br=(S.prof&&S.prof.branch_id)?S.prof.branch_id:null;
+  return api('/rest/v1/rpc/pos_summary_lists',{method:'POST',body:{p_branch:br,p_from:from+'T00:00:00+02:00',p_to:to+'T00:00:00+02:00',p_limit:5}}).catch(function(){return null});
+}
 function smTypeChart(cur,prev){
-  var series=[['delivery','طلبات التوصيل','#0b4a4f'],['dinein','طلبات المحلية','#c2853b'],['pickup','طلبات الاستلام','#2f7d9b'],['takeaway','طلبات السفري','#8a5b9e']];
+  var series=[['pickup','استلام','#0b4a4f'],['dinein','الصالة','#c2853b'],['delivery','التوصيل','#2f7d9b']];
   var W=560,H=110,pad=8;
   var max=0;
   series.forEach(function(sr){
@@ -1771,8 +1775,8 @@ function viewSummary(){
   $('smCmp').onchange=function(){SUM.cmp=this.checked;if(SUM.cmp&&!SUM.cmpDate)SUM.cmpDate=smIso(new Date(new Date((SUM.date||cairoDay(new Date()))+'T00:00:00Z').getTime()-(SUM.period==='week'?7:((SUM.period==='month')?30:1))*864e5));viewSummary()};
   if($('smDate2'))$('smDate2').onchange=function(){SUM.cmpDate=this.value||SUM.date;viewSummary()};
   var cb=SUM.cmp?smBounds(SUM.cmpDate||SUM.date):null;
-  Promise.all([smFetch(b.from,b.to),cb?smFetch(cb.from,cb.to):Promise.resolve(null)]).then(function(r){
-    var cur=r[0],prev=r[1];
+  Promise.all([smFetch(b.from,b.to),cb?smFetch(cb.from,cb.to):Promise.resolve(null),smLists(b.from,b.to)]).then(function(r){
+    var cur=r[0],prev=r[1],lists=r[2];
     var box=$('smCards');if(!box)return;
     if(!cur){box.innerHTML='<div class="err">مقدرتش أقرا أرقام الفترة دي</div>';return}
     var ordersVal=cur.okO?nf(cur.count):'—';
@@ -1780,7 +1784,7 @@ function viewSummary(){
     var refVal=cur.okR?smMoney(cur.ref):'—';
     var discVal=cur.okO?smMoney(cur.disc):'—';
     var card=function(title,val,sub,tab){
-      return '<div class="card" style="padding:14px;margin:0 0 10px">'+
+      return '<div class="card" style="padding:12px;margin:0;display:flex;flex-direction:column;justify-content:space-between">'+
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+title+'</b><button type="button" class="mini" data-smgo="'+tab+'">عرض التقرير</button></div>'+
         '<div style="font-size:30px;font-weight:800;margin-top:8px">'+val+'</div>'+
         (sub?'<div class="note" style="margin:6px 0 0">'+sub+'</div>':'')+
@@ -1791,7 +1795,7 @@ function viewSummary(){
       var f1=fmt(a),f2=fmt(b);
       return '<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><span>الحالية: <b>'+f1+'</b></span><span style="opacity:.85">المقارنة: <b>'+f2+'</b></span>'+smDelta(a,b)+'</div>';
     };
-    var html='';
+    var html='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:0 0 12px">';
     html+=card('الطلبات',ordersVal,
       (SUM.cmp?two(cur.okO?cur.count:null,prev&&prev.okO?prev.count:null,function(v){return v==null?'—':nf(v)}):('الفترة: '+({day:'يوم',week:'أسبوع',month:'شهر'}[SUM.period])))
       +'<div style="margin-top:8px">'+smChart(cur.bk,prev?prev.bk:null)+'</div>'
@@ -1799,10 +1803,26 @@ function viewSummary(){
     html+=card('صافي المبيعات',netVal,(SUM.cmp?two(cur.okO?cur.net:null,prev&&prev.okO?prev.net:null,smMoney):'بعد خصم المرتجع'),'reports');
     html+=card('مبلغ الإرجاع',refVal,(SUM.cmp?two(cur.okR?cur.ref:null,prev&&prev.okR?prev.ref:null,smMoney):'مرتجعات الفترة'),'reports');
     html+=card('مبلغ الخصم',discVal,(SUM.cmp?two(cur.okO?cur.disc:null,prev&&prev.okO?prev.disc:null,smMoney):'خصومات الفترة'),'reports');
-    html+='<div class="card" style="padding:14px;margin:0 0 10px"><div style="display:flex;justify-content:space-between;align-items:center"><b>أنواع الطلب</b></div>'+
+    html+='</div>';
+    html+='<div class="card" style="padding:14px;margin:0 0 12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>أنواع الطلب</b></div>'+
       smTypeChart(cur,prev)+'</div>';
-    html+='<div class="card" style="padding:14px;margin:0 0 10px"><div style="display:flex;justify-content:space-between;align-items:center"><b>المبيعات لكل ساعة</b></div>'+
+    html+='<div class="card" style="padding:14px;margin:0 0 12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>المبيعات لكل ساعة</b></div>'+
       smHourChart(cur,prev)+'</div>';
+    var box=function(title,rows){
+      var inner='';
+      if(!rows||!rows.length){inner='<div class="note" style="margin:8px 0 0">مفيش بيانات في الفترة دي</div>';}
+      else{
+        inner=rows.map(function(r,i){
+          return '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #eef2f2">'+
+            '<span style="font-weight:700">'+(i+1)+'. '+esc(r.name||'—')+'</span><b>'+money(Number(r.amount||0))+'</b></div>';
+        }).join('');
+      }
+      return '<div class="card" style="padding:14px;margin:0;flex:1;min-width:280px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+title+'</b><button type="button" class="mini" data-smgo="reports">عرض التقرير</button></div>'+inner+'</div>';
+    };
+    html+='<div style="display:flex;gap:10px;flex-wrap:wrap">'+
+      box('أعلى المنتجات حسب صافي البيع (EGP)',lists?lists.products:null)+
+      box('أعلى الفروع حسب صافي المبيعات (EGP)',lists?lists.branches:null)+
+      '</div>';
     box.innerHTML=html;
     Array.prototype.forEach.call(box.querySelectorAll('[data-smgo]'),function(x){x.onclick=function(){setTab(x.getAttribute('data-smgo'));viewManager()}});
   }).catch(function(e){var box=$('smCards');if(box)box.innerHTML='<div class="err">'+esc(arErr(e))+'</div>'});
