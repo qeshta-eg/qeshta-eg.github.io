@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2759">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2760">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1326,6 +1326,34 @@ function askManager(sub,cb){
     }).catch(function(e){b.disabled=false;b.textContent='تأكيد';err.textContent=arErr(e);err.classList.remove('hide')});
   };
 }
+function rejLine(o){
+  if(String(o.status||'')!=='canceled')return '';
+  var src=o.reject_source==='callcenter'?'الرفض من خلال الكول سنتر':(o.reject_source==='branch'?'الرفض من خلال الفرع':'');
+  var rs=(o.reject_reason||'').trim();
+  if(!src&&!rs)return '';
+  return (src||'الرفض')+(rs?(' — '+rs):'');
+}
+function ccCancelOrder(o){
+  modal('<h3 style="margin:0 0 10px">إلغاء الطلب '+esc(o.order_no||'')+'</h3>'+
+    '<div class="note" style="margin:0 0 8px">الطلب هيتلغي نهائيًا وينتقل لعمود «مرفوضة».</div>'+
+    '<label>سبب الرفض</label><input id="ccrR" placeholder="مثال: العميل غيّر رأيه">'+
+    '<label>اسم مستخدم مدير الفرع</label><input id="ccrU" dir="ltr" autocomplete="off" placeholder="username">'+
+    '<label>باسورد مدير الفرع</label><input id="ccrP" type="password" dir="ltr" autocomplete="off">'+
+    '<div id="ccrErr" class="err hide"></div>'+
+    '<button class="btn red" id="ccrOk" type="button">تأكيد الإلغاء</button>'+
+    '<button class="btn sec" id="ccrX" type="button">رجوع</button>');
+  $('ccrX').onclick=function(){orderDetail(o.id)};
+  $('ccrOk').onclick=function(){
+    var r=$('ccrR').value.trim(),u=$('ccrU').value.trim(),pw=$('ccrP').value,err=$('ccrErr');
+    err.classList.add('hide');
+    if(!r){err.textContent='اكتب سبب الرفض';err.classList.remove('hide');return}
+    if(!u||!pw){err.textContent='اكتب اسم مستخدم وباسورد مدير الفرع';err.classList.remove('hide');return}
+    var b=this;b.disabled=true;b.textContent='بيلغي...';
+    api('/rest/v1/rpc/pos_cc_cancel',{method:'POST',body:{p_order:o.id,p_username:u,p_password:pw,p_reason:r}}).then(function(){
+      closeModal();toast('اتلغى الطلب '+o.order_no);viewCall();
+    }).catch(function(e){b.disabled=false;b.textContent='تأكيد الإلغاء';err.textContent=arErr(e);err.classList.remove('hide')});
+  };
+}
 function viewCall(){
   var h='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px">'+
     '<h2 style="margin:0">مركز الاتصال</h2>'+
@@ -1408,7 +1436,7 @@ function viewCall(){
   Promise.all([
     api('/rest/v1/branches?select=id,name_ar&active=eq.true&order=sort_order').catch(function(){return []}),
     api('/rest/v1/categories?select=id,name_ar&order=sort_order').catch(function(){return []}),
-    api('/rest/v1/orders?select=id,order_no,call_no,created_at,total,discount_total,status,channel,branch_id,customer_name,customer_phone,branches(name_ar)&channel=eq.callcenter&created_at=gte.'+b0.from+'&created_at=lt.'+b0.to+'&order=created_at.desc&limit=2000').catch(function(){return null}),
+    api('/rest/v1/orders?select=id,order_no,call_no,created_at,total,discount_total,status,channel,branch_id,customer_name,customer_phone,reject_source,reject_reason,branches(name_ar)&channel=eq.callcenter&created_at=gte.'+b0.from+'&created_at=lt.'+b0.to+'&order=created_at.desc&limit=2000').catch(function(){return null}),
     api('/rest/v1/order_items?select=order_id,item_id&limit=20000').catch(function(){return null}),
     api('/rest/v1/items?select=id,category_id&limit=5000').catch(function(){return null})
   ]).then(function(r){
@@ -1463,6 +1491,7 @@ function viewCall(){
           h+='<div data-cc="'+o.id+'" style="cursor:pointer;border:1px solid #e6eeee;border-radius:10px;padding:8px;margin-bottom:6px">'+
             '<div style="display:flex;justify-content:space-between;gap:6px;align-items:baseline"><b style="font-size:15px">'+esc(o.customer_name||'—')+'</b><span style="margin:0;font-size:14px;font-weight:800;color:#0e7c7b">'+money(o.total)+'</span></div>'+
             '<div class="note" dir="ltr" style="margin:4px 0 0;text-align:right">'+esc(o.customer_phone||'')+'</div>'+
+            (rejLine(o)?'<div class="note" style="margin:4px 0 0;color:#c0392b">'+esc(rejLine(o))+'</div>':'')+
             '<div class="note" style="margin:2px 0 0">'+esc(tm(o.created_at))+'</div></div>';
         });
       }
@@ -3252,7 +3281,7 @@ function ordStatusAr(st){
   return st||'—';
 }
 function orderDetail(id){
-  api('/rest/v1/orders?id=eq.'+id+'&select=order_no,call_no,created_at,total,subtotal,discount_total,payment_method,status,channel,branch_id,order_type,customer_name,customer_phone,customer_address,customer_floor,customer_apartment,customer_landmark,notes,branches(name_ar),cashier:profiles!cashier_id(full_name),order_items(item_id,name_ar,unit,qty,unit_price,discount_percent,line_total,note)').then(function(r){
+  api('/rest/v1/orders?id=eq.'+id+'&select=order_no,call_no,created_at,total,subtotal,discount_total,payment_method,status,channel,branch_id,reject_source,reject_reason,order_type,customer_name,customer_phone,customer_address,customer_floor,customer_apartment,customer_landmark,notes,branches(name_ar),cashier:profiles!cashier_id(full_name),order_items(item_id,name_ar,unit,qty,unit_price,discount_percent,line_total,note)').then(function(r){
     var o=r&&r[0];
     if(!o){modal('<div class="err">مش لاقي تفاصيل الطلب ده.</div>');return}
     var li=o.order_items||[];
@@ -3267,6 +3296,7 @@ function orderDetail(id){
       '<div><b>العميل:</b> '+esc(o.customer_name||'—')+(o.customer_phone?' · '+esc(o.customer_phone):'')+'</div>'+
       '<div><b>الكاشير:</b> '+esc((o.cashier&&o.cashier.full_name)||'—')+' · <b>الدفع:</b> '+esc(PAY_AR[o.payment_method]||o.payment_method||'—')+'</div>'+
       (o.notes?'<div><b>ملاحظات:</b> '+esc(o.notes)+'</div>':'')+
+      (rejLine(o)?'<div style="color:#c0392b"><b>'+esc(rejLine(o))+'</b></div>':'')+
     '</div>';
     h+='<div class="scroll" style="margin-top:10px"><table><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>خصم</th><th>الإجمالي</th></tr>'+
       (li.length?li.map(function(l){return '<tr><td>'+esc(l.name_ar)+(l.note?'<div style="font-size:13px;color:#0b4a4f;font-weight:800">✎ '+esc(l.note)+'</div>':'')+'</td><td>'+nf(l.qty)+(l.unit==='kilo'?' كجم':'')+'</td><td>'+money(l.unit_price)+'</td><td>'+(Number(l.discount_percent)?nf(l.discount_percent)+'%':'—')+'</td><td>'+money(l.line_total)+'</td></tr>'}).join(''):'<tr><td colspan="5">مفيش أصناف مسجلة للطلب ده.</td></tr>')+
@@ -3296,13 +3326,7 @@ function orderDetail(id){
       closeModal();viewCallNew();
       });
     };
-    if($('odCancel'))$('odCancel').onclick=function(){
-      askManager('إلغاء الطلب '+o.order_no+' نهائيًا — اكتب باسورد مدير الفرع',function(u,pw){
-        api('/rest/v1/rpc/pos_cc_cancel',{method:'POST',body:{p_order:o.id,p_username:u,p_password:pw}}).then(function(){
-          closeModal();toast('اتلغى الطلب '+o.order_no);viewCall();
-        }).catch(function(e){toast(arErr(e))});
-      });
-    };
+    if($('odCancel'))$('odCancel').onclick=function(){ccCancelOrder(o)};
   }).catch(function(e){modal('<div class="err">'+esc(arErr(e))+'</div>')});
 }
 function bizDay(ts){
