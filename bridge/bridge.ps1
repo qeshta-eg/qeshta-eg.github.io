@@ -371,8 +371,14 @@ function Draw-Receipt {
   if ($Order.branch_name) { $g.DrawString([string]$Order.branch_name, $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 32)), $fmtC); $y += 34 }
   $kind = $L_PICK
   if ([string]$Order.order_type -eq "delivery") { $kind = $L_DELIV }
-  $invLine = $L_INV + " " + [string]$Order.order_no + " - " + $kind
-  $g.DrawString($invLine, $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 32)), $fmtC); $y += 34
+  $showInv = $false
+  try { if ($Order.show_invoice -eq $true) { $showInv = $true } } catch { $showInv = $false }
+  if ($showInv) {
+    $invLine = $L_INV + " " + [string]$Order.order_no + " - " + $kind
+    $g.DrawString($invLine, $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 32)), $fmtC); $y += 34
+  } else {
+    $g.DrawString($kind, $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 32)), $fmtC); $y += 34
+  }
   if ($Order.call_no) {
     $g.DrawString([string]$Order.call_no, $b60, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 72)), $fmtC); $y += 72
     $g.DrawString($L_CALL, $r22, $black, (New-Object System.Drawing.RectangleF(0, $y, $W, 30)), $fmtC); $y += 32
