@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2763">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2764">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -2906,20 +2906,71 @@ function apiAll(path){
   };
   return one().catch(function(){return out});
 }
+function viewCustomer(phone){
+  var ph=String(phone||'');
+  apiAll('/rest/v1/orders?select=order_no,created_at,total,discount_total,status,branch_id,branches(name_ar),customer_name,customer_address,customer_floor,customer_apartment,customer_landmark,order_type,order_items(name_ar,qty)&customer_phone=eq.'+encodeURIComponent(ph)+'&order=created_at.desc').then(function(os){
+    os=os||[];
+    var closed=os.filter(function(o){return String(o.status||'').toLowerCase()==='completed'});
+    var paid=closed.reduce(function(a,o){return a+(+o.total||0)},0);
+    var disc=closed.reduce(function(a,o){return a+(+o.discount_total||0)},0);
+    var last=os[0]||null;
+    var live=os.filter(function(o){return String(o.status||'').toLowerCase()!=='canceled'});
+    var pc={},bc={};
+    live.forEach(function(o){
+      (o.order_items||[]).forEach(function(l){var k=(l.name_ar||'').trim();if(k)pc[k]=(pc[k]||0)+(+l.qty||0)});
+      var bn=o.branches&&o.branches.name_ar;if(bn)bc[bn]=(bc[bn]||0)+1;
+    });
+    function top(m){var k=null,v=-1;Object.keys(m).forEach(function(x){if(m[x]>v){v=m[x];k=x}});return k||'—'}
+    var name=(os[0]&&os[0].customer_name)||'';
+    var lastDlv=os.filter(function(o){return o.order_type==='delivery'&&o.customer_address})[0];
+    var addrRow=(lastDlv&&lastDlv.customer_address)?lastDlv:(os.filter(function(o){return o.customer_address})[0]||null);
+    var addr='—',brName='—';
+    if(addrRow){
+      addr=[addrRow.customer_address,addrRow.customer_floor?'دور '+addrRow.customer_floor:'',addrRow.customer_apartment?'شقة '+addrRow.customer_apartment:'',addrRow.customer_landmark].filter(Boolean).join(' · ');
+      brName=(addrRow.branches&&addrRow.branches.name_ar)||'—';
+    }
+    var lastTxt=last?(money(last.total)+' · '+tm(last.created_at)):'—';
+    function card(t,v){return '<div class="kpi"><small>'+t+'</small><b style="font-size:20px">'+v+'</b></div>'}
+    var h='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px"><h2 style="margin:0">'+esc(name||ph)+'</h2><button class="mini" id="cuBack" type="button">رجوع</button></div>';
+    h+='<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+
+      card('الطلبات المغلقة',nf(closed.length))+card('إجمالي المدفوعات (EGP)',money(paid))+card('إجمالي الخصومات (EGP)',money(disc))+
+      card('آخر طلب',lastTxt)+card('المنتج المفضل',esc(top(pc)))+card('الفرع المفضل',esc(top(bc)))+'</div>';
+    h+='<h3 style="margin:18px 0 6px">بيانات العميل</h3><div style="font-size:14px;line-height:2">'+
+      '<div><b>الاسم:</b> '+esc(name||'—')+'</div>'+
+      '<div><b>البريد الإلكتروني:</b> —</div>'+
+      '<div><b>الهاتف:</b> <span dir="ltr">'+esc(ph||'—')+'</span></div>'+
+      '<div><b>برنامج الولاء:</b> غير مفعل</div>'+
+      '<div><b>الحسابات الآجلة:</b> —</div>'+
+      '<div><b>القائمة السوداء:</b> —</div></div>';
+    h+='<h3 style="margin:18px 0 6px">العنوان</h3><div style="font-size:14px;line-height:2">'+
+      '<div><b>الاسم:</b> '+esc(name||'—')+'</div>'+
+      '<div><b>العنوان الكامل:</b> '+esc(addr)+'</div>'+
+      '<div><b>منطقة التوصيل:</b> —</div>'+
+      '<div><b>الفرع:</b> '+esc(brName)+'</div></div>';
+    if(os.length){
+      h+='<h3 style="margin:18px 0 6px">آخر الطلبات</h3><div class="scroll"><table><tr><th>الطلب</th><th>التاريخ</th><th>الفرع</th><th>الحالة</th><th>الإجمالي</th></tr>';
+      os.slice(0,20).forEach(function(o){h+='<tr><td>'+esc(o.order_no||'')+'</td><td>'+esc(tm(o.created_at))+'</td><td>'+esc((o.branches&&o.branches.name_ar)||'—')+'</td><td>'+esc(ordStatusAr(o.status))+'</td><td>'+money(o.total)+'</td></tr>'});
+      h+='</table></div>';
+    }
+    body(h);
+    if($('cuBack'))$('cuBack').onclick=function(){setTab('customers');viewManager()};
+  }).catch(fail);
+}
 function viewCustomers(){
   Promise.all([
-    apiAll('/rest/v1/orders?select=customer_name,customer_phone,total,created_at&customer_phone=not.is.null&order=created_at.desc'),
+    apiAll('/rest/v1/orders?select=customer_name,customer_phone,total,created_at,customer_address&customer_phone=not.is.null&order=created_at.desc'),
     apiAll('/rest/v1/customers?select=name,phone,address,branch').catch(function(){return []})
   ]).then(function(rr){
     var os=rr[0]||[],cst=rr[1]||[];
     var by={};(os||[]).forEach(function(o){
       var k=(o.customer_phone||'').trim();if(!k)return;
-      if(!by[k])by[k]={name:o.customer_name||'',n:0,sum:0,last:o.created_at};
+      if(!by[k])by[k]={name:o.customer_name||'',n:0,sum:0,last:o.created_at,addr:''};
       by[k].n++;by[k].sum+=+o.total||0;
       if(o.customer_name&&!by[k].name)by[k].name=o.customer_name;
+      if(!by[k].addr&&o.customer_address)by[k].addr=o.customer_address;
       if(o.created_at>by[k].last)by[k].last=o.created_at;
     });
-    cst.forEach(function(c){var k=(c.phone||'').trim();if(!k)return;if(!by[k])by[k]={name:c.name||'',n:0,sum:0,last:null};if(!by[k].name&&c.name)by[k].name=c.name});
+    cst.forEach(function(c){var k=(c.phone||'').trim();if(!k)return;if(!by[k])by[k]={name:c.name||'',n:0,sum:0,last:null,addr:''};if(!by[k].name&&c.name)by[k].name=c.name;if(!by[k].addr&&c.address)by[k].addr=c.address});
     var rows=Object.keys(by).map(function(k){var v=by[k];v.phone=k;return v}).sort(function(a,b){
       if(a.last&&b.last)return a.last>b.last?-1:1;
       if(a.last)return -1;if(b.last)return 1;return (a.name||'').localeCompare(b.name||'','ar');
@@ -2928,13 +2979,14 @@ function viewCustomers(){
     h+='<div class="ofilter"><button class="mini" id="cuExp">تصدير Excel</button><button class="mini" id="cuImp">استيراد عملاء</button><input type="file" id="cuFile" accept=".csv,.txt,.xlsx" style="display:none"></div><div id="cuRes"></div>';
     if(!rows.length)h+='<div class="msg">لسه مفيش عملاء مسجلين من الأوردرات.</div>';
     else{
-      h+='<div class="scroll"><table><tr><th>العميل</th><th>الموبايل</th><th>طلبات</th><th>الإجمالي</th><th>آخر طلب</th></tr>';
+      h+='<div class="scroll"><table><tr><th>العميل</th><th>الموبايل</th><th>عدد الطلبات</th><th>العنوان</th></tr>';
       rows.forEach(function(v){
-        h+='<tr><td>'+esc(v.name||'—')+'</td><td dir="ltr" style="text-align:left">'+esc(v.phone)+'</td><td>'+nf(v.n)+'</td><td><b>'+money(v.sum)+'</b></td><td>'+esc(String(v.last||'').slice(0,10))+'</td></tr>';
+        h+='<tr data-cu="'+esc(v.phone)+'" style="cursor:pointer"><td><b>'+esc(v.name||'—')+'</b></td><td dir="ltr" style="text-align:left">'+esc(v.phone)+'</td><td>'+nf(v.n)+'</td><td style="max-width:340px">'+esc(v.addr||'—')+'</td></tr>';
       });
       h+='</table></div>';
     }
     body(h);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cu]'),function(tr){tr.onclick=function(){viewCustomer(tr.getAttribute('data-cu'))}});
     if($('cuImp'))$('cuImp').onclick=function(){$('cuFile').click()};
     if($('cuFile'))$('cuFile').onchange=function(){
       var f=this.files&&this.files[0];if(!f)return;
