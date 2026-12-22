@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2713">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2714">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1828,7 +1828,7 @@ function viewSummary(){
       smTypeChart(cur,prev)+'</div>';
     html+='<div class="card" style="padding:14px;margin:0 0 12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>المبيعات لكل ساعة</b></div>'+
       smHourChart(cur,prev)+'</div>';
-    var box=function(title,rows){
+    var rankBox=function(title,rows){
       var inner='';
       if(!rows||!rows.length){inner='<div class="note" style="margin:8px 0 0">مفيش بيانات في الفترة دي</div>';}
       else{
@@ -1840,8 +1840,8 @@ function viewSummary(){
       return '<div class="card" style="padding:14px;margin:0;flex:1;min-width:280px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+title+'</b><button type="button" class="mini" data-smgo="reports">عرض التقرير</button></div>'+inner+'</div>';
     };
     html+='<div style="display:flex;gap:10px;flex-wrap:wrap">'+
-      box('أعلى المنتجات حسب صافي البيع (EGP)',lists?lists.products:null)+
-      box('أعلى الفروع حسب صافي المبيعات (EGP)',lists?lists.branches:null)+
+      rankBox('أعلى المنتجات حسب صافي البيع (EGP)',lists?lists.products:null)+
+      rankBox('أعلى الفروع حسب صافي المبيعات (EGP)',lists?lists.branches:null)+
       '</div>';
     box.innerHTML=html;
     Array.prototype.forEach.call(box.querySelectorAll('[data-smgo]'),function(x){x.onclick=function(){setTab(x.getAttribute('data-smgo'));viewManager()}});
