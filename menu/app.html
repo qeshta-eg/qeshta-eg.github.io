@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2720">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2721">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1807,7 +1807,7 @@ function viewSummary(){
   var seg=[['day','يوم'],['week','أسبوع'],['month','شهر']];
   var sub=SUM.sub||'general';
   var h='<h2 style="margin-top:0">الملخص</h2>'+
-    '<div class="smtabs">'+[['general','عام'],['branches','الفروع'],['inventory','المخزون']].map(function(x){return '<button type="button" class="smtab'+(sub===x[0]?' on':'')+'" data-smt="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
+    '<div class="smtabs">'+[['general','عام'],['branches','الفروع'],['inventory','المخزون'],['call','مركز الاتصال']].map(function(x){return '<button type="button" class="smtab'+(sub===x[0]?' on':'')+'" data-smt="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
     '<div class="card" style="margin:0 0 12px;padding:14px">'+
       '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">'+
         '<div><label style="margin:0 0 4px">الفترة</label><div class="seg" id="smSeg">'+seg.map(function(x){return '<button type="button" data-sm="'+x[0]+'" class="'+(SUM.period===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div></div>'+
@@ -1822,6 +1822,10 @@ function viewSummary(){
   if(sub==='branches'){
     body(h+'<div id="brHost"><div class="note">بيحسب...</div></div>');
     bindSub();viewBranchStats(document.getElementById('brHost'));return;
+  }
+  if(sub==='call'){
+    body(h+'<div id="ccHost"><div class="note">بيحسب...</div></div>');
+    bindSub();viewCallCenter(document.getElementById('ccHost'));return;
   }
   if(sub!=='general'){
     body(h+'<div class="note" style="margin:10px 0 0">لسه فاضي — قولّي فيه إيه</div>');
@@ -1927,6 +1931,60 @@ function viewBranchStats(host){
     h+='</table></div><div class="note" style="margin:8px 0 0">«الطاولات المشغولة» مش متتبَّعة عندنا. «أجهزة الكاشير» بتتحسب من آخر إشارة من البريدج (أقل من ٣ دقايق = متصل). «آخر مراجعة» = آخر قفل شيفت.</div></div>';
     host.innerHTML=h;
   }).catch(function(e){host.innerHTML='<div class="err">مش قادر أقرا بيانات الفروع دلوقتي، جرّب تحديث.</div>'});
+}
+var CCB={br:''};
+function viewCallCenter(host){
+  if(!host)return;
+  var b=smBounds();
+  var card=function(t,v,sub){return '<div class="card" style="padding:20px 18px;margin:0;min-height:172px;display:flex;flex-direction:column;justify-content:space-between"><div><b>'+t+'</b></div><div style="font-size:31px;font-weight:600;margin-top:14px;line-height:1.2">'+v+'</div>'+(sub?'<div class="note" style="margin:6px 0 0">'+sub+'</div>':'')+'</div>'};
+  var bq=(CCB.br?('&branch_id=eq.'+CCB.br):'');
+  host.innerHTML='<div class="note">بيحسب...</div>';
+  Promise.all([
+    api('/rest/v1/branches?select=id,name_ar&active=eq.true&order=sort_order').catch(function(){return []}),
+    api('/rest/v1/orders?select=branch_id,total,discount_total,status,channel,cashier_id,cashier:profiles!cashier_id(full_name)&created_at=gte.'+b.from+'&created_at=lt.'+b.to+bq+'&limit=20000').catch(function(){return null})
+  ]).then(function(r){
+    var brs=r[0]||[],os=r[1];
+    if(!os){host.innerHTML='<div class="err">مش قادر أقرا بيانات مركز الاتصال دلوقتي، جرّب تحديث.</div>';return}
+    var ACT={new:1,pending:1,preparing:1,ready:1,active:1};
+    var cc=os.filter(function(o){return String(o.channel||'')==='callcenter'});
+    var act=cc.filter(function(o){return ACT[String(o.status||'').toLowerCase()]});
+    var pend=cc.filter(function(o){return String(o.status||'').toLowerCase()==='pending'});
+    var net=0;
+    cc.forEach(function(o){if(String(o.status||'')==='canceled')return;net+=Number(o.total||0)-Number(o.discount_total||0)});
+    var h='<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:0 0 14px">'+
+      '<div><label style="margin:0 0 4px">الفرع</label><select id="ccBr" style="min-width:180px"><option value="">كل الفروع</option>'+brs.map(function(x){return '<option value="'+x.id+'"'+(CCB.br===x.id?' selected':'')+'>'+esc(x.name_ar||'')+'</option>'}).join('')+'</select></div>'+
+      '<div class="note" style="margin:0 0 10px">من '+b.d0+' إلى '+b.d1+' (شيفت 11ص → 3ص)</div></div>';
+    h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 14px">'+
+      card('الطلبات النشطة',nf(act.length),'مركز الاتصال')+
+      card('الطلبات المعلقة',nf(pend.length),'مركز الاتصال')+
+      card('صافي المبيعات',money(net),'بعد الخصم')+
+      '</div>';
+    var emp={};
+    cc.forEach(function(o){var k=o.cashier_id||'';if(!emp[k])emp[k]={n:0,v:0,name:(o.cashier&&o.cashier.full_name)||'—'};emp[k].n++;if(String(o.status||'')!=='canceled')emp[k].v+=Number(o.total||0)-Number(o.discount_total||0)});
+    var ek=Object.keys(emp);
+    h+='<div class="card" style="padding:14px;margin:0 0 14px"><b>أداء موظفي مركز الاتصال</b>';
+    if(!ek.length)h+='<div class="note" style="margin:8px 0 0">مفيش طلبات مركز اتصال في الفترة دي.</div>';
+    else{
+      h+='<div class="scroll" style="margin-top:10px"><table class="rtbl"><tr><th>الموظف</th><th>الطلبات</th><th>صافي المبيعات</th></tr>';
+      ek.sort(function(x,y){return emp[y].v-emp[x].v}).forEach(function(k){h+='<tr><td><b>'+esc(emp[k].name)+'</b></td><td>'+nf(emp[k].n)+'</td><td>'+money(emp[k].v)+'</td></tr>'});
+      h+='</table></div>';
+    }
+    h+='</div>';
+    var byb={};
+    cc.forEach(function(o){var k=o.branch_id||'';if(!byb[k])byb[k]={n:0,v:0,act:0};byb[k].n++;if(String(o.status||'')!=='canceled')byb[k].v+=Number(o.total||0)-Number(o.discount_total||0);if(ACT[String(o.status||'').toLowerCase()])byb[k].act++});
+    var names={};brs.forEach(function(x){names[x.id]=x.name_ar||''});
+    h+='<div class="card" style="padding:14px"><b>إحصائيات الفروع</b>';
+    if(!Object.keys(byb).length)h+='<div class="note" style="margin:8px 0 0">مفيش بيانات في الفترة دي.</div>';
+    else{
+      h+='<div class="scroll" style="margin-top:10px"><table class="rtbl"><tr><th>الفرع</th><th>طلبات مركز الاتصال</th><th>نشطة</th><th>صافي المبيعات</th></tr>';
+      brs.forEach(function(x){var v=byb[x.id];if(!v)return;h+='<tr><td><b>'+esc(x.name_ar||'')+'</b></td><td>'+nf(v.n)+'</td><td>'+nf(v.act)+'</td><td>'+money(v.v)+'</td></tr>'});
+      h+='</table></div>';
+    }
+    h+='</div>';
+    host.innerHTML=h;
+    var sel=document.getElementById('ccBr');
+    if(sel)sel.onchange=function(){CCB.br=sel.value||'';viewCallCenter(host)};
+  }).catch(function(e){host.innerHTML='<div class="err">مش قادر أقرا بيانات مركز الاتصال دلوقتي، جرّب تحديث.</div>'});
 }
 function viewInventory(){
   body('<h2 style="margin-top:0">المخزون</h2><div class="note">لسه فاضي — قولّي فيه إيه</div>');
