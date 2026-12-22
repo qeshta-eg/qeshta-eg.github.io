@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2773">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2774">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1006,6 +1006,11 @@ function viewNewBranch(){
     '<div><label>آي بي طابعة الكاشير</label><input id="nbRI" dir="ltr" placeholder="192.168.1.150"></div></div>'+
     '<div class="bg2"><div><label>اسم طابعة المطبخ (لو USB)</label><input id="nbKN" dir="ltr" placeholder="Kitchen"></div>'+
     '<div><label>آي بي طابعة المطبخ</label><input id="nbKI" dir="ltr" placeholder="192.168.1.151"></div></div>'+
+    '<h3 style="margin:16px 0 6px">حساب الفرع</h3>'+
+    '<div class="note" style="margin:-4px 0 8px">ده اليوزر اللي الكاشير بيدخل بيه على تابلت الفرع. الباسورد ٨ حروف على الأقل.</div>'+
+    '<div class="bg2"><div><label>اسم المستخدم</label><input id="nbU" dir="ltr" autocapitalize="none" spellcheck="false" placeholder="roz_shorbagi"></div>'+
+    '<div><label>كلمة السر</label><input id="nbPw" dir="ltr" placeholder="8 حروف على الأقل"></div></div>'+
+    '<label>اسم الكاشير / المدير (اختياري)</label><input id="nbUn" placeholder="مثال: محمد — كاشير الشوريجي">'+
     themePick('teal')+
     '<label>لوجو الفرع (اختياري)</label><input id="nbLogo" type="file" accept="image/*" style="padding:8px"><div class="note" style="margin:-6px 0 10px">لو ما رفعتش لوجو، هيفضل لوجو قشطة العام.</div>'+
     '<div id="nbErr" class="err hide"></div><div id="nbOk" class="msg hide"></div>'+
@@ -1042,7 +1047,29 @@ function viewNewBranch(){
           p_receipt_name:($('nbRN').value||'').trim(),p_receipt_ip:ip,p_receipt_port:9100,
           p_kitchen_name:($('nbKN').value||'').trim(),p_kitchen_ip:kip,p_kitchen_port:9100}}).catch(function(){return null});
       })
-      .then(function(){ok.textContent='اتضاف الفرع. تقدر تلاقيه في «الفروع والطابعات» وتعمله كاشير من «المستخدمين».';ok.classList.remove('hide');b.disabled=false;b.textContent='أضف الفرع';['nbN','nbC','nbA','nbP','nbH','nbRI','nbKI','nbRN','nbKN'].forEach(function(k){var el=$(k);if(el)el.value=''})})
+      .then(function(rows){
+        var bid=rows&&rows[0]&&rows[0].id;
+        var un=($('nbU').value||'').trim(),pw=$('nbPw').value||'',fn=($('nbUn').value||'').trim();
+        if(!un&&!pw)return null;
+        if(!/^[A-Za-z0-9._\- ]{3,}$/.test(un))throw new Error('اسم المستخدم حروف إنجليزي أو أرقام، ٣ على الأقل');
+        if(pw.length<8)throw new Error('كلمة السر ٨ حروف على الأقل');
+        return api('/rest/v1/rpc/admin_create_user',{method:'POST',body:{p_username:un,p_password:pw,p_full_name:fn||nm,p_role:'cashier',p_branch_id:bid||null}}).then(function(){return {un:un,pw:pw,fn:fn||nm}});
+      })
+      .then(function(acc){
+        b.disabled=false;b.textContent='أضف الفرع';
+        if(acc){
+          ok.innerHTML='اتعمل الفرع ✓ وعملنا حساب الكاشير.<div style="margin-top:8px;font-size:15px"><div>اليوزر: <b dir="ltr">'+esc(acc.un)+'</b></div><div>الباسورد: <b dir="ltr">'+esc(acc.pw)+'</b></div><div>الاسم: '+esc(acc.fn)+'</div></div>'+
+            '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="mini" id="accCopy">انسخ اليوزر والباسورد</button></div>';
+        }else{
+          ok.textContent='اتضاف الفرع. مفيش حساب كاشير — تقدر تعمله من «تعديل الفرع» أو من «المستخدمين».';
+        }
+        ok.classList.remove('hide');
+        if($('accCopy'))$('accCopy').onclick=function(){
+          var t='اليوزر: '+acc.un+'\nالباسورد: '+acc.pw+'\nالفرع: '+nm;
+          try{navigator.clipboard.writeText(t).then(function(){toast('اتنسخ')}).catch(function(){prompt('انسخ من هنا:',t)})}catch(e){prompt('انسخ من هنا:',t)}
+        };
+        ['nbN','nbC','nbA','nbP','nbH','nbRI','nbKI','nbRN','nbKN','nbU','nbPw','nbUn'].forEach(function(k){var el=$(k);if(el)el.value=''});
+      })
       .catch(function(e){b.disabled=false;b.textContent='أضف الفرع';var m=(e&&e.message)||'';er.textContent=/duplicate|23505/i.test(m)?'الكود ده مستخدم قبل كده':'مش قادر يضيف الفرع: '+arErr(e);er.classList.remove('hide')});
   };
   return;
@@ -1290,12 +1317,46 @@ function editBranch(b){
     '<label>التليفون</label><input id="eP" dir="ltr" inputmode="tel" value="'+esc(b.phone||'')+'">'+
     '<div class="note" style="margin:0 0 12px">الطابعات بتتظبط من زرار «الطابعات» في قايمة الفروع: واحدة ولا اتنين، ومين بيطبع إيه.</div>'+
     themePick(b.theme||'teal')+
+    '<h3 style="margin:16px 0 6px">حسابات الفرع</h3>'+
+    '<div id="brUsers" class="note">بجيب الحسابات...</div>'+
+    '<div class="bg2"><div><label>يوزر جديد للفرع</label><input id="buU" dir="ltr" autocapitalize="none" placeholder="username"></div>'+
+    '<div><label>كلمة السر</label><input id="buP" dir="ltr" placeholder="8 حروف على الأقل"></div></div>'+
+    '<label>اسم الكاشير (اختياري)</label><input id="buN" placeholder="اسم الكاشير">'+
+    '<button type="button" class="mini" id="buAdd" style="margin:6px 0 12px">أضف الحساب للفرع</button>'+
     '<label>لوجو الفرع (اختياري)</label><input id="eLogo" type="file" accept="image/*" style="padding:8px"><div class="note" style="margin:-6px 0 10px">'+(b.logo_url?'فيه لوجو مرفوع — لو رفعت غيره هيستبدله.':'مفيش لوجو مرفوع — بيظهر لوجو قشطة العام.')+'</div>'+
     '<label>الحالة</label><select id="eAct"><option value="true"'+(b.active?' selected':'')+'>شغال</option><option value="false"'+(!b.active?' selected':'')+'>موقوف</option></select>'+
     '<div id="eErr" class="err hide"></div>'+
     '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn" id="eSave" style="flex:1;margin-top:0">احفظ</button><button class="btn sec" id="eCancel" style="flex:1;margin-top:0">إلغاء</button></div>';
   modal(h);
   bindThemePick(b.theme||'teal');
+  var brU=[];
+  api('/rest/v1/rpc/admin_users',{method:'POST',body:{}}).catch(function(){return []}).then(function(us){
+    brU=(us||[]).filter(function(u){return u.branch_id===b.id});
+    var host=$('brUsers');if(!host)return;
+    if(!brU.length){host.innerHTML='مفيش حساب مربوط بالفرع ده لسه.';return}
+    host.innerHTML='<table style="font-size:14px"><tr><th>اليوزر</th><th>الاسم</th><th>الحالة</th><th>باسورد جديد</th></tr>'+
+      brU.map(function(u){return '<tr><td dir="ltr"><b>'+esc(u.username)+'</b></td><td>'+esc(u.full_name||'—')+'</td><td>'+(u.active===false?'موقوف':'شغال')+'</td><td><input id="pw_'+u.id+'" dir="ltr" placeholder="8 حروف" style="max-width:150px"><button type="button" class="mini" data-pw="'+u.id+'">غيّر</button></td></tr>'}).join('')+'</table>';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pw]'),function(btn){
+      btn.onclick=function(){
+        var uid=btn.getAttribute('data-pw'),u=brU.filter(function(z){return z.id===uid})[0]||{};
+        var nv=(($('pw_'+uid)||{}).value||'');
+        if(nv.length<8){toast('كلمة السر ٨ حروف على الأقل');return}
+        btn.disabled=true;btn.textContent='...';
+        api('/rest/v1/rpc/admin_update_user',{method:'POST',body:{p_user_id:uid,p_username:u.username,p_password:nv,p_full_name:u.full_name||'',p_role:u.role||'cashier',p_branch_id:u.branch_id||b.id,p_active:u.active!==false}})
+          .then(function(){btn.disabled=false;btn.textContent='غيّر';if($('pw_'+uid))$('pw_'+uid).value='';toast('اتغيرت كلمة السر')})
+          .catch(function(e){btn.disabled=false;btn.textContent='غيّر';toast(arErr(e))});
+      };
+    });
+  });
+  if($('buAdd'))$('buAdd').onclick=function(){
+    var un=($('buU').value||'').trim(),pw=$('buP').value||'',fn=($('buN').value||'').trim();
+    if(!/^[A-Za-z0-9._\- ]{3,}$/.test(un)){toast('اسم المستخدم حروف إنجليزي أو أرقام، ٣ على الأقل');return}
+    if(pw.length<8){toast('كلمة السر ٨ حروف على الأقل');return}
+    var btn=this;btn.disabled=true;btn.textContent='...';
+    api('/rest/v1/rpc/admin_create_user',{method:'POST',body:{p_username:un,p_password:pw,p_full_name:fn||b.name_ar,p_role:'cashier',p_branch_id:b.id}})
+      .then(function(){toast('اتعمل الحساب: '+un+' — الفرع '+b.name_ar);closeModal();viewBranches()})
+      .catch(function(e){btn.disabled=false;btn.textContent='أضف الحساب للفرع';toast(arErr(e))});
+  };
   $('eCancel').onclick=closeModal;
   $('eSave').onclick=function(){
     var btn=this,x=$('eErr');x.classList.add('hide');
