@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2758">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2759">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1306,6 +1306,26 @@ function ccPanel(u,pw,who){
     }).catch(function(e){b.disabled=false;b.textContent='حفظ';err.textContent=arErr(e);err.classList.remove('hide')});
   };
 }
+function askManager(sub,cb){
+  modal('<h3 style="margin:0 0 10px">باسورد مدير الفرع</h3>'+
+    '<div class="note" style="margin:0 0 8px">'+esc(sub||'')+'</div>'+
+    '<label>اسم المستخدم</label><input id="mgu" dir="ltr" placeholder="username" autocomplete="off">'+
+    '<label>الباسورد</label><input id="mgp" type="password" dir="ltr" autocomplete="off">'+
+    '<div id="mgErr" class="err hide"></div>'+
+    '<button class="btn" id="mgOk" type="button">تأكيد</button>'+
+    '<button class="btn sec" id="mgX" type="button">إغلاق</button>');
+  $('mgX').onclick=closeModal;
+  $('mgOk').onclick=function(){
+    var u=$('mgu').value.trim(),pw=$('mgp').value,err=$('mgErr');
+    err.classList.add('hide');
+    if(!u||!pw){err.textContent='اكتب اسم المستخدم والباسورد';err.classList.remove('hide');return}
+    var b=this;b.disabled=true;b.textContent='بيتحقق...';
+    api('/rest/v1/rpc/pos_cc_manager_check',{method:'POST',body:{p_username:u,p_password:pw,p_branch:CCF.br||null}}).then(function(r){
+      if(!r||!r.ok){b.disabled=false;b.textContent='تأكيد';err.textContent=(r&&r.msg)||'مش مسموح';err.classList.remove('hide');return}
+      closeModal();cb(u,pw,r.name||'');
+    }).catch(function(e){b.disabled=false;b.textContent='تأكيد';err.textContent=arErr(e);err.classList.remove('hide')});
+  };
+}
 function viewCall(){
   var h='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px">'+
     '<h2 style="margin:0">مركز الاتصال</h2>'+
@@ -1609,7 +1629,7 @@ custHtml+='</div>';
   };
   $('cType').onchange=function(){CF.type=this.value;cfSave();drawCall(brs)};
   $('cName').oninput=function(){CF.name=this.value;cfSave()};
-  if($('cCancel'))$('cCancel').onclick=function(){CF.cart={};cfSave();viewCall()};
+  if($('cCancel'))$('cCancel').onclick=function(){CF.cart={};CF.editId=null;CF.mgrU=null;CF.mgrP=null;cfSave();viewCall()};
   if($('cDesc'))$('cDesc').oninput=function(){CF.desc=this.value;cfSave()};
   
   if($('cTime'))$('cTime').onchange=function(){CF.atime=this.value;var hh=$('cTimeH');if(hh)hh.textContent=CF.atime?('· '+h12(CF.atime)):'';cfSave()};
@@ -1705,10 +1725,13 @@ function sendCall(brs){
     var payload=ks.map(function(k){var it=eits.filter(function(z){return z.id===k})[0]||{};
       return {item_id:k,name_ar:it.name_ar||'',unit:it.unit||'piece',qty:CF.cart[k],unit_price:callPrice(it),discount_percent:0,note:(CF.notes[k]||'').trim()||null}});
     b.disabled=true;b.textContent='بيحفظ...';
-    api('/rest/v1/rpc/pos_cc_edit',{method:'POST',body:{p_order:CF.editId,p_items:payload,p_name:CF.name,p_phone:CF.phone,p_address:CF.addr||null,p_note:notesStr}}).then(function(){
-      CF.editId=null;CF.cart={};CF.notes={};try{cfSave()}catch(e){}
-      toast('اتعدل الطلب');viewCall();
-    }).catch(function(e){b.disabled=false;b.textContent='حفظ التعديل';x.textContent=arErr(e);x.classList.remove('hide')});
+    var doEdit=function(u,pw){
+      api('/rest/v1/rpc/pos_cc_edit',{method:'POST',body:{p_order:CF.editId,p_items:payload,p_name:CF.name,p_phone:CF.phone,p_address:CF.addr||null,p_note:notesStr,p_username:u,p_password:pw}}).then(function(){
+        CF.editId=null;CF.mgrU=null;CF.mgrP=null;CF.cart={};CF.notes={};try{cfSave()}catch(e){}
+        toast('اتعدل الطلب');viewCall();
+      }).catch(function(e){b.disabled=false;b.textContent='حفظ التعديل';x.textContent=arErr(e);x.classList.remove('hide')});
+    };
+    if(CF.mgrU&&CF.mgrP){doEdit(CF.mgrU,CF.mgrP)}else{askManager('حفظ تعديل الطلب — اكتب باسورد مدير الفرع',function(u,pw){CF.mgrU=u;CF.mgrP=pw;doEdit(u,pw)})}
     return;
   }
   b.disabled=true;b.textContent='بيبعت...';
@@ -3264,18 +3287,21 @@ function orderDetail(id){
     modal(h);
     if($('odX'))$('odX').onclick=closeModal;
     if($('odEdit'))$('odEdit').onclick=function(){
+      askManager('تعديل الطلب '+o.order_no+' — اكتب باسورد مدير الفرع',function(u,pw){CF.mgrU=u;CF.mgrP=pw;
       CF.editId=o.id;CF.cart={};CF.notes={};
       li.forEach(function(l){if(!l.item_id)return;CF.cart[l.item_id]=Number(l.qty)||0;if(l.note)CF.notes[l.item_id]=l.note});
       CF.phone=o.customer_phone||'';CF.name=o.customer_name||'';CF.type=o.order_type||'pickup';
       CF.addr=o.customer_address||'';CF.floor=o.customer_floor||'';CF.apt=o.customer_apartment||'';CF.land=o.customer_landmark||'';
       if(o.branch_id)CF.br=o.branch_id;
       closeModal();viewCallNew();
+      });
     };
     if($('odCancel'))$('odCancel').onclick=function(){
-      var b=this;b.disabled=true;b.textContent='بيلغي...';
-      api('/rest/v1/rpc/pos_cc_cancel',{method:'POST',body:{p_order:o.id}}).then(function(){
-        closeModal();toast('اتلغى الطلب '+o.order_no);viewCall();
-      }).catch(function(e){b.disabled=false;b.textContent='إلغاء الطلب';toast(arErr(e))});
+      askManager('إلغاء الطلب '+o.order_no+' نهائيًا — اكتب باسورد مدير الفرع',function(u,pw){
+        api('/rest/v1/rpc/pos_cc_cancel',{method:'POST',body:{p_order:o.id,p_username:u,p_password:pw}}).then(function(){
+          closeModal();toast('اتلغى الطلب '+o.order_no);viewCall();
+        }).catch(function(e){toast(arErr(e))});
+      });
     };
   }).catch(function(e){modal('<div class="err">'+esc(arErr(e))+'</div>')});
 }
