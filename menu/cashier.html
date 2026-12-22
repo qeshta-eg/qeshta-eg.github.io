@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4511">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4512">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2326,6 +2326,25 @@ function openPinBox(opts){
 }
 
 /* ---------- shift (cashier) ---------- */
+function posDayClose(btn,notes){
+  askPin({title:'تقفيل الفرع',what:'تقفل الفرع وتطبع تقرير اليوم',sub:'باسورد مدير الفرع مطلوب عشان اليوم يتقفل ويتطبع تقريره.',ok:'اقفل الفرع',onOk:function(pin){
+    var b=btn;var old=b?b.textContent:'';if(b){b.disabled=true;b.textContent='بيقفل...'}
+    api('/rest/v1/rpc/pos_day_close',{method:'POST',body:{p_pin:pin,p_notes:notes||null}})
+      .then(function(d){showDayReport(d)})
+      .catch(function(e){
+        if(b){b.disabled=false;b.textContent=old||'إغلاق اليوم — تقرير اليوم الكامل'}
+        var m=arErr(e);
+        if(/شيفت مفتوح/.test(m)){
+          api('/rest/v1/shift_summary?branch_id=eq.'+(S.prof.branch_id||'')+'&status=eq.open&select=*').then(function(rs){
+            var t=(rs||[]).map(function(x){return (x.shift_name||'وردية')+' — '+(x.cashier||'كاشير')+' (اتفتحت '+tm(x.opened_at)+')'}).join(' · ');
+            toastMsg(t?('مش هينفع نقفل اليوم: في شيفت مفتوح — '+t+'. اقفله الأول وبعدها اقفل اليوم.'):'في شيفت مفتوح. اقفله الأول وبعدها اقفل اليوم.');
+          }).catch(function(){toastMsg('في شيفت مفتوح. اقفله الأول وبعدها اقفل اليوم.')});
+          return;
+        }
+        var x=document.getElementById('serr');if(x){x.textContent=m;x.classList.remove('hide')}
+      });
+  }});
+}
 function viewShift(){
   if(!S.prof.branch_id){body('<div class="err">الكاشير ده مش مربوط بفرع. كلم المدير.</div>');return}
   api('/rest/v1/shift_summary?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=*').then(function(r){
@@ -2358,9 +2377,12 @@ function viewShift(){
         '<label for="oc">كاش بداية الدرج (اختياري)</label><input id="oc" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" dir="ltr">'+
         '<div id="serr" class="err hide"></div><button class="btn" id="bOpen">فتح وردية</button>'+
         '<button class="btn sec" id="bBack0" style="margin-top:8px">رجوع للمنيو</button>'+
-        '<div class="note">وقت الفتح بيتسجل تلقائي.</div></div>';
+        '<div class="note">وقت الفتح بيتسجل تلقائي.</div>'+
+        '<button class="btn sec" id="bDay0" type="button" style="margin-top:14px;border-color:#0b4a4f;color:#0b4a4f">إغلاق اليوم — تقرير اليوم الكامل</button>'+
+        '<div class="note" style="margin-top:8px">مفيش وردية مفتوحة عندك. لو اليوم خلص، اقفل الفرع من هنا واطبع تقرير اليوم.</div></div>';
       body(h);
       if($('bBack0'))$('bBack0').onclick=function(){setTab('sale');render()};
+      if($('bDay0'))$('bDay0').onclick=function(){posDayClose(this,null)};
       api('/rest/v1/shift_summary?branch_id=eq.'+(S.prof.branch_id||'')+'&status=eq.open&select=*').then(function(all){
         var box=$('othNote'); if(!box) return;
         var mine=String(S.prof.id||'');
@@ -2474,14 +2496,7 @@ function viewShift(){
         };
       }).catch(function(e){toastMsg(arErr(e))});
     };
-    if($('bDay'))$('bDay').onclick=function(){
-      askPin({title:'تقفيل الفرع',what:'تقفل الفرع وتطبع تقرير اليوم',sub:'باسورد مدير الفرع مطلوب عشان اليوم يتقفل ويتطبع تقريره.',ok:'اقفل الفرع',onOk:function(pin){
-        var b=$('bDay');if(b){b.disabled=true;b.textContent='بيقفل...'}
-        api('/rest/v1/rpc/pos_day_close',{method:'POST',body:{p_pin:pin,p_notes:($('cn')?$('cn').value:'')||null}})
-          .then(function(d){showDayReport(d)})
-          .catch(function(e){if(b){b.disabled=false;b.textContent='إغلاق اليوم — تقرير اليوم الكامل'}var x=$('serr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
-      }});
-    };
+    if($('bDay'))$('bDay').onclick=function(){posDayClose(this,($('cn')?$('cn').value:'')||null)};
     var bCloseEl=$('bClose');
     if(bCloseEl)bCloseEl.onclick=function(){
       if(!confirm('تقفل الوردية دلوقتي؟ بعد القفل مش هيتعدل.'))return;
