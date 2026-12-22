@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2734">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2736">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -269,6 +269,9 @@ label,.note{font-weight:400!important;font-size:12.5px!important;line-height:1.6
 .smtab{background:none;border:0;padding:0 0 3px;font-family:inherit;font-size:12.5px;font-weight:400;color:#8a9a99;cursor:pointer}
 .smtab.on{color:#0b4a4f;font-weight:600;border-bottom:2px solid #0b4a4f}
 #ccGrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.ccfield{position:relative}
+.ccfield input{width:100%;height:54px;border:1.5px solid #e3ebeb;border-radius:12px;padding:0 46px 0 16px;font-size:16px;margin:0;background:#fff}
+.ccfield .cci{position:absolute;top:50%;right:14px;transform:translateY(-50%);font-size:18px;color:#8a9a99;pointer-events:none;line-height:1}
 @media(max-width:1000px){#ccGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 #smSeg{gap:8px;margin-top:6px}
 #smSeg button{flex:0 0 auto;min-height:32px;padding:0 14px;border-width:1px;border-radius:9px;font-weight:400;font-size:13px}
@@ -1241,7 +1244,24 @@ function viewCall(){
   body(h);
   var q=$('ccQ');if(q)q.oninput=function(){CCF.q=this.value||''};
   if($('ccGo'))$('ccGo').onclick=function(){viewCall()};
-  if($('ccNew'))$('ccNew').onclick=function(){viewCallNew()};
+  if($('ccNew'))$('ccNew').onclick=function(){
+    modal('<h3 style="margin:0 0 10px">طلب جديد لمركز الاتصال</h3>'+
+      '<label>هاتف العميل</label><div class="ccfield"><span class="cci">&#128222;</span><input id="nccPh" type="tel" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="off"></div>'+
+      '<div id="nccErr" class="err hide"></div>'+
+      '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="nccOk" type="button" style="margin:0">حفظ</button>'+
+      '<button class="btn sec" id="nccNo" type="button" style="margin:0">إلغاء</button></div>');
+    if($('nccNo'))$('nccNo').onclick=function(){closeModal()};
+    if($('nccOk'))$('nccOk').onclick=function(){
+      var ph=($('nccPh').value||'').replace(/[^0-9+]/g,'');
+      var er=$('nccErr');
+      if(ph.length<8){er.textContent='اكتب رقم تليفون العميل';er.classList.remove('hide');return}
+      CF.phone=ph;CF.cart={};CF.name='';CF.addr='';CF.floor='';CF.apt='';CF.land='';
+      try{cfSave()}catch(e){}
+      closeModal();
+      viewCallNew();
+      toast('طلب جديد — ضيف الأصناف وابعته للفرع');
+    };
+  };
   Array.prototype.forEach.call(document.querySelectorAll('[data-cct]'),function(b){b.onclick=function(){CCF.tab=b.getAttribute('data-cct');viewCall()}});
   var b0=smBounds();
   Promise.all([
