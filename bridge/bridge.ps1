@@ -247,6 +247,36 @@ function Resolve-Queue {
   return [string]$choice.Name
 }
 
+function Send-ToQueueName {
+  param([string]$QueueName, [byte[]]$Bytes)
+  if ($QueueName -eq "") { return "no queue name" }
+  return [QeshtaRaw]::Send($QueueName, $Bytes)
+}
+
+function Resolve-KitchenQueue {
+  param([string]$Want)
+  if ($Want -ne "") { return (Resolve-Queue $Want) }
+  $list = Get-PrinterList
+  $hits = @($list | Where-Object { ([string]$_.Name) -match 'kitchen|kitch' })
+  if ($hits.Count -gt 0) { return [string]$hits[0].Name }
+  $skip = @('microsoft print to pdf', 'microsoft xps', 'onenote', 'fax', 'send to onenote')
+  $cust = ''
+  try { $cust = Normalize-QueueName ([string]$script:ResolvedQueue) } catch { $cust = '' }
+  $cand = @()
+  foreach ($p in $list) {
+    $n = Normalize-QueueName ([string]$p.Name)
+    if ($n -eq $cust) { continue }
+    $virtual = $false
+    foreach ($k in $skip) { if ($n.Contains($k)) { $virtual = $true } }
+    if ($virtual) { continue }
+    $cand += [string]$p.Name
+  }
+  if ($cand.Count -eq 1) { Log-Line ("kitchen queue auto-picked: '" + $cand[0] + "'"); return $cand[0] }
+  $names = (($list | ForEach-Object { [string]$_.Name }) -join ', ')
+  if ($names -eq "") { $names = "none installed" }
+  return "!none:" + $names
+}
+
 function Send-Receipt {
   param([byte[]]$Bytes)
   $err = [QeshtaRaw]::Send($script:ResolvedQueue, $Bytes)
@@ -683,8 +713,24 @@ function Poll-Jobs {
               $err = Send-Receipt $bytes
             }
             else {
-              Log-Line ("JOB " + $kind + " (" + $jid + ") LAN " + $ip + " failed: " + $err + " - no fallback, this job names a printer")
-              $via = "LAN " + $ip
+              $qname = ""
+              try { $qname = [string]$j.printer_name } catch { $qname = "" }
+              if ($qname -eq "") { $qname = Resolve-KitchenQueue $kind }
+              if ($qname -like "!none:*") {
+                $err = $err + " | kitchen printer not found; windows queues: " + $qname.Substring(6)
+                Log-Line ("JOB " + $kind + " (" + $jid + ") LAN " + $ip + " failed: " + $err)
+                $via = "LAN " + $ip
+              }
+              elseif ($qname -ne "") {
+                $qres = Resolve-Queue $qname
+                Log-Line ("JOB " + $kind + " (" + $jid + ") LAN " + $ip + " failed: " + $err + " - sending to windows queue '" + $qres + "'")
+                $via = "queue " + $qres
+                $err = Send-ToQueueName $qres $bytes
+              }
+              else {
+                Log-Line ("JOB " + $kind + " (" + $jid + ") LAN " + $ip + " failed: " + $err + " - no queue for this printer")
+                $via = "LAN " + $ip
+              }
             }
           }
         } else {
