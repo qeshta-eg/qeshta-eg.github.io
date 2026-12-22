@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4513">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4514">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -1536,7 +1536,7 @@ function drawCart(){
   var md=manDisc(t);
   h+='<div class="sum"><div>المجموع <b>'+money(t.sub)+'</b></div>'+(t.disc>0?'<div>خصم العروض <b>'+money(t.disc)+'</b></div>':'')+(md>0?'<div>خصم مدير <button class="mini" id="dDel" type="button">مسح</button> <b>'+money(md)+'</b></div>':'')+(SF.note?'<div>ملاحظة: '+esc(SF.note)+'</div>':'')+'<div class="gt">الإجمالي <b>'+money(t.tot-md)+'</b></div></div>';
   h+='<div class="seg pay"><button data-pay="cash" class="'+(SF.pay==='cash'?'on':'')+'">Cash</button><button data-pay="card" class="'+(SF.pay==='card'?'on':'')+'">إنستاباي</button><button data-pay="wallet" class="'+(SF.pay==='wallet'?'on':'')+'">محفظة</button></div>';
-  h+='<div class="seg" style="margin-top:6px"><button type="button" data-typ="pickup" class="'+(SF.type==='pickup'?'on':'')+'">استلام</button><button type="button" data-typ="dinein" class="'+(SF.type==='dinein'?'on':'')+'">الصالة</button><button type="button" data-typ="delivery" class="'+(SF.type==='delivery'?'on':'')+'">توصيل</button></div>';
+  h+='<div class="seg" style="margin-top:6px"><button type="button" data-typ="pickup" class="on">استلام</button></div>';
   h+='<div id="serr" class="err hide"></div><button class="btn" id="bPay">ادفع وطبع الفاتورة</button><button class="btn sec" id="bClr">إلغاء</button>';
   el.innerHTML=h;
   var q=function(a,f){Array.prototype.forEach.call(el.querySelectorAll('['+a+']'),function(b){b.onclick=function(){f(+b.getAttribute(a),b)}})};
@@ -1559,7 +1559,7 @@ function drawCart(){
     b.disabled=true;b.textContent='جاري الحفظ...';
     var t2=cartTot(),md2=manDisc(t2);
     var snap=cart.map(function(l){return {it:l.it,qty:l.qty,pct:itemPct(l.it),line:lineOf(l),note:l.note||'',flavor:l.flavor||''}});
-    api('/rest/v1/rpc/create_order',{method:'POST',body:{p_items:cart.map(function(l){return {item_id:l.it.id,qty:l.qty,note:l.note||null,flavor:l.flavor||null}}),p_payment:SF.pay,p_notes:SF.note||null,p_manual_discount:md2,p_manager_user:SF.mgr?SF.mgr.u:null,p_manager_pass:SF.mgr?SF.mgr.p:null,p_order_type:SF.type||'pickup'}})
+    api('/rest/v1/rpc/create_order',{method:'POST',body:{p_items:cart.map(function(l){return {item_id:l.it.id,qty:l.qty,note:l.note||null,flavor:l.flavor||null}}),p_payment:SF.pay,p_notes:SF.note||null,p_manual_discount:md2,p_manager_user:SF.mgr?SF.mgr.u:null,p_manager_pass:SF.mgr?SF.mgr.p:null,p_order_type:'pickup'}})
       .then(function(o){
         cart=[];SF.note='';SF.disc=null;SF.mgr=null;saleClear();drawCart();render();bridgeQueued(o,snap);setTimeout(function(){try{printKitchen(o,snap)}catch(e){}},1200);
         var n=document.createElement('div');n.className='msg';n.textContent='تم. رقم النداء '+(o.call_no||'')+' | فاتورة '+o.order_no+' | '+money(o.total);
