@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2747">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2748">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1584,10 +1584,6 @@ custHtml+='</div>';
   Array.prototype.forEach.call(document.querySelectorAll('[data-qty]'),function(inp){
     var qid=inp.getAttribute('data-qty'),qit=its.filter(function(x){return x.id===qid})[0];
     var kilo=!!(qit&&qit.unit==='kilo');
-    if(!kilo){
-      inp.addEventListener('keydown',function(e){if(e.key==='.'||e.key===','||e.key==='e'||e.key==='E')e.preventDefault()});
-      inp.addEventListener('input',function(){var c=String(inp.value).replace(/[^0-9]/g,'');if(c!==inp.value)inp.value=c});
-    }
     inp.oninput=function(){
       var id=inp.getAttribute('data-qty'),v=parseFloat(String(inp.value).replace(',','.'));
       if(!isFinite(v)||v<=0)return;
