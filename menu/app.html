@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2768">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2769">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -945,6 +945,16 @@ function loadCloseFlag(){
 function hideCloseNumbers(){return (S_CLOSE===false)&&!isMgr()}
 function noOrdersPerm(){return !!(S.prof&&S.prof.role!=='owner'&&!(S_PERMS&&S_PERMS.orders))}
 var NOPERM_MSG='مالكش صلاحية الطلبات — كلّم المالك يفعّلها لك من «المستخدمين».';
+function blWarn(hostId,res){
+  var h=$(hostId);if(!h)return;
+  if(res&&res.blacklisted){h.className='err';h.innerHTML='⛔ العميل ده في البلاك ليست'+(res.reason?(' — '+esc(res.reason)):'')+' — كلّم المدير قبل ما تكمّل الأوردر.';return}
+  h.className='note';h.innerHTML='';
+}
+function blCheck(phone,hostId){
+  var ph=String(phone||'').replace(/[^0-9]/g,'');
+  if(ph.length<8){blWarn(hostId,null);return Promise.resolve(null)}
+  return api('/rest/v1/rpc/pos_customer_check',{method:'POST',body:{p_phone:ph}}).then(function(r){blWarn(hostId,r);return r}).catch(function(){return null});
+}
 function viewNewBranch(){
   var h='<h2 style="margin-top:0">إضافة فرع</h2>';
   h+='<div class="note">الفرع الجديد بيظهر في الكاشير والتقارير على طول. بعد ما تضيفه، اعمل له كاشير من «المستخدمين» واضبط طابعته من هنا.</div>';
@@ -1382,6 +1392,7 @@ function viewCall(){
         '<label>نوع الطلب *</label><select id="nccType"><option value="pickup" selected>استلام</option><option value="delivery">توصيل</option></select>'+
         '<div id="nccAddrWrap" style="display:none"><label>عنوان العميل *</label><div class="ccfield"><input id="nccAddr" type="text" placeholder="الشارع والمنطقة"></div></div>'+
         '<label>الفرع *</label><select id="nccBr">'+bopts+'</select>'+
+        '<div id="nccBl" class="note"></div>'+
         '<div id="nccErr" class="err hide"></div>'+
         '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="nccOk" type="button" style="margin:0">حفظ</button>'+
         '<button class="btn sec" id="nccNo" type="button" style="margin:0">إغلاق</button></div>');
@@ -1389,6 +1400,7 @@ function viewCall(){
       var lookup=function(){
         var ph=($('nccPh').value||'').replace(/[^0-9]/g,'');
         var nm=$('nccNm'),box=$('nccLast');
+        blCheck(ph,'nccBl');
         if(ph.length<8){if(nm)nm.value='';if(box)box.textContent='';return}
         if(nm)nm.value='';
         if(box)box.textContent='بيدور...';
@@ -1596,6 +1608,7 @@ function drawCall(brs){
     '<label style="margin-top:0">تليفون العميل</label>'+
     '<div class="phrow"><input id="cPhone" dir="ltr" inputmode="tel" value="'+esc(CF.phone)+'" placeholder="01xxxxxxxxx"><button type="button" class="mini" id="cLook" title="ابحث عن العميل">🔍</button></div>'+
     '<div id="cLookMsg" class="note"></div>'+
+    '<div id="cBl" class="note"></div>'+
     '<label>اسم العميل</label><input id="cName" value="'+esc(CF.name)+'" placeholder="اسم العميل">'+
     '<label>وصف العميل</label><input id="cDesc" value="'+esc(CF.desc||'')+'" placeholder="وصف مختصر (اختياري)">'+
     '<div class="bg2"><div><label>نوع الطلب</label><select id="cType"><option value="pickup"'+(CF.type==='pickup'?' selected':'')+'>استلام من الفرع</option><option value="delivery"'+(CF.type==='delivery'?' selected':'')+'>توصيل</option><option value="dinein"'+(CF.type==='dinein'?' selected':'')+'>الصالة</option></select></div>'+
@@ -1684,6 +1697,7 @@ custHtml+='</div>';
   $('cPhone').oninput=function(){CF.phone=this.value;cfSave()};
   if($('cPhone'))$('cPhone').onblur=function(){
     var ph=(CF.phone||'').replace(/[^0-9]/g,'');
+    blCheck(ph,'cBl');
     if(ph.length<8)return;
     api('/rest/v1/orders?select=id&customer_phone=eq.'+encodeURIComponent(ph)+'&limit=200').then(function(rs){
       var ids=(rs||[]).map(function(x){return x.id});
@@ -2934,7 +2948,7 @@ function viewCustomer(phone){
     }
     var lastTxt=last?(money(last.total)+' · '+tm(last.created_at)):'—';
     function card(t,v){return '<div class="kpi"><small>'+t+'</small><b style="font-size:20px">'+v+'</b></div>'}
-    var h='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px"><h2 style="margin:0">'+esc(name||ph)+'</h2><button class="mini" id="cuBack" type="button">رجوع</button></div>';
+    var h='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px"><h2 style="margin:0" id="cuTitle">'+esc(name||ph)+'</h2><div style="display:flex;gap:8px"><button class="mini" id="cuBl" type="button">بلاك ليست</button><button class="mini" id="cuDel" type="button" style="color:#c0392b">حذف العميل</button><button class="mini" id="cuBack" type="button">رجوع</button></div></div>';
     h+='<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+
       card('الطلبات المغلقة',nf(closed.length))+card('إجمالي المدفوعات (EGP)',money(paid))+card('إجمالي الخصومات (EGP)',money(disc))+
       card('آخر طلب',lastTxt)+card('المنتج المفضل',esc(top(pc)))+card('الفرع المفضل',esc(top(bc)))+'</div>';
@@ -2957,12 +2971,34 @@ function viewCustomer(phone){
     }
     body(h);
     if($('cuBack'))$('cuBack').onclick=function(){setTab('customers');viewManager()};
+    api('/rest/v1/rpc/pos_customer_check',{method:'POST',body:{p_phone:ph}}).then(function(c){
+      if(!c||!c.blacklisted)return;
+      var tt=$('cuTitle');if(tt)tt.innerHTML=esc(name||ph)+' <span class="pill" style="background:#c0392b;color:#fff">بلاك ليست</span>';
+      var bb=$('cuBl');if(bb)bb.textContent='شيل من البلاك ليست';
+    }).catch(function(){});
+    if($('cuBl'))$('cuBl').onclick=function(){
+      api('/rest/v1/rpc/pos_customer_check',{method:'POST',body:{p_phone:ph}}).catch(function(){return {}}).then(function(c){
+      var on=!(c&&c.blacklisted);
+      if(!on&&!confirm('تشيل '+ph+' من البلاك ليست؟'))return;
+      var body={p_phone:ph,p_on:on,p_reason:null};
+      if(on){modal('<h3 style="margin:0 0 10px">بلاك ليست '+esc(ph)+'</h3><label>السبب (اختياري)</label><input id="blR2" placeholder="سبب التحويل للبلاك ليست"><div id="blE2" class="err hide"></div><button class="btn red" id="blOk2" type="button">تأكيد</button><button class="btn sec" id="blX2" type="button">رجوع</button>');
+        $('blX2').onclick=closeModal;
+        $('blOk2').onclick=function(){var btn=this;btn.disabled=true;body.p_reason=($('blR2').value||'').trim();
+          api('/rest/v1/rpc/pos_customer_blacklist',{method:'POST',body:body}).then(function(){closeModal();toast('العميل بقى بلاك ليست');viewCustomer(ph)}).catch(function(er){btn.disabled=false;var e=$('blE2');e.textContent=arErr(er);e.classList.remove('hide')})};
+        return}
+      api('/rest/v1/rpc/pos_customer_blacklist',{method:'POST',body:body}).then(function(){toast('اتشال من البلاك ليست');viewCustomer(ph)}).catch(function(er){toast(arErr(er))});
+      });
+    };
+    if($('cuDel'))$('cuDel').onclick=function(){
+      if(!confirm('حذف سجل العميل '+ph+'؟ الفواتير والطلبات القديمة هتفضل زي ما هي.'))return;
+      api('/rest/v1/rpc/pos_customer_delete',{method:'POST',body:{p_phone:ph}}).then(function(){toast('اتحذف سجل العميل');setTab('customers');viewManager()}).catch(function(er){toast(arErr(er))});
+    };
   }).catch(fail);
 }
 function viewCustomers(){
   Promise.all([
     apiAll('/rest/v1/orders?select=customer_name,customer_phone,total,created_at,customer_address&customer_phone=not.is.null&order=created_at.desc'),
-    apiAll('/rest/v1/customers?select=name,phone,address,branch').catch(function(){return []})
+    apiAll('/rest/v1/customers?select=name,phone,address,branch,blacklisted,blacklist_reason').catch(function(){return []})
   ]).then(function(rr){
     var os=rr[0]||[],cst=rr[1]||[];
     var by={};(os||[]).forEach(function(o){
@@ -2973,23 +3009,44 @@ function viewCustomers(){
       if(!by[k].addr&&o.customer_address)by[k].addr=o.customer_address;
       if(o.created_at>by[k].last)by[k].last=o.created_at;
     });
-    cst.forEach(function(c){var k=(c.phone||'').trim();if(!k)return;if(!by[k])by[k]={name:c.name||'',n:0,sum:0,last:null,addr:''};if(!by[k].name&&c.name)by[k].name=c.name;if(!by[k].addr&&c.address)by[k].addr=c.address});
+    cst.forEach(function(c){var k=(c.phone||'').trim();if(!k)return;if(!by[k])by[k]={name:c.name||'',n:0,sum:0,last:null,addr:'',bl:false,blr:''};if(!by[k].name&&c.name)by[k].name=c.name;if(!by[k].addr&&c.address)by[k].addr=c.address;if(c.blacklisted){by[k].bl=true;by[k].blr=c.blacklist_reason||''}});
     var rows=Object.keys(by).map(function(k){var v=by[k];v.phone=k;return v}).sort(function(a,b){
       if(a.last&&b.last)return a.last>b.last?-1:1;
       if(a.last)return -1;if(b.last)return 1;return (a.name||'').localeCompare(b.name||'','ar');
     });
     var h='<h2 style="margin-top:0">العملاء <small class="note">('+nf(rows.length)+' عميل · '+nf(cst.length)+' رقم في قاعدة العملاء)</small></h2>';
-    h+='<div class="ofilter"><button class="mini" id="cuExp">تصدير Excel</button><button class="mini" id="cuImp">استيراد عملاء</button><input type="file" id="cuFile" accept=".csv,.txt,.xlsx" style="display:none"></div><div id="cuRes"></div>';
+    h+='<div class="ofilter"><input id="cuQ" type="text" placeholder="ابحث بالرقم أو الاسم" style="min-height:40px;padding:6px 10px;border:1.5px solid var(--bd);border-radius:12px;font-family:inherit"><button class="mini" id="cuExp">تصدير Excel</button><button class="mini" id="cuImp">استيراد عملاء</button><input type="file" id="cuFile" accept=".csv,.txt,.xlsx" style="display:none"></div><div id="cuRes"></div>';
     if(!rows.length)h+='<div class="msg">لسه مفيش عملاء مسجلين من الأوردرات.</div>';
     else{
-      h+='<div class="scroll"><table><tr><th>العميل</th><th>الموبايل</th><th>عدد الطلبات</th><th>العنوان</th></tr>';
+      h+='<div class="scroll"><table id="cuTbl"><tr><th>العميل</th><th>الموبايل</th><th>عدد الطلبات</th><th>العنوان</th><th></th></tr>';
       rows.forEach(function(v){
-        h+='<tr data-cu="'+esc(v.phone)+'" style="cursor:pointer"><td><b>'+esc(v.name||'—')+'</b></td><td dir="ltr" style="text-align:left">'+esc(v.phone)+'</td><td>'+nf(v.n)+'</td><td style="max-width:340px">'+esc(v.addr||'—')+'</td></tr>';
+        h+='<tr data-cu="'+esc(v.phone)+'" data-q="'+esc(((v.name||'')+' '+(v.phone||'')).toLowerCase())+'" style="cursor:pointer"><td><b>'+esc(v.name||'—')+'</b>'+(v.bl?' <span class="pill" style="background:#c0392b;color:#fff">بلاك ليست</span>':'')+'</td><td dir="ltr" style="text-align:left">'+esc(v.phone)+'</td><td>'+nf(v.n)+'</td><td style="max-width:300px">'+esc(v.addr||'—')+'</td><td style="white-space:nowrap"><button class="mini" data-cubl="'+esc(v.phone)+'" data-on="'+(v.bl?'0':'1')+'">'+(v.bl?'شيل من البلاك ليست':'بلاك ليست')+'</button> <button class="mini" data-cudel="'+esc(v.phone)+'" style="color:#c0392b">حذف</button></td></tr>';
       });
       h+='</table></div>';
     }
     body(h);
-    Array.prototype.forEach.call(document.querySelectorAll('[data-cu]'),function(tr){tr.onclick=function(){viewCustomer(tr.getAttribute('data-cu'))}});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cu]'),function(tr){tr.onclick=function(ev){if(ev.target&&ev.target.getAttribute&&(ev.target.getAttribute('data-cubl')||ev.target.getAttribute('data-cudel')))return;viewCustomer(tr.getAttribute('data-cu'))}});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cubl]'),function(b){b.onclick=function(ev){ev.stopPropagation();
+      var ph=b.getAttribute('data-cubl'),on=b.getAttribute('data-on')==='1';
+      if(on){modal('<h3 style="margin:0 0 10px">بلاك ليست '+esc(ph)+'</h3><label>السبب (اختياري)</label><input id="blR" placeholder="مثال: طلبات وهمية"><div id="blE" class="err hide"></div><button class="btn red" id="blOk" type="button">تأكيد</button><button class="btn sec" id="blX" type="button">رجوع</button>');
+        $('blX').onclick=closeModal;
+        $('blOk').onclick=function(){var e=$('blE');e.classList.add('hide');var btn=this;btn.disabled=true;
+          api('/rest/v1/rpc/pos_customer_blacklist',{method:'POST',body:{p_phone:ph,p_on:true,p_reason:($('blR').value||'').trim()}}).then(function(){closeModal();toast('العميل بقى بلاك ليست');viewCustomers()}).catch(function(er){btn.disabled=false;e.textContent=arErr(er);e.classList.remove('hide')})};
+        return}
+      if(!confirm('تشيل '+ph+' من البلاك ليست؟'))return;
+      api('/rest/v1/rpc/pos_customer_blacklist',{method:'POST',body:{p_phone:ph,p_on:false,p_reason:null}}).then(function(){toast('اتشال من البلاك ليست');viewCustomers()}).catch(function(er){toast(arErr(er))});
+    }});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cudel]'),function(b){b.onclick=function(ev){ev.stopPropagation();
+      var ph=b.getAttribute('data-cudel');
+      if(!confirm('حذف سجل العميل '+ph+'؟ الفواتير والطلبات القديمة هتفضل زي ما هي.'))return;
+      api('/rest/v1/rpc/pos_customer_delete',{method:'POST',body:{p_phone:ph}}).then(function(){toast('اتحذف سجل العميل');viewCustomers()}).catch(function(er){toast(arErr(er))});
+    }});
+    if($('cuQ'))$('cuQ').oninput=function(){
+      var q=(this.value||'').trim().toLowerCase();
+      Array.prototype.forEach.call(document.querySelectorAll('#cuTbl tr[data-q]'),function(tr){
+        tr.style.display=(!q||tr.getAttribute('data-q').indexOf(q)>=0)?'':'none';
+      });
+    };
     if($('cuImp'))$('cuImp').onclick=function(){$('cuFile').click()};
     if($('cuFile'))$('cuFile').onchange=function(){
       var f=this.files&&this.files[0];if(!f)return;
