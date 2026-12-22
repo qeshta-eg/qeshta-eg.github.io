@@ -667,9 +667,8 @@ function Poll-Jobs {
           $via = "LAN " + $ip + ":9100"
           $err = Send-ToTcp $ip 9100 $bytes
           if ($err -ne "") {
-            Log-Line ("JOB " + $kind + " (" + $jid + ") LAN failed: " + $err + " - falling back to Windows queue")
-            $via = "queue " + $script:ResolvedQueue + " (LAN failed)"
-            $err = Send-Receipt $bytes
+            Log-Line ("JOB " + $kind + " (" + $jid + ") LAN " + $ip + " failed: " + $err + " - no fallback, this job names a printer")
+            $via = "LAN " + $ip
           }
         } else {
           $err = Send-Receipt $bytes
