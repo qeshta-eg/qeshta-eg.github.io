@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2741">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2742">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1250,7 +1250,7 @@ function viewCall(){
       modal('<h3 style="margin:0 0 10px">طلب جديد لمركز الاتصال</h3>'+
         '<div id="nccLast" class="note" style="margin:0 0 6px"></div>'+
         '<label>هاتف العميل *</label><div class="ccfield"><span class="cci">&#128222;</span><input id="nccPh" type="tel" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="off" value="'+esc(CF.phone||'')+'"></div>'+
-        '<label>اسم العميل</label><div class="ccfield"><input id="nccNm" type="text" placeholder="اسم العميل" value="'+esc(CF.name||'')+'"></div>'+
+        '<label>اسم العميل</label><div class="ccfield"><input id="nccNm" type="text" placeholder="اسم العميل" value="'+esc(CF.phone?(CF.name||''):'')+'"></div>'+
         '<label>نوع الطلب *</label><select id="nccType"><option value="pickup" selected>استلام</option><option value="delivery">توصيل</option></select>'+
         '<div id="nccAddrWrap" style="display:none"><label>عنوان العميل *</label><div class="ccfield"><input id="nccAddr" type="text" placeholder="الشارع والمنطقة"></div></div>'+
         '<label>الفرع *</label><select id="nccBr">'+bopts+'</select>'+
@@ -1260,18 +1260,30 @@ function viewCall(){
       if($('nccNo'))$('nccNo').onclick=function(){closeModal()};
       var lookup=function(){
         var ph=($('nccPh').value||'').replace(/[^0-9]/g,'');
-        if(ph.length<8){if($('nccLast'))$('nccLast').textContent='';return}
-        api('/rest/v1/orders?select=order_no,created_at,total,customer_name&customer_phone=eq.'+encodeURIComponent(ph)+'&order=created_at.desc&limit=5').then(function(rs){
-          rs=rs||[];
-          var box=$('nccLast');if(!box)return;
-          if(!rs.length){box.textContent='عميل جديد — مفيش طلبات قبل كده';return}
-          if(rs[0].customer_name&&$('nccNm')&&!$('nccNm').value){$('nccNm').value=rs[0].customer_name}
-          box.innerHTML='<a href="#" id="nccShow" style="color:#0b4a4f">عرض الطلبات الأخيرة ('+rs.length+')</a>';
-          if($('nccShow'))$('nccShow').onclick=function(ev){
-            ev.preventDefault();
-            box.innerHTML=rs.map(function(o){return '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span dir="ltr">'+esc(o.order_no||'')+'</span><span>'+esc(tm(o.created_at))+'</span><b>'+money(o.total)+'</b></div>'}).join('');
-          };
-        }).catch(function(){});
+        var nm=$('nccNm'),box=$('nccLast');
+        if(ph.length<8){if(nm)nm.value='';if(box)box.textContent='';return}
+        if(nm)nm.value='';
+        if(box)box.textContent='بيدور...';
+        api('/rest/v1/customers?phone=eq.'+encodeURIComponent(ph)+'&select=name,phone,address&limit=1').catch(function(){return []}).then(function(cs){
+          var c=(cs||[])[0];
+          if(c&&c.name){
+            if(nm)nm.value=c.name;
+            if(c.address&&$('nccAddr')&&!$('nccAddr').value)$('nccAddr').value=c.address;
+            if(box)box.textContent='عميل موجود عندنا: '+c.name;
+            return null;
+          }
+          return api('/rest/v1/orders?select=order_no,created_at,total,customer_name&customer_phone=eq.'+encodeURIComponent(ph)+'&order=created_at.desc&limit=5').then(function(rs){
+            rs=rs||[];
+            if(!box)return;
+            if(!rs.length){box.textContent='عميل جديد — مفيش طلبات قبل كده';return}
+            if(rs[0].customer_name&&nm)nm.value=rs[0].customer_name;
+            box.innerHTML='<a href="#" id="nccShow" style="color:#0b4a4f">عرض الطلبات الأخيرة ('+rs.length+')</a>';
+            if($('nccShow'))$('nccShow').onclick=function(ev){
+              ev.preventDefault();
+              box.innerHTML=rs.map(function(o){return '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span dir="ltr">'+esc(o.order_no||'')+'</span><span>'+esc(tm(o.created_at))+'</span><b>'+money(o.total)+'</b></div>'}).join('');
+            };
+          });
+        }).catch(function(){if(box)box.textContent=''});
       };
       if($('nccPh')){$('nccPh').onblur=lookup;$('nccPh').oninput=function(){if((this.value||'').replace(/[^0-9]/g,'').length>=8)lookup()}}
       if($('nccType'))$('nccType').onchange=function(){var w=$('nccAddrWrap');if(w)w.style.display=(this.value==='delivery'?'block':'none')};
