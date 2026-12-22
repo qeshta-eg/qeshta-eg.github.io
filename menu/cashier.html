@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4100">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4200">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.4100';
+var QSH_BUILD='2026-12-22.4200';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -1521,7 +1521,7 @@ function drawCart(){
     var snap=cart.map(function(l){return {it:l.it,qty:l.qty,pct:itemPct(l.it),line:lineOf(l),note:l.note||'',flavor:l.flavor||''}});
     api('/rest/v1/rpc/create_order',{method:'POST',body:{p_items:cart.map(function(l){return {item_id:l.it.id,qty:l.qty,note:l.note||null,flavor:l.flavor||null}}),p_payment:SF.pay,p_notes:SF.note||null,p_manual_discount:md2,p_manager_user:SF.mgr?SF.mgr.u:null,p_manager_pass:SF.mgr?SF.mgr.p:null}})
       .then(function(o){
-        cart=[];SF.note='';SF.disc=null;SF.mgr=null;saleClear();drawCart();render();bridgeQueued(o,snap);
+        cart=[];SF.note='';SF.disc=null;SF.mgr=null;saleClear();drawCart();render();bridgeQueued(o,snap);setTimeout(function(){try{printKitchen(o,snap)}catch(e){}},1200);
         var n=document.createElement('div');n.className='msg';n.textContent='تم. رقم النداء '+(o.call_no||'')+' | فاتورة '+o.order_no+' | '+money(o.total);
         var c=$('cartL');c.insertBefore(n,c.firstChild);setTimeout(function(){if(n.parentNode)n.parentNode.removeChild(n)},6000);
       })
@@ -1806,7 +1806,7 @@ function printRefundVoucher(o,amt,reason,res){
   var already=(res&&res.refunded_total!=null)?res.refunded_total:null;
   var rows=[{t:'c',a:'مرتجع',sz:52,b:1},{t:'c',a:br,sz:24},
     {t:'c',a:'فاتورة رقم '+((o&&o.order_no)||(res&&res.order_no)||'—'),sz:22},
-    {t:'c',a:when,sz:20},{t:'c',a:'الكاشير: '+(S.prof.full_name||S.prof.username||''),sz:20},{t:'hr'},
+    {t:'c',a:'وقت الفاتورة: '+((o&&o.at)?new Date(o.at).toLocaleString('ar-EG'):'—'),sz:20},{t:'c',a:'وقت المرتجع: '+when,sz:20},{t:'c',a:'الكاشير: '+(S.prof.full_name||S.prof.username||''),sz:20},{t:'hr'},
     {t:'lr',a:'قيمة المرتجع',l:money(amt),sz:34,b:1},
     {t:'lr',a:'إجمالي الفاتورة',l:money(tot),sz:22}];
   if(already!=null)rows.push({t:'lr',a:'إجمالي المرتجع على الفاتورة',l:money(already),sz:22});
