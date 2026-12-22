@@ -2389,8 +2389,8 @@ function viewShift(){
       '<div class="note">مش لازم تكتب رقم. لو سيبته فاضي، الشيفت يتقفل عادي والتقرير بيطلع بالكاش المتوقع من غير فرق.</div>'+
       '<label for="cn">ملاحظات (اختياري)</label><input id="cn" type="text">'+
       '<div id="serr" class="err hide"></div>'+
-      '<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">٢. قفل الوردية</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>'+
-      '<button class="btn sec" id="bHand" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">١. إغلاق العهدة (عدّ الكاش)</button>'+((S.prof.role==='owner'||S.prof.role==='admin')?'<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">٣. إغلاق اليوم — تقرير اليوم الكامل</button>':'')+'<div id="dayBox" style="margin-top:10px"></div><div id="othShifts"></div></div>';
+      '<div style="display:flex;gap:10px;margin-top:8px">'+((S.prof.role==='owner'||S.prof.role==='admin')?'<button class="btn red" id="bClose" style="flex:1;margin-top:0">٢. قفل الوردية</button>':'')+'<button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>'+
+      ((S.prof.role==='owner'||S.prof.role==='admin')?('<button class="btn sec" id="bHand" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">١. إغلاق العهدة (عدّ الكاش)</button>'+'<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">٣. إغلاق اليوم — تقرير اليوم الكامل</button>'):'<div class="note" style="margin-top:10px;background:#fff7ed;border:1px solid #fed7aa;padding:10px;border-radius:10px">الوردية دي مفتوحة على '+esc(s.cashier||S.prof.full_name||S.prof.username||'')+'. إغلاق الوردية وإغلاق العهدة ونهاية اليوم بيعملهم المدير بباسورده.</div>')+'<div id="dayBox" style="margin-top:10px"></div><div id="othShifts"></div></div>';
     body(h);
     refSum('&shift_id=eq.'+s.id).then(function(ref){
       var e=$('refKpi'),x2=$('expKpi');
@@ -2442,9 +2442,12 @@ function viewShift(){
         if($('hOk'))$('hOk').onclick=function(){
           var b=this;b.disabled=true;
           var c=$('hCount').value===''?null:parseFloat($('hCount').value);
-          api('/rest/v1/rpc/pos_handover',{method:'POST',body:{p_shift_id:s.id,p_counted:c,p_notes:($('hNote').value||null)}})
-            .then(function(d){try{closeModal()}catch(e){};toastMsg('العهدة اتسجلت — الفرق '+((Number(d.diff)>0?'+':'')+money(d.diff||0)));try{printHandoverSlip(d,s)}catch(e){};viewShift()})
-            .catch(function(e){b.disabled=false;var x=$('hErr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
+          var submit=function(pin){
+            api('/rest/v1/rpc/pos_handover',{method:'POST',body:{p_shift_id:s.id,p_counted:c,p_notes:($('hNote').value||null),p_pin:pin}})
+              .then(function(d){try{closeModal()}catch(e){};toastMsg('العهدة اتسجلت — الفرق '+((Number(d.diff)>0?'+':'')+money(d.diff||0)));try{printHandoverSlip(d,s)}catch(e){};viewShift()})
+              .catch(function(e){b.disabled=false;var x=$('hErr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
+          };
+          askPin({title:'إغلاق العهدة',what:'تسلم العهدة',sub:'باسورد المدير مطلوب عشان العهدة تتسجل ويتطبع إيصالها.',ok:'تسليم العهدة',onOk:submit});
         };
       }).catch(function(e){toastMsg(arErr(e))});
     };
@@ -2459,7 +2462,7 @@ function viewShift(){
     $('bClose').onclick=function(){
       if(!confirm('تقفل الوردية دلوقتي؟ بعد القفل مش هيتعدل.'))return;
       var v=$('cc').value,nt=$('cn').value||'';
-      (function(pin){
+      askPin({title:'قفل الوردية',what:'تقفل الوردية',sub:'باسورد المدير مطلوب عشان الشيفت يتقفل ويتطبع تقريره.',ok:'قفل الوردية',onOk:function(pin){
         var b=$('bClose');if(b){b.disabled=true;b.textContent='...'}
         api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:s.shift_id,p_closing_cash:v===''?null:parseFloat(v),p_notes:nt||null,p_pin:pin||null}})
           .then(function(r){
@@ -2475,7 +2478,7 @@ function viewShift(){
             }).catch(function(){});
           })
           .catch(function(e){if(b){b.disabled=false;b.textContent='قفل الوردية'}var x=$('serr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
-      })(null);
+      }});
     };
   }).catch(fail);
 }
