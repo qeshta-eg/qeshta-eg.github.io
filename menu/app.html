@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2781">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2782">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -288,7 +288,7 @@ label,.note{font-weight:400!important;font-size:12.5px!important;line-height:1.6
 #smCards>div{width:100%}
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-22.2700";(function(){var KEY="qsh.app.gate";function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD)return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v)return;hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
+<body><script>var QSH_APP_BUILD="2026-12-22.2782";(function(){var KEY="qsh.app.gate";function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD)return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v)return;hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
 <script>(function(){var el=document.getElementById('qsLaunch');if(!el)return;var done=false;function hide(){if(done)return;done=true;el.classList.add('qsL-out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},420)}setTimeout(hide,1050);addEventListener('pagehide',hide);document.addEventListener('visibilitychange',function(){if(document.hidden)hide()})})();</script>
 
@@ -1026,10 +1026,9 @@ function viewNewBranch(){
     if(ip&&!ipRe.test(ip)){er.textContent='آي بي طابعة الكاشير مش مظبوط';er.classList.remove('hide');return}
     if(kip&&!ipRe.test(kip)){er.textContent='آي بي طابعة المطبخ مش مظبوط';er.classList.remove('hide');return}
     b.disabled=true;b.textContent='بيضيف...';
-    var tk='';try{var ab=new Uint8Array(18);crypto.getRandomValues(ab);tk=Array.prototype.map.call(ab,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}catch(e){tk=''}
     var thv=themeVal();
     var logoFile=($('nbLogo')&&$('nbLogo').files&&$('nbLogo').files[0])||null;
-    api('/rest/v1/branches',{method:'POST',body:{code:code,name_ar:nm,address_ar:($('nbA').value||'').trim()||null,phone:($('nbP').value||'').trim()||null,hours:($('nbH').value||'').trim()||null,printer_ip:ip||null,sort_order:parseInt($('nbS').value,10)||99,active:true,print_token:tk||null,theme:thv}})
+    api('/rest/v1/branches',{method:'POST',body:{code:code,name_ar:nm,address_ar:($('nbA').value||'').trim()||null,phone:($('nbP').value||'').trim()||null,hours:($('nbH').value||'').trim()||null,printer_ip:ip||null,sort_order:parseInt($('nbS').value,10)||99,active:true,theme:thv}})
       .then(function(rows){
         var bid=rows&&rows[0]&&rows[0].id;
         if(!bid)return null;
@@ -1092,8 +1091,7 @@ function viewNewBranch(){
     if(!/^[a-z0-9\-_]{2,}$/.test(code)){er.textContent='الكود لازم حروف إنجليزي أو أرقام، ٢ حرف على الأقل، من غير مسافات';er.classList.remove('hide');return}
     if(ip&&!/^[0-9a-zA-Z.\-]+$/.test(ip)){er.textContent='الآي بي مش مظبوط';er.classList.remove('hide');return}
     b.disabled=true;b.textContent='بيضيف...';
-    var tk='';try{var ab=new Uint8Array(18);crypto.getRandomValues(ab);tk=Array.prototype.map.call(ab,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}catch(e){tk=''}
-    api('/rest/v1/branches',{method:'POST',body:{code:code,name_ar:nm,address_ar:($('nbA').value||'').trim()||null,phone:($('nbP').value||'').trim()||null,printer_ip:ip||null,sort_order:parseInt($('nbS').value,10)||99,active:true,print_token:tk||null}})
+    api('/rest/v1/branches',{method:'POST',body:{code:code,name_ar:nm,address_ar:($('nbA').value||'').trim()||null,phone:($('nbP').value||'').trim()||null,printer_ip:ip||null,sort_order:parseInt($('nbS').value,10)||99,active:true}})
       .then(function(){ok.textContent='اتضاف الفرع. تقدر تلاقيه في «الفروع والطابعات» وتعمله كاشير من «المستخدمين».';ok.classList.remove('hide');$('nbN').value='';$('nbC').value='';$('nbA').value='';$('nbP').value='';$('nbI').value='';b.disabled=false;b.textContent='أضف الفرع'})
       .catch(function(e){b.disabled=false;b.textContent='أضف الفرع';var m=(e&&e.message)||'';er.textContent=/duplicate|23505/i.test(m)?'الكود ده مستخدم قبل كده':'مش قادر يضيف الفرع: '+m;er.classList.remove('hide')});
   };
