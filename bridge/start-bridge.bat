@@ -13,8 +13,8 @@ timeout /t 2 /nobreak >nul
 set "NEW=%~dp0bridge.new.ps1"
 if exist "%NEW%" del /f /q "%NEW%"
 echo  [2/4] Downloading the current bridge.ps1 ...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "try{Invoke-WebRequest -UseBasicParsing -Headers @{Accept='application/vnd.github.raw'} -Uri 'https://api.github.com/repos/qeshta-eg/qeshta-eg.github.io/contents/bridge/bridge.ps1?ref=main' -OutFile '%~dp0bridge.new.ps1' -TimeoutSec 45}catch{exit 1}"
-if errorlevel 1 powershell -NoProfile -ExecutionPolicy Bypass -Command "try{Invoke-WebRequest -UseBasicParsing -Uri 'https://qeshta-eg.github.io/bridge/bridge.ps1' -OutFile '%~dp0bridge.new.ps1' -TimeoutSec 45}catch{exit 1}"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;try{Invoke-WebRequest -UseBasicParsing -Headers @{Accept='application/vnd.github.raw'} -Uri 'https://api.github.com/repos/qeshta-eg/qeshta-eg.github.io/contents/bridge/bridge.ps1?ref=main' -OutFile '%~dp0bridge.new.ps1' -TimeoutSec 45}catch{exit 1}"
+if errorlevel 1 powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;try{Invoke-WebRequest -UseBasicParsing -Uri 'https://qeshta-eg.github.io/bridge/bridge.ps1' -OutFile '%~dp0bridge.new.ps1' -TimeoutSec 45}catch{exit 1}"
 if not exist "%NEW%" goto bad
 echo  [3/4] Checking the file ...
 findstr /c:"[System.UInt32]2147483649" "%NEW%" >nul
