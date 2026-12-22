@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2742">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2743">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -2668,10 +2668,24 @@ function xlsxRead(ab){
     return out;
   });
 }
+function apiAll(path){
+  var out=[],page=1000,off=0,guard=0;
+  var one=function(){
+    var sep=path.indexOf('?')>-1?'&':'?';
+    return api(path+sep+'limit='+page+'&offset='+off).then(function(rs){
+      rs=rs||[];
+      out=out.concat(rs);
+      if(rs.length<page||++guard>=30)return out;
+      off+=page;
+      return one();
+    });
+  };
+  return one().catch(function(){return out});
+}
 function viewCustomers(){
   Promise.all([
-    api('/rest/v1/orders?select=customer_name,customer_phone,total,created_at&customer_phone=not.is.null&order=created_at.desc&limit=1000'),
-    api('/rest/v1/customers?select=name,phone,address,branch&limit=5000').catch(function(){return []})
+    apiAll('/rest/v1/orders?select=customer_name,customer_phone,total,created_at&customer_phone=not.is.null&order=created_at.desc'),
+    apiAll('/rest/v1/customers?select=name,phone,address,branch').catch(function(){return []})
   ]).then(function(rr){
     var os=rr[0]||[],cst=rr[1]||[];
     var by={};(os||[]).forEach(function(o){
@@ -2686,7 +2700,7 @@ function viewCustomers(){
       if(a.last&&b.last)return a.last>b.last?-1:1;
       if(a.last)return -1;if(b.last)return 1;return (a.name||'').localeCompare(b.name||'','ar');
     });
-    var h='<h2 style="margin-top:0">العملاء <small class="note">('+rows.length+')</small></h2>';
+    var h='<h2 style="margin-top:0">العملاء <small class="note">('+nf(rows.length)+' عميل · '+nf(cst.length)+' رقم في قاعدة العملاء)</small></h2>';
     h+='<div class="ofilter"><button class="mini" id="cuExp">تصدير Excel</button><button class="mini" id="cuImp">استيراد عملاء</button><input type="file" id="cuFile" accept=".csv,.txt,.xlsx" style="display:none"></div><div id="cuRes"></div>';
     if(!rows.length)h+='<div class="msg">لسه مفيش عملاء مسجلين من الأوردرات.</div>';
     else{
