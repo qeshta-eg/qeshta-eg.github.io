@@ -2421,7 +2421,7 @@ function menuTabs(cur){
 }
 function viewMenu(){
   Promise.all([
-    api('/rest/v1/categories?select=id,name_ar,active,sort_order,branch_ids&order=sort_order'),
+    api('/rest/v1/categories?select=id,name_ar,active,sort_order,branch_ids,image_url&order=sort_order'),
     api('/rest/v1/groups?select=id,category_id,name_ar,active,sort_order&order=sort_order'),
     api('/rest/v1/items?select=id,group_id,name_ar,unit,price,active,image_url,sort_order&order=sort_order&limit=1000'),
     api('/rest/v1/branches?select=id,name_ar&active=eq.true&order=sort_order'),
