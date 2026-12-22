@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2779">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2780">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -3815,10 +3815,31 @@ function renamePrompt(title,cur,cb){
     cb(v).then(function(){closeModal()}).catch(function(er){b.disabled=false;b.textContent='احفظ';e.textContent=arErr(er);e.classList.remove('hide')});
   };
 }
+function groupEdit(g,after){
+  g=g||{};
+  modal('<h3 style="margin:0 0 10px">تعديل القسم الفرعي</h3>'+
+    '<label>الصورة</label><div style="display:flex;gap:10px;align-items:center"><img id="geImg" class="thumb sm" src="'+esc(g.image_url||'')+'" style="'+(g.image_url?'':'display:none')+'"><label class="mini" style="flex:1;text-align:center;display:flex;align-items:center;justify-content:center;margin:0;font-weight:700;cursor:pointer">اختار صورة<input type="file" id="geFile" accept="image/*" style="display:none"></label></div>'+
+    '<label>الاسم</label><input id="geN" value="'+esc(g.name_ar||'')+'">'+
+    '<div id="geE" class="err hide"></div>'+
+    '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="geOk" type="button" style="margin:0">احفظ</button><button class="btn sec" id="geX" type="button" style="margin:0">رجوع</button></div>');
+  $('geX').onclick=closeModal;
+  $('geFile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var im=$('geImg');im.src=URL.createObjectURL(f);im.style.display='block'};
+  $('geOk').onclick=function(){
+    var b=this,e=$('geE'),nm=($('geN').value||'').trim();e.classList.add('hide');
+    if(!nm){e.textContent='اكتب الاسم';e.classList.remove('hide');return}
+    b.disabled=true;b.textContent='بيحفظ...';
+    var f=$('geFile').files&&$('geFile').files[0];
+    var pu=f?uploadPhoto('grp-'+g.id,f):Promise.resolve(g.image_url||null);
+    pu.then(function(url){
+      return api('/rest/v1/groups?id=eq.'+g.id,{method:'PATCH',body:{name_ar:nm,image_url:url}});
+    }).then(function(){closeModal();S.menu=null;if(after)after(nm);else viewMenu()})
+      .catch(function(er){b.disabled=false;b.textContent='احفظ';e.textContent=arErr(er);e.classList.remove('hide')});
+  };
+}
 function viewMenu(){
   Promise.all([
     api('/rest/v1/categories?select=id,name_ar,active,sort_order,branch_ids,image_url&order=sort_order'),
-    api('/rest/v1/groups?select=id,category_id,name_ar,active,sort_order&order=sort_order'),
+    api('/rest/v1/groups?select=id,category_id,name_ar,active,sort_order,image_url&order=sort_order'),
     api('/rest/v1/items?select=id,group_id,name_ar,unit,price,active,image_url,sort_order,flavors&order=sort_order&limit=1000'),
     api('/rest/v1/branches?select=id,name_ar&active=eq.true&order=sort_order'),
     api('/rest/v1/item_prices?select=item_id,branch_id,price')
@@ -3861,9 +3882,7 @@ function viewMenu(){
           b.onclick=function(ev){
             ev.stopPropagation();
             var gid=b.getAttribute('data-gren'),g=gs.filter(function(z){return z.id===gid})[0]||{};
-            renamePrompt('تعديل اسم القسم الفرعي',g.name_ar||'',function(v){
-              return api('/rest/v1/groups?id=eq.'+gid,{method:'PATCH',body:{name_ar:v}}).then(function(){MF.msg='اتغيّر الاسم لـ«'+v+'»';S.menu=null;viewMenu()});
-            });
+            groupEdit(g,function(nm){MF.msg='اتحفظ القسم «'+nm+'»';viewMenu()});
           };
         });
         $('gAdd').onclick=function(){
@@ -3961,9 +3980,7 @@ function viewMenu(){
         bindMenuTabs();
         $('bk1').onclick=function(){MF.grp=null;viewMenu()};
         if($('gRen'))$('gRen').onclick=function(){
-          renamePrompt('تعديل اسم القسم',grp.name_ar,function(v){
-            return api('/rest/v1/groups?id=eq.'+grp.id,{method:'PATCH',body:{name_ar:v}}).then(function(){MF.grp=null;MF.msg='اتغيّر الاسم لـ«'+v+'»';S.menu=null;viewMenu()});
-          });
+          groupEdit(grp,function(nm){MF.grp=null;MF.msg='اتحفظ القسم «'+nm+'»';viewMenu()});
         };
         if($('gDel'))$('gDel').onclick=function(){
           var n=gi.length;
