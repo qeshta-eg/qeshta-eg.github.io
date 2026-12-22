@@ -706,6 +706,13 @@ function Poll-Jobs {
           $n = $n + 1
           $script:JobTries[$jid] = $n
           Log-Line ("JOB " + $kind + " (" + $jid + ") print failed (try " + $n + "): " + $err)
+          try {
+            $ejson = ConvertTo-Json ([string]$err) -Compress
+            $fb = '{"p_job":"' + $jid + '","p_error":' + $ejson + (Token-Field ([string]$br)) + '}'
+            Invoke-RestMethod -Uri ($script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_bridge_job_fail') -Method Post -Body $fb -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 10 | Out-Null
+          } catch {
+            Log-Line ("job fail report failed " + $jid + ": " + $_.Exception.Message)
+          }
         }
       } catch {
         Log-Line ("JOB " + $kind + " (" + $jid + ") decode failed: " + $_.Exception.Message)
