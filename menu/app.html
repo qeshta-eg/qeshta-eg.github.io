@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2751">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2752">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -406,6 +406,10 @@ var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){r
 var nf=function(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})};
 var money=function(n){return nf(n)+' ج.م'};
 var tm=function(t){if(!t)return '—';var d=new Date(t);return d.toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
+function h12(v){if(!v)return '';var s=String(v).trim();var m=/^(\d{1,2}):(\d{2})/.exec(s);var h,mi;
+  if(m){h=Number(m[1]);mi=Number(m[2])}else{var d=new Date(s);if(isNaN(d.getTime()))return s;h=d.getHours();mi=d.getMinutes()}
+  var sfx=(h>=12?'م':'ص');var hh=h%12;if(hh===0)hh=12;return hh+':'+('0'+mi).slice(-2)+' '+sfx}
+function noteTime(n){var m=/تسليم:\s*(\d{1,2}:\d{2})/.exec(String(n||''));return m?h12(m[1]):''}
 
 function load(){try{return JSON.parse(localStorage.getItem(SK)||'null')}catch(e){return null}}
 function save(s){S.sess=s;if(s)localStorage.setItem(SK,JSON.stringify(s));else localStorage.removeItem(SK)}
@@ -860,6 +864,17 @@ function receiptRows(o,lines){
   var br=S.prof.branches?S.prof.branches.name_ar:'';
   var r=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:br,sz:24},{t:'c',a:'فاتورة رقم '+o.order_no,sz:22},{t:'c',a:(o.order_type==='delivery'?'توصيل':'استلام من الفرع'),sz:20},{t:'c',a:new Date(o.created_at).toLocaleString('ar-EG'),sz:20},{t:'c',a:'الكاشير: '+(S.prof.full_name||S.prof.username),sz:20}];
   if(o.call_no){r.push({t:'c',a:String(o.call_no),sz:80,b:1});r.push({t:'c',a:'رقم النداء',sz:22})}
+  if(o.customer_name||o.customer_phone||o.customer_address||o.customer_floor||o.customer_apartment||o.customer_landmark){
+    r.push({t:'hr'});
+    if(o.customer_name)r.push({t:'lr',a:'العميل',l:o.customer_name,sz:26,b:1});
+    if(o.customer_phone)r.push({t:'lr',a:'تليفون',l:String(o.customer_phone),sz:24});
+    if(o.customer_address)r.push({t:'lr',a:'العنوان',l:o.customer_address,sz:22});
+    if(o.customer_floor)r.push({t:'lr',a:'الدور',l:String(o.customer_floor),sz:20});
+    if(o.customer_apartment)r.push({t:'lr',a:'شقة',l:String(o.customer_apartment),sz:20});
+    if(o.customer_landmark)r.push({t:'lr',a:'علامة',l:o.customer_landmark,sz:20});
+  }
+  var dtime=noteTime(o.notes);
+  if(dtime)r.push({t:'c',a:'التسليم: '+dtime,sz:26,b:1});
   r.push({t:'hr'});
   lines.forEach(function(l){
     r.push({t:'lr',a:l.it.name_ar,l:nf(l.line),sz:26,b:1});
@@ -1518,7 +1533,7 @@ custHtml+='</div>';
       '<b class="cpr" id="cpr-'+k+'">'+money(callPrice(it)*CF.cart[k])+'</b></div>';
   });
   h+='<label style="margin-top:12px">طريقة الدفع</label><select id="cPay"><option value="cash"'+(CF.pay==='cash'?' selected':'')+'>كاش</option><option value="instapay"'+(CF.pay==='instapay'?' selected':'')+'>إنستا باي</option><option value="vodafone"'+(CF.pay==='vodafone'?' selected':'')+'>فودافون كاش</option></select>';
-  h+='<label>وقت التسليم</label><input id="cTime" type="time" value="'+esc(CF.atime||'')+'">';
+  h+='<label>وقت التسليم <span id="cTimeH" class="note" style="font-weight:400">'+(CF.atime?('· '+h12(CF.atime)):'')+'</span></label><input id="cTime" type="time" value="'+esc(CF.atime||'')+'">';
   h+='<div class="card" style="margin:12px 0 0;padding:12px"><div style="display:flex;justify-content:space-between"><span class="note">المجموع الفرعي</span><b id="cSub">'+money(tot)+'</b></div>'+
      '<div style="display:flex;justify-content:space-between;margin-top:6px"><span class="note">الخصم</span><b>'+money(0)+'</b></div>'+
      '<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:20px;border-top:1px solid #eef2f2;padding-top:8px"><b>الإجمالي</b><b id="cTot">'+money(tot)+'</b></div></div>';
@@ -1542,7 +1557,7 @@ custHtml+='</div>';
   if($('cCancel'))$('cCancel').onclick=function(){CF.cart={};cfSave();viewCall()};
   if($('cDesc'))$('cDesc').oninput=function(){CF.desc=this.value;cfSave()};
   
-  if($('cTime'))$('cTime').onchange=function(){CF.atime=this.value;cfSave()};
+  if($('cTime'))$('cTime').onchange=function(){CF.atime=this.value;var hh=$('cTimeH');if(hh)hh.textContent=CF.atime?('· '+h12(CF.atime)):'';cfSave()};
   
   if($('cDraft'))$('cDraft').onclick=function(){
     if(!Object.keys(CF.cart).length){var e0=$('cErr');if(e0){e0.textContent='ضيف أصناف الأول';e0.classList.remove('hide')}return}
@@ -1634,7 +1649,7 @@ function sendCall(brs){
     var sid=(sh&&sh[0]&&sh[0].id)||null;CF.shiftId=sid;
     var base={p_items:ks.map(function(k){return {item_id:k,qty:CF.cart[k],note:(CF.notes[k]||'').trim()||null}}),
       p_payment:CF.pay,p_customer_name:CF.name,p_customer_phone:CF.phone||null,
-      p_notes:[(CF.note||'').trim(),(CF.kitchen||'').trim()?('مطبخ: '+(CF.kitchen||'').trim()):'',(CF.atime||'')?('تسليم: '+CF.atime):'',(CF.desc||'').trim()?('وصف العميل: '+(CF.desc||'').trim()):''].filter(Boolean).join(' | ')||null,p_branch_id:CF.br,p_channel:'callcenter',p_order_type:CF.type,
+      p_notes:[(CF.note||'').trim(),(CF.kitchen||'').trim()?('مطبخ: '+(CF.kitchen||'').trim()):'',(CF.atime||'')?('تسليم: '+h12(CF.atime)):'',(CF.desc||'').trim()?('وصف العميل: '+(CF.desc||'').trim()):''].filter(Boolean).join(' | ')||null,p_branch_id:CF.br,p_channel:'callcenter',p_order_type:CF.type,
       p_address:CF.addr,p_floor:CF.floor||null,p_apartment:CF.apt||null,p_landmark:CF.land||null};
     var send=function(pl){return api('/rest/v1/rpc/create_order',{method:'POST',body:pl})};
     var withShift=Object.assign({},base);
