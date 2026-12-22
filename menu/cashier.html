@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2600">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2700">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.2600';
+var QSH_BUILD='2026-12-22.2700';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -2269,6 +2269,7 @@ function showDayReport(d){
     '<div class="kpi"><small>محفظة</small><b>'+money(d.wallet_sales)+'</b></div>'+
     '<div class="kpi"><small>خصومات</small><b>'+money(d.discounts)+'</b></div>'+
     '<div class="kpi"><small>مرتجعات</small><b id="refKpi3">'+money(d.refunds)+'</b></div></div>'+
+    '<div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap"><button class="btn" id="bPrintD2" type="button" style="flex:1;min-width:120px">اطبع التقرير تاني</button><button class="btn red" id="bNewD3" type="button" style="flex:1;min-width:120px">افتح شيفت جديد</button><button class="btn sec" id="bBackD2" type="button" style="flex:1;min-width:120px">رجوع للمنيو</button></div>'+
     ((d.shift_rows||[]).length?'<h3 style="margin:14px 0 4px">تفصيل الورديات</h3><div class="scroll"><table><tr><th>الوردية</th><th>الكاشير</th><th>الطلبات</th><th>الإجمالي</th></tr>'+
       d.shift_rows.map(function(r){return '<tr><td>'+esc(r.name||'')+'</td><td>'+esc(r.cashier||'')+'</td><td>'+nf(r.orders)+'</td><td>'+money(r.total)+'</td></tr>'}).join('')+'<tr style="background:#f4fbfb"><td colspan="3"><b>إجمالي اليوم</b></td><td><b>'+money(d.total_sales)+'</b></td></tr></table></div>':'')+
     '<div id="dpst" class="note">بيبعت التقرير للطابعة...</div>'+
@@ -2279,6 +2280,9 @@ function showDayReport(d){
   document.querySelector('.shx').onclick=function(){setTab('sale');render()};
   $('bBackD').onclick=function(){setTab('sale');render()};
   $('bNewD2').onclick=function(){dayClear();closedClear();viewShift()};
+  $('bBackD2').onclick=function(){setTab('sale');render()};
+  $('bNewD3').onclick=function(){dayClear();closedClear();viewShift()};
+  $('bPrintD2').onclick=function(){printDayReport(d,d.__pref||0)};
   $('bPrintD').onclick=function(){printDayReport(d,d.__pref||0)};
   var ip=printerIp();
   function doPrint(part){
@@ -2365,6 +2369,7 @@ function showShiftReport(s,r,counted,notes,hide){
   var h='<div class="card" style="max-width:640px;margin:0 auto"><h2 style="margin-top:0">تقرير قفل الوردية ال'+esc(s.shift_name)+' <span class="pill" style="background:#e8f5ee;color:#0a7a3d">اتقفل</span></h2>'+
     '<div class="note">الفرع: '+esc(S.prof.branches?S.prof.branches.name_ar:'')+' · الكاشير: '+esc(S.prof.full_name||S.prof.username)+'</div>'+
     '<div class="note">اتفتح: '+esc(tm(s.opened_at))+' · اتقفل: '+esc(new Date().toLocaleString('ar-EG'))+'</div>'+
+    '<div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap"><button class="btn" id="bTopR" type="button" style="flex:1;min-width:120px">اطبع التقرير تاني</button><button class="btn red" id="bTopN" type="button" style="flex:1;min-width:120px">افتح شيفت جديد</button><button class="btn sec" id="bTopB" type="button" style="flex:1;min-width:120px">رجوع للمنيو</button></div>'+
     '<div class="grid"><div class="kpi"><small>الطلبات</small><b>'+nf(s.orders_count)+'</b></div>'+
     '<div class="kpi"><small>إجمالي المبيعات</small><b>'+money(s.total_sales)+'</b></div>'+
     '<div class="kpi"><small>كاش</small><b>'+money(s.cash_sales)+'</b></div>'+
@@ -2384,6 +2389,9 @@ function showShiftReport(s,r,counted,notes,hide){
   $('bPrintR').onclick=function(){printShiftReport(s,counted,notes)};
   $('bNewShift').onclick=function(){closedClear();dayClear();viewShift()};
   $('bNew').onclick=function(){setTab('sale');render()};
+  if($('bTopR'))$('bTopR').onclick=function(){printShiftReport(s,counted,notes)};
+  if($('bTopN'))$('bTopN').onclick=function(){closedClear();dayClear();viewShift()};
+  if($('bTopB'))$('bTopB').onclick=function(){setTab('sale');render()};
   var ip=printerIp();
   if(printMode()==='epos'&&ip){
     printJob('shift',null,S.prof.branch_id,ip,rcCanvas(shiftReportRows(s,r,counted,notes)),false,function(st){
