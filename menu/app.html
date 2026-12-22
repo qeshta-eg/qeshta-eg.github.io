@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2723">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2724">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1965,7 +1965,8 @@ function viewCallCenter(host){
     var calc=function(rows){
       var cc=(rows||[]).filter(function(o){return String(o.channel||'')==='callcenter'});
       var act=cc.filter(function(o){return ACT[String(o.status||'').toLowerCase()]});
-      var pend=cc.filter(function(o){return String(o.status||'').toLowerCase()==='pending'});
+      var CLOSED={completed:1,paid:1,done:1,delivered:1};
+      var pend=cc.filter(function(o){return CLOSED[String(o.status||'').toLowerCase()]});
       var net=0,emp={},byb={};
       cc.forEach(function(o){
         var v=(String(o.status||'')==='canceled')?0:(Number(o.total||0)-Number(o.discount_total||0));
@@ -1982,7 +1983,7 @@ function viewCallCenter(host){
       '<div class="note" style="margin:0 0 10px">من '+b.d0+' إلى '+b.d1+' (شيفت 11ص → 3ص)'+(cb?(' · مقارنة مع '+cb.d0):'')+'</div></div>';
     h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 14px">'+
       card('الطلبات النشطة',nf(cur.act),cmpSub(cur.act,prev?prev.act:0,nf)||'مركز الاتصال')+
-      card('الطلبات المعلقة',nf(cur.pend),cmpSub(cur.pend,prev?prev.pend:0,nf)||'مركز الاتصال')+
+      card('الطلبات المغلقة',nf(cur.pend),cmpSub(cur.pend,prev?prev.pend:0,nf)||'مركز الاتصال')+
       card('صافي المبيعات',money(cur.net),cmpSub(cur.net,prev?prev.net:0,money)||'بعد الخصم')+
       '</div>';
     var ek=Object.keys(cur.emp);
