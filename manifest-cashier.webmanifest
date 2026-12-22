@@ -2,7 +2,7 @@
   "name": "قشطة — نقطة البيع",
   "short_name": "قشطة",
   "start_url": "/menu/cashier.html",
-  "scope": "/",
+  "scope": "/menu/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0e7c7b",
