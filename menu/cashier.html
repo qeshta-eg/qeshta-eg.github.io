@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2000">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2001">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.2000';
+var QSH_BUILD='2026-12-22.2001';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -2222,7 +2222,7 @@ function showDayReport(d){
   body(h);
   try{
     var dd=String(d.day||'').slice(0,10);
-    api('/rest/v1/order_refunds?select=amount,created_at,order_id').then(function(rs){
+    api('/rest/v1/order_refunds?select=amount,created_at&branch_id=eq.'+(S.prof&&S.prof.branch_id||'')).then(function(rs){
       var part=(rs||[]).filter(function(x){
         var k='';
         try{k=new Date(x.created_at).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})}catch(e){k=String(x.created_at).slice(0,10)}
