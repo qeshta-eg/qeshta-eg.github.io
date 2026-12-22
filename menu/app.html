@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2703">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2704">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -978,15 +978,8 @@ function viewBranches(){
     h+='<h2 style="margin-top:0">الفروع</h2>';
     h+='<div style="max-width:640px;margin:0 auto 12px;text-align:left"><button class="btn" id="bNewBr" style="margin-top:0;max-width:260px">+ إضافة فرع</button></div>';
     h+='<div class="note">من هنا بتعدّل اسم الفرع وعنوانه وتليفونه. إعداد الطابعات (واحدة أو اتنين، ومين بيطبع إيه) من زرار «الطابعات» جنب كل فرع. الفرع الموقوف مش بيظهر في الكاشير ولا في التقارير. لو محتاج فرع جديد، كلمنا وإحنا نضيفه.</div>';
-    h+='<div class="card" style="max-width:640px;margin:0 auto 16px"><h2 style="margin-top:0">إعدادات الكاشير</h2>'+
-      '<label>أرقام التقفيلة (إجمالي اليوم والفرق) تظهر للكاشير؟</label>'+
-      '<select id="sClose"><option value="false"'+((shown===false||shown===null)?' selected':'')+'>مخفية عن الكاشير</option><option value="true"'+(shown===true?' selected':'')+'>ظاهرة للكاشير</option></select>'+
-      '<div class="note">لما تكون مخفية، الكاشير بيفتح ويقفل الشيفت من غير ما يشوف إجمالي المبيعات ولا الفرق. إنت واللي عنده صلاحية «تقارير الفروع» بتشوفوا كل حاجة.</div>'+
-      (fl===null?'<div class="msg">الإعداد ده محتاج يتفعّل من قاعدة البيانات الأول (عمود close_numbers_visible).</div>':'')+
-      '<button class="btn" id="sSave">احفظ الإعداد</button></div>';
-    h+='<div class="card" style="max-width:640px;margin:0 auto 16px"><h2 style="margin-top:0">باسورد مدير الفرع</h2>'+
-      '<div class="note">مفيش باسورد منفصل خلاص. اللي بيفتح الوردية ويقفلها ويسلّم العهدة ويقفل اليوم ويفتح الدرج هو <b>مدير الفرع</b>: مستخدم عادي بتعمله من «المستخدمين»، مربوط بالفرع، ومعلّم عليه «مدير فرع». الباسورد اللي بيتطلب هو باسورد دخوله هو نفسه — من غير أي رقم سري تاني.</div>'+
-      '<div class="note">عشان تضيفه: المستخدمين ← + إضافة مستخدم ← اكتب الاسم والباسورد، اختار الفرع، وعلّم على «مدير فرع — يقفل الوردية والعهدة واليوم بباسورده». لو نسيت باسورد المدير، غيّره من نفس الشاشة.</div></div>';
+
+
     h+='<div class="scroll"><table><tr><th>الفرع</th><th>الكود</th><th>العنوان</th><th>التليفون</th><th>الطابعات</th><th>جهاز الطباعة</th><th>حالة الفرع</th><th></th></tr>';
     bs.forEach(function(b){
       var s2=bst[b.id];
@@ -1011,7 +1004,8 @@ function viewBranches(){
     h+='<div class="note" style="max-width:640px;margin:6px auto 0">«حالة الفرع» دي بتاعة فتح وقفل الفرع في الأبليكيشن (مش حالة الطباعة). حالة الطباعة الحقيقية في عمود «جهاز الطباعة»: متصل لو البريدج لسه بيبعت خلال آخر ٣ دقايق.</div>';
     body(h);
     var ipOk=function(ip){return !ip||/^[0-9a-zA-Z.\-]+$/.test(ip)};
-    api('/rest/v1/rpc/pos_pin_is_set',{method:'POST',body:{}}).then(function(ok){
+    var pinStEl=$('pinSt');
+    if(pinStEl)api('/rest/v1/rpc/pos_pin_is_set',{method:'POST',body:{}}).then(function(ok){
       var el=$('pinSt');if(el)el.innerHTML=ok?'<b style="color:#0a7a3d">الباسورد متسجل ✓</b> — لو نسيتوه، اكتبوا واحد جديد من هنا.':'<b style="color:#c0392b">مفيش باسورد متسجل.</b> لحد ما تحطوه، الكاشير مش هيعرف يعمل مرتجع ولا يقفل شيفت.';
     }).catch(function(){var el=$('pinSt');if(el)el.textContent='مقدرناش نقرا حالة الباسورد.'});
     var pinSaveEl=$('pinSave');
@@ -1026,7 +1020,8 @@ function viewBranches(){
           var el=$('pinSt');if(el)el.innerHTML='<b style="color:#0a7a3d">الباسورد متسجل ✓</b> — آخر تحديث دلوقتي.';})
         .catch(function(e){b.disabled=false;b.textContent='احفظ الباسورد';x.textContent=arErr(e);x.classList.remove('hide')});
     };
-    $('sSave').onclick=function(){
+    var sSaveEl=$('sSave');
+    if(sSaveEl)sSaveEl.onclick=function(){
       var b=this;b.disabled=true;b.textContent='بيحفظ...';
       api('/rest/v1/branches?id=not.is.null',{method:'PATCH',body:{close_numbers_visible:($('sClose').value==='true')}})
         .then(function(){S_CLOSE=($('sClose').value==='true');b.disabled=false;b.textContent='اتحفظ ✓'})
