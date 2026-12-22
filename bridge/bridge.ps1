@@ -732,8 +732,8 @@ function New-TestReceipt {
 }
 
 try {
-  $awake = [QeshtaRaw]::SetThreadExecutionState(0x80000001)
-  Log-Line ("keep-awake requested (SetThreadExecutionState 0x80000001) -> " + $awake)
+  $awake = [QeshtaRaw]::SetThreadExecutionState([System.UInt32]2147483649)
+  Log-Line ("keep-awake requested (SetThreadExecutionState 0x80000001 as UInt32) -> " + $awake)
 } catch { Log-Line ("keep-awake failed: " + $_.Exception.Message) }
 
 $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
