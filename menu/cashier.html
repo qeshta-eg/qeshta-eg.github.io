@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2001">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2100">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.2001';
+var QSH_BUILD='2026-12-22.2100';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -1737,7 +1737,7 @@ function viewBranches(){
     h+='<div class="card" style="max-width:640px;margin:0 auto 16px"><h2 style="margin-top:0">إعدادات الكاشير</h2>'+
       '<label>أرقام التقفيلة (إجمالي اليوم والفرق) تظهر للكاشير؟</label>'+
       '<select id="sClose"><option value="false"'+((shown===false||shown===null)?' selected':'')+'>مخفية عن الكاشير</option><option value="true"'+(shown===true?' selected':'')+'>ظاهرة للكاشير</option></select>'+
-      '<div class="note">لما تكون مخفية، الكاشير بيفتح ويقفل الشيفت من غير ما يشوف إجمالي المبيعات ولا الفرق. إنت واللي عنده صلاحية «تقارير الفروع» بتشوفوا كل حاجة.</div>'+
+      '<div class="note">لما تكون مخفية، الكاشير بيفتح ويقفل الوردية من غير ما يشوف إجمالي المبيعات ولا الفرق. إنت واللي عنده صلاحية «تقارير الفروع» بتشوفوا كل حاجة.</div>'+
       (fl===null?'<div class="msg">الإعداد ده محتاج يتفعّل من قاعدة البيانات الأول (عمود close_numbers_visible).</div>':'')+
       '<button class="btn" id="sSave">احفظ الإعداد</button></div>';
     h+='<div class="scroll"><table><tr><th>الفرع</th><th>الكود</th><th>العنوان</th><th>التليفون</th><th>آي بي الطابعة</th><th>جهاز الطباعة</th><th>الحالة</th><th></th></tr>';
@@ -2022,7 +2022,7 @@ function sendCall(brs){
 /* ---------- manager PIN ---------- */
 function noPinBox(what){
   modalBox('<h3 style="margin:0 0 8px">مفيش باسورد مدير متسجل</h3>'+
-    '<div class="note" style="line-height:1.9">عشان '+(what||'تقفل الشيفت')+' لازم يكون فيه باسورد مدير.<br>'+
+    '<div class="note" style="line-height:1.9">عشان '+(what||'تقفل الوردية')+' لازم يكون فيه باسورد مدير.<br>'+
     'المالك يحطه مرة واحدة من: <b>لوحة التحكم ← الفروع والطابعات ← كارت «باسورد المدير»</b>.<br>'+
     'بعد ما يتحفظ، الباسورد ده هو اللي هيتطلب منك.</div>'+
     '<button class="btn" id="goPin" type="button">افتح صفحة باسورد المدير</button>'+
@@ -2096,7 +2096,7 @@ function viewShift(){
         '<div class="note">الفرع: '+esc(S.prof.branches?S.prof.branches.name_ar:'')+'</div>'+
         '<label>اختار الشيفت</label><div class="seg" id="seg"><button data-n="صباحي" class="'+(S.pick==='صباحي'?'on':'')+'">صباحي</button><button data-n="مسائي" class="'+(S.pick==='مسائي'?'on':'')+'">مسائي</button></div>'+
         '<label for="oc">كاش بداية الدرج (اختياري)</label><input id="oc" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0" dir="ltr">'+
-        '<div id="serr" class="err hide"></div><button class="btn" id="bOpen">افتح الشيفت</button>'+
+        '<div id="serr" class="err hide"></div><button class="btn" id="bOpen">فتح وردية</button>'+
         '<button class="btn sec" id="bBack0" style="margin-top:8px">رجوع للمنيو</button>'+
         '<div class="note">وقت الفتح بيتسجل تلقائي.</div></div>';
       body(h);
@@ -2123,8 +2123,8 @@ function viewShift(){
       '<div class="note">مش لازم تكتب رقم. لو سيبته فاضي، الشيفت يتقفل عادي والتقرير بيطلع بالكاش المتوقع من غير فرق.</div>'+
       '<label for="cn">ملاحظات (اختياري)</label><input id="cn" type="text">'+
       '<div id="serr" class="err hide"></div>'+
-      '<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">اقفل الشيفت</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>'+
-      '<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">تقفيل الفرع — تقرير اليوم الكامل</button></div>';
+      '<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">قفل الوردية</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>'+
+      '<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">إغلاق اليوم — تقرير اليوم الكامل</button></div>';
     body(h);
     refSum('&shift_id=eq.'+s.id).then(function(ref){
       var e=$('refKpi'),x2=$('expKpi');
@@ -2138,17 +2138,26 @@ function viewShift(){
         var b=$('bDay');if(b){b.disabled=true;b.textContent='بيقفل...'}
         api('/rest/v1/rpc/pos_day_close',{method:'POST',body:{p_pin:pin,p_notes:($('cn')?$('cn').value:'')||null}})
           .then(function(d){showDayReport(d)})
-          .catch(function(e){if(b){b.disabled=false;b.textContent='تقفيل الفرع — تقرير اليوم الكامل'}var x=$('serr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
+          .catch(function(e){if(b){b.disabled=false;b.textContent='إغلاق اليوم — تقرير اليوم الكامل'}var x=$('serr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
       }});
     };
     $('bClose').onclick=function(){
-      if(!confirm('تقفل الشيفت دلوقتي؟ بعد القفل مش هيتعدل.'))return;
+      if(!confirm('تقفل الوردية دلوقتي؟ بعد القفل مش هيتعدل.'))return;
       var v=$('cc').value,nt=$('cn').value||'';
-      askPin({title:'قفل الشيفت',what:'تقفل الشيفت',sub:'باسورد المدير مطلوب عشان الشيفت يتقفل ويتطبع تقريره.',ok:'اقفل الشيفت',onOk:function(pin){
+      askPin({title:'قفل الوردية',what:'تقفل الوردية',sub:'باسورد المدير مطلوب عشان الشيفت يتقفل ويتطبع تقريره.',ok:'قفل الوردية',onOk:function(pin){
         var b=$('bClose');if(b){b.disabled=true;b.textContent='...'}
         api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:s.shift_id,p_closing_cash:v===''?null:parseFloat(v),p_notes:nt||null,p_pin:pin}})
-          .then(function(r){showShiftReport(s,r,v===''?null:parseFloat(v),nt,hide)})
-          .catch(function(e){if(b){b.disabled=false;b.textContent='اقفل الشيفت'}var x=$('serr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
+          .then(function(r){
+            showShiftReport(s,r,v===''?null:parseFloat(v),nt,hide);
+            api('/rest/v1/shifts?branch_id=eq.'+(S.prof&&S.prof.branch_id||'')+'&status=eq.open&select=id').then(function(rs){
+              if((rs||[]).length)return;
+              toastMsg('دي آخر وردية في اليوم — بيقفل اليوم ويعمل تقريره');
+              api('/rest/v1/rpc/pos_day_close',{method:'POST',body:{p_pin:pin,p_notes:nt||null}})
+                .then(function(d){setTimeout(function(){try{showDayReport(d)}catch(e){}},700)})
+                .catch(function(e){toastMsg('الوردية اتقفلت، بس إغلاق اليوم ماحصلش: '+arErr(e))});
+            }).catch(function(){});
+          })
+          .catch(function(e){if(b){b.disabled=false;b.textContent='قفل الوردية'}var x=$('serr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
       }});
     };
   }).catch(fail);
@@ -2299,7 +2308,7 @@ function showShiftReport(s,r,counted,notes,hide){
   }catch(e){}
   var exp=Number(s.opening_cash||0)+Number(s.cash_sales||0);
   var diff=(counted==null)?null:(counted-exp);
-  var h='<div class="card" style="max-width:640px;margin:0 auto"><h2 style="margin-top:0">تقرير قفل الشيفت ال'+esc(s.shift_name)+' <span class="pill" style="background:#e8f5ee;color:#0a7a3d">اتقفل</span></h2>'+
+  var h='<div class="card" style="max-width:640px;margin:0 auto"><h2 style="margin-top:0">تقرير قفل الوردية ال'+esc(s.shift_name)+' <span class="pill" style="background:#e8f5ee;color:#0a7a3d">اتقفل</span></h2>'+
     '<div class="note">الفرع: '+esc(S.prof.branches?S.prof.branches.name_ar:'')+' · الكاشير: '+esc(S.prof.full_name||S.prof.username)+'</div>'+
     '<div class="note">اتفتح: '+esc(tm(s.opened_at))+' · اتقفل: '+esc(new Date().toLocaleString('ar-EG'))+'</div>'+
     '<div class="grid"><div class="kpi"><small>الطلبات</small><b>'+nf(s.orders_count)+'</b></div>'+
