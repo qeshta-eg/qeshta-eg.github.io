@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2716">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2717">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -265,6 +265,9 @@ label,.note{font-weight:400!important;font-size:12.5px!important;line-height:1.6
 .unm{font-weight:600!important}
 #body [style*="max-width:900px"]{max-width:none!important;margin-left:0!important;margin-right:0!important}
 #body .mini{white-space:nowrap}
+.smtabs{display:flex;gap:20px;align-items:center;margin:0 0 12px;border-bottom:1px solid #e3ebeb;padding:0 0 6px}
+.smtab{background:none;border:0;padding:0 0 3px;font-family:inherit;font-size:12.5px;font-weight:400;color:#8a9a99;cursor:pointer}
+.smtab.on{color:#0b4a4f;font-weight:600;border-bottom:2px solid #0b4a4f}
 #smCards>div{width:100%}
 </style>
 </head>
@@ -347,7 +350,7 @@ function saveScreen(){
   try{if(typeof MF!=='undefined'&&MF)pSet('mf',{cat:MF.cat,grp:MF.grp,view:MF.view||'cats'})}catch(e){}
   try{if(typeof OF!=='undefined'&&OF)pSet('of',{scope:OF.scope,q:OF.q,allBr:OF.allBr})}catch(e){}
   try{pSet('glob',{day:(typeof DAY!=='undefined'?DAY:null),dayto:(typeof DAYTO!=='undefined'?DAYTO:''),daybr:(typeof DAYBR!=='undefined'?DAYBR:''),home:(typeof HOME!=='undefined'&&HOME)?{from:HOME.from,to:HOME.to,branch:HOME.branch}:null})}catch(e){}
-  try{if(typeof SUM!=='undefined'&&SUM)pSet('sm',{period:SUM.period,date:SUM.date,cmp:!!SUM.cmp,cmpDate:SUM.cmpDate})}catch(e){}
+  try{if(typeof SUM!=='undefined'&&SUM)pSet('sm',{period:SUM.period,date:SUM.date,cmp:!!SUM.cmp,cmpDate:SUM.cmpDate,sub:SUM.sub})}catch(e){}
   try{if(typeof ATTS!=='undefined'&&ATTS)pSet('atts',{day:ATTS.day,branch:ATTS.branch})}catch(e){}
 }
 function pRestoreAll(){
@@ -360,7 +363,7 @@ function pRestoreAll(){
     if(g.daybr!=null)DAYBR=g.daybr||'';
     if(g.home&&HOME){if(g.home.from)HOME.from=g.home.from;if(g.home.to)HOME.to=g.home.to;if(g.home.branch!=null)HOME.branch=g.home.branch}
   }}catch(e){}
-  try{var sm=pGet('sm');if(sm&&typeof sm==='object'&&typeof SUM!=='undefined'){if(sm.period)SUM.period=sm.period;if(sm.date)SUM.date=sm.date;if(sm.cmp!=null)SUM.cmp=!!sm.cmp;if(sm.cmpDate)SUM.cmpDate=sm.cmpDate}}catch(e){}
+  try{var sm=pGet('sm');if(sm&&typeof sm==='object'&&typeof SUM!=='undefined'){if(sm.period)SUM.period=sm.period;if(sm.date)SUM.date=sm.date;if(sm.cmp!=null)SUM.cmp=!!sm.cmp;if(sm.cmpDate)SUM.cmpDate=sm.cmpDate;if(sm.sub)SUM.sub=sm.sub}}catch(e){}
   try{var at=pGet('atts');if(at&&typeof at==='object'&&typeof ATTS!=='undefined'){if(at.day)ATTS.day=at.day;if(at.branch!=null)ATTS.branch=at.branch||''}}catch(e){}
 }
 try{document.addEventListener('click',function(){setTimeout(saveScreen,150)},true)}catch(e){}
@@ -1797,7 +1800,9 @@ function smHourChart(cur,prev){
 function viewSummary(){
   if(!SUM.date)SUM.date=cairoDay(new Date());
   var seg=[['day','يوم'],['week','أسبوع'],['month','شهر']];
+  var sub=SUM.sub||'general';
   var h='<h2 style="margin-top:0">الملخص</h2>'+
+    '<div class="smtabs">'+[['general','عام'],['branches','الفروع'],['inventory','المخزون']].map(function(x){return '<button type="button" class="smtab'+(sub===x[0]?' on':'')+'" data-smt="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
     '<div class="card" style="margin:0 0 12px;padding:14px">'+
       '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">'+
         '<div><label style="margin:0 0 4px">الفترة</label><div class="seg" id="smSeg">'+seg.map(function(x){return '<button type="button" data-sm="'+x[0]+'" class="'+(SUM.period===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div></div>'+
@@ -1808,7 +1813,13 @@ function viewSummary(){
       '<div id="smRange" class="note" style="margin:8px 0 0"></div>'+
     '</div>'+
     '<div id="smCards" style="margin:0"><div class="note">بيحسب...</div></div>';
+  var bindSub=function(){Array.prototype.forEach.call(document.querySelectorAll('[data-smt]'),function(x){x.onclick=function(){SUM.sub=x.getAttribute('data-smt');viewSummary()}})};
+  if(sub!=='general'){
+    body(h+'<div class="note" style="margin:10px 0 0">لسه فاضي — قولّي فيه إيه</div>');
+    bindSub();return;
+  }
   body(h);
+  bindSub();
   var b=smBounds();
   $('smRange').textContent='من '+b.from+' إلى '+smIso(new Date(new Date(b.to).getTime()-864e5))+(S.prof&&S.prof.branch_id?(' · فرع '+(S.prof.branches&&S.prof.branches.name_ar||'')):' · كل الفروع');
   Array.prototype.forEach.call(document.querySelectorAll('[data-sm]'),function(x){x.onclick=function(){SUM.period=x.getAttribute('data-sm');viewSummary()}});
