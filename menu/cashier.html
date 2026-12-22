@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4000">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4100">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.4000';
+var QSH_BUILD='2026-12-22.4100';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -2300,7 +2300,7 @@ function viewShift(){
       '<label for="cn">ملاحظات (اختياري)</label><input id="cn" type="text">'+
       '<div id="serr" class="err hide"></div>'+
       '<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">قفل الوردية</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>'+
-      '<button class="btn sec" id="bHand" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">إغلاق العهدة — تسليم الكاش</button>'+'<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">إغلاق اليوم — تقرير اليوم الكامل</button></div>';
+      '<button class="btn sec" id="bHand" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">إغلاق العهدة — تسليم الكاش</button>'+'<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">إغلاق اليوم — تقرير اليوم الكامل</button><div id="dayBox" style="margin-top:10px"></div></div>';
     body(h);
     refSum('&shift_id=eq.'+s.id).then(function(ref){
       var e=$('refKpi'),x2=$('expKpi');
@@ -2309,6 +2309,12 @@ function viewShift(){
     });
     if(document.querySelector('.shx'))document.querySelector('.shx').onclick=function(){setTab('sale');render()};
     if($('bBack'))$('bBack').onclick=function(){setTab('sale');render()};
+    api('/rest/v1/pos_day_closes?branch_id=eq.'+(S.prof.branch_id||'')+'&day=eq.'+cairoDay(new Date())+'&select=day,closed_at,total_sales,refunds').then(function(dc){
+      var bx=$('dayBox');if(!bx)return;
+      var rr=(dc&&dc[0])||null;if(!rr)return;
+      bx.innerHTML='<div class="note"><b>اليوم مقفول</b> — صافي '+money(rr.total_sales||0)+' · مرتجع '+money(rr.refunds||0)+'</div><button class="btn sec" id="bReopenS" type="button">إعادة فتح اليوم</button>';
+      if($('bReopenS'))$('bReopenS').onclick=function(){reopenDay(this)};
+    }).catch(function(){});
     if($('bHand'))$('bHand').onclick=function(){
       refSum('&shift_id=eq.'+s.id).then(function(ref){
         var exp=Number(s.opening_cash||0)+Number(s.cash_sales||0)-Number(ref||0);
@@ -2406,6 +2412,13 @@ function printDayReport(d,extra){
   });
 }
 
+function reopenDay(btn){
+  if(!confirm('تفتح اليوم تاني؟'))return;
+  if(btn){btn.disabled=true;btn.textContent='...'}
+  api('/rest/v1/rpc/pos_day_reopen',{method:'POST',body:{p_day:null}})
+    .then(function(){dayClear();toastMsg('اليوم اتفتح تاني — اتسجل مين فتحه وامتى');viewShift()})
+    .catch(function(e){if(btn){btn.disabled=false;btn.textContent='إعادة فتح اليوم'}toastMsg(arErr(e))});
+}
 function showDayReport(d){
   d.saved=new Date().toISOString();daySave(d);
   var XB='<button type="button" aria-label="إغلاق" class="shx" style="position:absolute;top:8px;left:8px;min-width:46px;min-height:46px;border:1.5px solid #e2e8e7;background:#fff;border-radius:12px;font-size:28px;line-height:1;font-weight:700;color:#0b4a4f;padding:0;cursor:pointer;z-index:2">×</button>';
@@ -2413,14 +2426,14 @@ function showDayReport(d){
     '<h2 style="margin-top:0;padding-left:56px">تقرير اليوم الكامل <span class="pill" style="background:#e8f5ee;color:#0a7a3d">اتقفل</span></h2>'+
     '<div class="note">'+esc(d.branch_name||'')+' · يوم '+esc(String(d.day||''))+' · اتقفل '+esc(String(d.closed_at||''))+'</div>'+
     '<div class="grid"><div class="kpi"><small>الطلبات</small><b>'+nf(d.orders_count)+'</b></div>'+
-    '<div class="kpi"><small>إجمالي اليوم</small><b>'+money(d.total_sales)+'</b></div>'+
+    '<div class="kpi"><small>صافي اليوم</small><b>'+money(d.total_sales)+'</b></div>'+'<div class="kpi"><small>قبل المرتجع</small><b>'+money(d.gross_sales!=null?d.gross_sales:(Number(d.total_sales||0)+Number(d.refunds||0)))+'</b></div>'+
     '<div class="kpi"><small>كاش</small><b>'+money(d.cash_sales)+'</b></div>'+
     '<div class="kpi"><small>الشيفتات</small><b>'+nf(d.shifts)+'</b></div></div>'+
     '<div class="grid"><div class="kpi"><small>إنستاباي/محفظة</small><b>'+money(d.card_sales)+'</b></div>'+
     '<div class="kpi"><small>محفظة</small><b>'+money(d.wallet_sales)+'</b></div>'+
     '<div class="kpi"><small>خصومات</small><b>'+money(d.discounts)+'</b></div>'+
     '<div class="kpi"><small>مرتجعات</small><b id="refKpi3">'+money(d.refunds)+'</b></div></div>'+
-    '<div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap"><button class="btn" id="bPrintD2" type="button" style="flex:1;min-width:120px">اطبع التقرير تاني</button><button class="btn red" id="bNewD3" type="button" style="flex:1;min-width:120px">افتح شيفت جديد</button><button class="btn sec" id="bBackD2" type="button" style="flex:1;min-width:120px">رجوع للمنيو</button></div>'+
+    '<div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap"><button class="btn" id="bPrintD2" type="button" style="flex:1;min-width:120px">اطبع التقرير تاني</button><button class="btn sec" id="bReopenD" type="button" style="flex:1;min-width:120px">إعادة فتح اليوم</button><button class="btn red" id="bNewD3" type="button" style="flex:1;min-width:120px">افتح شيفت جديد</button><button class="btn sec" id="bBackD2" type="button" style="flex:1;min-width:120px">رجوع للمنيو</button></div>'+
     ((d.shift_rows||[]).length?'<h3 style="margin:14px 0 4px">تفصيل الورديات</h3><div class="scroll"><table><tr><th>الوردية</th><th>الكاشير</th><th>الطلبات</th><th>الإجمالي</th></tr>'+
       d.shift_rows.map(function(r){return '<tr><td>'+esc(r.name||'')+'</td><td>'+esc(r.cashier||'')+'</td><td>'+nf(r.orders)+'</td><td>'+money(r.total)+'</td></tr>'}).join('')+'<tr style="background:#f4fbfb"><td colspan="3"><b>إجمالي اليوم</b></td><td><b>'+money(d.total_sales)+'</b></td></tr></table></div>':'')+
     '<div id="dpst" class="note">بيبعت التقرير للطابعة...</div>'+
@@ -2434,6 +2447,7 @@ function showDayReport(d){
   $('bBackD2').onclick=function(){setTab('sale');render()};
   $('bNewD3').onclick=function(){dayClear();closedClear();viewShift()};
   $('bPrintD2').onclick=function(){printDayReport(d,d.__pref||0)};
+  if($('bReopenD'))$('bReopenD').onclick=function(){reopenDay(this)};
   if($('bFixP'))$('bFixP').onclick=function(){printDayReport(d,d.__pref||0)};
   if($('bFixN'))$('bFixN').onclick=function(){dayClear();closedClear();viewShift()};
   if($('bFixB'))$('bFixB').onclick=function(){setTab('sale');render()};
