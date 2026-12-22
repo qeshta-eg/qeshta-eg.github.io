@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2100">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2200">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.2100';
+var QSH_BUILD='2026-12-22.2200';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -2182,6 +2182,7 @@ function dayRows(d){
     {t:'lr',a:'اليوم',l:String(d.day||'')},
     {t:'lr',a:'اتقفل',l:String(d.closed_at||'')},
     {t:'lr',a:'عدد الشيفتات',l:nf(d.shifts)},{t:'hr'}];
+  if((d.shift_rows||[]).length)rows.push({t:'c',a:'تفصيل الورديات',sz:24,b:1});
   (d.shift_rows||[]).forEach(function(r){
     rows.push({t:'lr',a:(r.name||'')+' · '+(r.cashier||''),l:nf(r.total)+' ج.م ('+nf(r.orders)+' طلب)'});
   });
@@ -2223,8 +2224,8 @@ function showDayReport(d){
     '<div class="kpi"><small>محفظة</small><b>'+money(d.wallet_sales)+'</b></div>'+
     '<div class="kpi"><small>خصومات</small><b>'+money(d.discounts)+'</b></div>'+
     '<div class="kpi"><small>مرتجعات</small><b id="refKpi3">'+money(d.refunds)+'</b></div></div>'+
-    ((d.shift_rows||[]).length?'<div class="scroll"><table><tr><th>الشيفت</th><th>الكاشير</th><th>الطلبات</th><th>الإجمالي</th></tr>'+
-      d.shift_rows.map(function(r){return '<tr><td>'+esc(r.name||'')+'</td><td>'+esc(r.cashier||'')+'</td><td>'+nf(r.orders)+'</td><td>'+money(r.total)+'</td></tr>'}).join('')+'</table></div>':'')+
+    ((d.shift_rows||[]).length?'<h3 style="margin:14px 0 4px">تفصيل الورديات</h3><div class="scroll"><table><tr><th>الوردية</th><th>الكاشير</th><th>الطلبات</th><th>الإجمالي</th></tr>'+
+      d.shift_rows.map(function(r){return '<tr><td>'+esc(r.name||'')+'</td><td>'+esc(r.cashier||'')+'</td><td>'+nf(r.orders)+'</td><td>'+money(r.total)+'</td></tr>'}).join('')+'<tr style="background:#f4fbfb"><td colspan="3"><b>إجمالي اليوم</b></td><td><b>'+money(d.total_sales)+'</b></td></tr></table></div>':'')+
     '<div id="dpst" class="note">بيبعت التقرير للطابعة...</div>'+
     '<button class="btn" id="bPrintD" type="button">اطبع التقرير تاني</button>'+
     '<button class="btn sec" id="bBackD" type="button" style="margin-top:8px">رجوع للمنيو</button></div>';
