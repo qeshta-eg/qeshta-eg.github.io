@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2400">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2500">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.2400';
+var QSH_BUILD='2026-12-22.2500';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -1475,17 +1475,23 @@ function formPost(url,fields){
 function bridgePrint(cv,ip,cb){
   var data=b64bytes(escposBytes(cv));
   var done=false,fin=function(e){if(done)return;done=true;cb(e)};
-  var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
-  var t=setTimeout(function(){if(ctl){try{ctl.abort()}catch(e){}};fin('bridge not running')},2500);
-  try{
-    fetch('http://127.0.0.1:9111/ping',{mode:'no-cors',cache:'no-store',signal:ctl?ctl.signal:undefined})
-      .then(function(){
-        clearTimeout(t);
-        formPost('http://127.0.0.1:9111/print',{queue:printerQueue(),ip:ip,port:'9100',data:data});
-        fin(null);
-      })
-      .catch(function(){clearTimeout(t);fin('bridge not running')});
-  }catch(e){clearTimeout(t);fin('bridge not running')}
+  var tries=0;
+  function next(msg){if(tries<4){setTimeout(attempt,1200*tries)}else{fin(msg)}}
+  function attempt(){
+    tries++;
+    var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+    var t=setTimeout(function(){if(ctl){try{ctl.abort()}catch(e){}};next('bridge not running')},2500);
+    try{
+      fetch('http://127.0.0.1:9111/ping',{mode:'no-cors',cache:'no-store',signal:ctl?ctl.signal:undefined})
+        .then(function(){
+          clearTimeout(t);
+          formPost('http://127.0.0.1:9111/print',{queue:printerQueue(),ip:ip,port:'9100',data:data});
+          fin(null);
+        })
+        .catch(function(){clearTimeout(t);next('bridge not running')});
+    }catch(e){clearTimeout(t);next('bridge not running')}
+  }
+  attempt();
 }
 function printMode(){try{return localStorage.getItem('qeshta.pos.print.mode')||'browser'}catch(e){return 'browser'}}
 function bridgeQueued(o,snap){
@@ -2161,7 +2167,7 @@ function viewShift(){
               if((rs||[]).length)return;
               toastMsg('دي آخر وردية في اليوم — بيقفل اليوم ويعمل تقريره');
               api('/rest/v1/rpc/pos_day_close',{method:'POST',body:{p_pin:pin,p_notes:nt||null}})
-                .then(function(d){setTimeout(function(){try{showDayReport(d)}catch(e){}},700)})
+                .then(function(d){setTimeout(function(){try{showDayReport(d)}catch(e){}},4000)})
                 .catch(function(e){toastMsg('الوردية اتقفلت، بس إغلاق اليوم ماحصلش: '+arErr(e))});
             }).catch(function(){});
           })
