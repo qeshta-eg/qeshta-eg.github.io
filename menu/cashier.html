@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.3000">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.3100">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.3000';
+var QSH_BUILD='2026-12-22.3100';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -929,7 +929,7 @@ function viewHeld(){
           api('/rest/v1/rpc/pos_refund_order',{method:'POST',body:{p_order:id,p_amount:amt,p_reason:reason||null,p_pin:pin}})
             .then(function(r){
               toastMsg('مرتجع '+money((r&&r.refunded_now)||0)+' — إجمالي المرتجع '+money((r&&r.refunded_total)||0));
-              try{printRefundVoucher(oo,amt,reason||'',r)}catch(e){}
+              try{printRefundVoucher(oo,amt,reason||'',r)}catch(e){try{toastMsg('المرتجع اتسجل — بس الفاوتشر ماطلعش: '+((e&&e.message)||e))}catch(x){}}
               viewHeld();
             })
             .catch(function(er){b.disabled=false;b.textContent='مرتجع';alert(arErr(er))});
@@ -1707,13 +1707,18 @@ function printRefundVoucher(o,amt,reason,res){
   if(reason)rows.push({t:'c',a:'السبب: '+reason,sz:20});
   rows.push({t:'c',a:'بموافقة المدير (باسورد)',sz:20});rows.push({t:'hr'});
   var ip=printerIp();
+  var cv=null;
+  try{cv=rcCanvas(rows)}catch(e){cv=null}
+  if(!cv){try{toastMsg('المرتجع اتسجل — بس ماقدرتش أجهز صورة الفاوتشر: '+((e&&e.message)||''))}catch(x){};return}
   if(printMode()==='epos'&&ip){
-    printJob('refund',null,S.prof.branch_id,ip,rcCanvas(rows),false,function(st){
-      if(st.state==='failed'||st.state==='timeout'||st.state==='error'){try{toastMsg('المرتجع اتسجل — الفاوتشر ماتطبعش: '+printMsg(st))}catch(e){}}
+    printJob('refund',null,S.prof.branch_id,ip,cv,false,function(st){
+      if(st.state==='printed'){try{toastMsg('فاوتشر المرتجع اتطبع')}catch(e){}}
+      else if(st.state==='failed'||st.state==='timeout'||st.state==='error'){try{toastMsg('المرتجع اتسجل — الفاوتشر ماتطبعش: '+printMsg(st))}catch(e){}}
     });
   }else{
-    bridgePrint(rcCanvas(rows),ip,function(err){
-      if(err){try{toastMsg('المرتجع اتسجل — الطابعة مش متصلة، الفاوتشر ماتطبعش')}catch(e){}}
+    bridgePrint(cv,ip,function(err){
+      if(err){try{toastMsg('المرتجع اتسجل — الطابعة مش متصلة، الفاوتشر ماتطبعش ('+err+')')}catch(e){}}
+      else{try{toastMsg('فاوتشر المرتجع راح للطابعة')}catch(e){}}
     });
   }
 }
