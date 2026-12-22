@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2500">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2600">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.2500';
+var QSH_BUILD='2026-12-22.2600';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -544,7 +544,7 @@ function savedRole(){try{return localStorage.getItem(ROLESK)||'cashier'}catch(e)
 
 /* ---------- start ---------- */
 function start(){
-  return api('/rest/v1/profiles?id=eq.'+S.sess.uid+'&select=id,username,full_name,role,active,branch_id,branches(name_ar,printer_ip)').then(function(r){
+  return api('/rest/v1/profiles?id=eq.'+S.sess.uid+'&select=id,username,full_name,role,active,branch_id,branches(name_ar,printer_ip,kitchen_ip,kitchen_port,kitchen_name)').then(function(r){
     var p=r&&r[0];
     if(!p||!p.active){save(null);throw new Error('الحساب ده مش مفعّل. كلم المدير.')}
     S.prof=p;
@@ -1525,6 +1525,7 @@ function printReceipt(o,lines){
       if(boxB.parentNode){boxB.className='note';boxB.innerHTML='الطابعة مش متوصلة — '+esc(err)+'<br><small>اضغط طباعة</small>'+btn}
       var pb1=$('ppr');if(pb1)pb1.onclick=function(){window.print()};
     });
+    setTimeout(function(){try{printKitchen(o,lines)}catch(e){}},1500);
     return;
   }
   if(ip&&printMode()==='epos'){
@@ -1538,6 +1539,7 @@ function printReceipt(o,lines){
       else {box.className='note';box.textContent=printMsg(st)}
       var pb=$('ppr');if(pb)pb.onclick=function(){window.print()};
     });
+    setTimeout(function(){try{printKitchen(o,lines)}catch(e){}},1500);
     return;
   }
   var box2=document.createElement('div');box2.className='note';box2.id='pstat';
@@ -1685,6 +1687,34 @@ function printRefundVoucher(o,amt,reason,res){
       if(err){try{toastMsg('المرتجع اتسجل — الطابعة مش متصلة، الفاوتشر ماتطبعش')}catch(e){}}
     });
   }
+}
+function kitchenIp(){
+  var b=S.prof&&S.prof.branches; if(!b) return '';
+  var v=b.kitchen_ip?String(b.kitchen_ip).trim():'';
+  if(!v) return '';
+  if(String(printerIp()).trim()===v) return '';
+  return v;
+}
+function kitchenRows(o,lines){
+  var br=S.prof.branches?S.prof.branches.name_ar:'';
+  var r=[{t:'c',a:'مطبخ',sz:48,b:1},{t:'c',a:br,sz:24},{t:'c',a:'طلب رقم '+o.order_no,sz:26,b:1}];
+  if(o.call_no){r.push({t:'c',a:String(o.call_no),sz:80,b:1});r.push({t:'c',a:'رقم النداء',sz:22})}
+  r.push({t:'c',a:new Date(o.created_at).toLocaleTimeString('ar-EG'),sz:22});
+  r.push({t:'c',a:(o.order_type==='delivery'?'توصيل':'استلام من الفرع'),sz:22},{t:'hr'});
+  lines.forEach(function(l){
+    r.push({t:'c',a:nf(l.qty)+(l.it.unit==='kilo'?' كجم':'')+' × '+l.it.name_ar,sz:30,b:1});
+    if(l.flavor)r.push({t:'c',a:'نكهة: '+l.flavor,sz:24});
+    if(l.note)r.push({t:'c',a:'ملاحظة: '+l.note,sz:24});
+  });
+  if(o.notes)r.push({t:'hr'},{t:'c',a:'ملاحظات: '+o.notes,sz:22});
+  r.push({t:'hr'},{t:'c',a:'نسخة المطبخ',sz:20});
+  return r;
+}
+function printKitchen(o,lines,cb){
+  var kip=kitchenIp();
+  if(!kip){if(cb)cb(null);return}
+  if(printMode()==='epos'){printJob('kitchen',null,S.prof.branch_id,kip,rcCanvas(kitchenRows(o,lines)),false,function(st){if(cb)cb(st)});return}
+  bridgePrint(rcCanvas(kitchenRows(o,lines)),kip,function(err){if(cb)cb(err)});
 }
 function receiptRows(o,lines){
   var br=S.prof.branches?S.prof.branches.name_ar:'';
