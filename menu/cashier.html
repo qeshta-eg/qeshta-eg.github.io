@@ -792,6 +792,7 @@ function viewSettings(){
     }).catch(function(){S.shiftState={open:false};viewSettings()});
     return;
   }
+  loadDrawerPin();
   var sh=S.shiftState||null;
   var out='<h2 style="margin-top:0">إعدادات</h2><div class="card">';
   out+='<div class="setrow"><div><b>الشيفت</b><div class="note" style="margin:0">'+(sh&&sh.open?('مفتوح · '+esc(sh.name||'')+' · اتفتح '+esc(sh.at||'')):'مقفول')+'</div></div>'
@@ -804,6 +805,7 @@ function viewSettings(){
      +'<button class="btnp" type="button" data-set="update" style="'+(newer?'background:var(--t);color:#fff;border-color:var(--t)':'')+'">'+(newer?'تحديث متاح':'تحديث')+'</button></div>';
   out+='<div class="setrow"><div><b>الأجهزة</b><div class="note" style="margin:0">الطابعة: '+esc(printerQueue())+' · آي بي: '+esc(printerIp())+'</div></div><button class="btnp" type="button" data-set="printer">تغيير</button></div>';
   out+='<div class="setrow" data-sact="drawer" style="cursor:pointer"><div><b>فتح الدرج</b><div class="note" style="margin:0">يفتح درج الكاش من غير طلب</div></div><span class="note" style="margin:0;color:#0b4a4f;font-weight:800">افتح</span></div>';
+  out+='<div class="setrow"><div><b>منفذ الدرج</b><div class="note" id="dPinNote" style="margin:0">pin '+drawerPin()+' — لو الدرج مش بيفتح جرّب 5</div></div><button class="btnp" type="button" data-set="dpin">تغيير</button></div>';
   out+='<div class="setrow" data-sact="shift" style="cursor:pointer"><div><b>نهاية اليوم</b><div class="note" style="margin:0">تقرير اليوم وإقفاله — من شاشة الشيفت</div></div><span class="note" style="margin:0;color:#0b4a4f;font-weight:800">افتح</span></div>';
   out+='<div class="setrow" data-sact="shift" style="cursor:pointer"><div><b>إغلاق العهدة</b><div class="note" style="margin:0">تسليم الكاش — من شاشة الشيفت</div></div><span class="note" style="margin:0;color:#0b4a4f;font-weight:800">افتح</span></div>';
   out+='</div>'+heldBar();
@@ -823,6 +825,8 @@ function viewSettings(){
         });
         return;
       }
+      if(k==='dpin'){var cur=drawerPin();var v=window.prompt('منفذ الدرج: 2 أو 5',String(cur));if(v===null)return;var n=Number(String(v).trim());if(n!==2&&n!==5){toastMsg('اختار 2 أو 5');return}
+        api('/rest/v1/rpc/pos_set_drawer_pin',{method:'POST',body:{p_pin:n}}).then(function(r){var nn=Number(r);if(nn!==2&&nn!==5)nn=n;try{localStorage.setItem('qeshta.pos.drawer.pin',String(nn))}catch(e){}toastMsg('الدرج على pin '+nn);viewSettings()}).catch(function(){toastMsg('مش قادر أحفظ')});return}
       if(k==='printer'){var q=window.prompt('اسم الطابعة في ويندوز',printerQueue());if(q===null)return;q=q.trim();if(q)setPrinterQueue(q);var ip2=window.prompt('آي بي الطابعة للشبكة (اختياري)',printerIp());if(ip2===null){viewSettings();return}ip2=ip2.trim();if(ip2&&!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip2)){toastMsg('آي بي غلط');viewSettings();return}setPrinterIp(ip2);viewSettings();return}
     };
   });
@@ -1082,6 +1086,7 @@ function viewSettings(){
     }).catch(function(){S.shiftState={open:false};viewSettings()});
     return;
   }
+  loadDrawerPin();
   var sh=S.shiftState||null;
   var out='<h2 style="margin-top:0">إعدادات</h2><div class="card">';
   out+='<div class="setrow"><div><b>الشيفت</b><div class="note" style="margin:0">'+(sh&&sh.open?('مفتوح · '+esc(sh.name||'')+' · اتفتح '+esc(sh.at||'')):'مقفول')+'</div></div>'
@@ -1094,6 +1099,7 @@ function viewSettings(){
      +'<button class="btnp" type="button" data-set="update" style="'+(newer?'background:var(--t);color:#fff;border-color:var(--t)':'')+'">'+(newer?'تحديث متاح':'تحديث')+'</button></div>';
   out+='<div class="setrow"><div><b>الأجهزة</b><div class="note" style="margin:0">الطابعة: '+esc(printerQueue())+' · آي بي: '+esc(printerIp())+'</div></div><button class="btnp" type="button" data-set="printer">تغيير</button></div>';
   out+='<div class="setrow" data-sact="drawer" style="cursor:pointer"><div><b>فتح الدرج</b><div class="note" style="margin:0">يفتح درج الكاش من غير طلب</div></div><span class="note" style="margin:0;color:#0b4a4f;font-weight:800">افتح</span></div>';
+  out+='<div class="setrow"><div><b>منفذ الدرج</b><div class="note" id="dPinNote" style="margin:0">pin '+drawerPin()+' — لو الدرج مش بيفتح جرّب 5</div></div><button class="btnp" type="button" data-set="dpin">تغيير</button></div>';
   out+='<div class="setrow" data-sact="shift" style="cursor:pointer"><div><b>نهاية اليوم</b><div class="note" style="margin:0">تقرير اليوم وإقفاله — من شاشة الشيفت</div></div><span class="note" style="margin:0;color:#0b4a4f;font-weight:800">افتح</span></div>';
   out+='<div class="setrow" data-sact="shift" style="cursor:pointer"><div><b>إغلاق العهدة</b><div class="note" style="margin:0">تسليم الكاش — من شاشة الشيفت</div></div><span class="note" style="margin:0;color:#0b4a4f;font-weight:800">افتح</span></div>';
   out+='</div>'+heldBar();
@@ -1113,6 +1119,8 @@ function viewSettings(){
         });
         return;
       }
+      if(k==='dpin'){var cur=drawerPin();var v=window.prompt('منفذ الدرج: 2 أو 5',String(cur));if(v===null)return;var n=Number(String(v).trim());if(n!==2&&n!==5){toastMsg('اختار 2 أو 5');return}
+        api('/rest/v1/rpc/pos_set_drawer_pin',{method:'POST',body:{p_pin:n}}).then(function(r){var nn=Number(r);if(nn!==2&&nn!==5)nn=n;try{localStorage.setItem('qeshta.pos.drawer.pin',String(nn))}catch(e){}toastMsg('الدرج على pin '+nn);viewSettings()}).catch(function(){toastMsg('مش قادر أحفظ')});return}
       if(k==='printer'){var q=window.prompt('اسم الطابعة في ويندوز',printerQueue());if(q===null)return;q=q.trim();if(q)setPrinterQueue(q);var ip2=window.prompt('آي بي الطابعة للشبكة (اختياري)',printerIp());if(ip2===null){viewSettings();return}ip2=ip2.trim();if(ip2&&!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip2)){toastMsg('آي بي غلط');viewSettings();return}setPrinterIp(ip2);viewSettings();return}
     };
   });
@@ -1553,6 +1561,15 @@ function printerIp(){
 }
 function setPrinterIp(v){try{if(v)localStorage.setItem('qeshta.pos.printer.ip',v);else localStorage.removeItem('qeshta.pos.printer.ip')}catch(e){}}
 function printerQueue(){var v=null;try{v=localStorage.getItem('qeshta.pos.printer.queue')}catch(e){}return v||'XP-80'}
+function drawerPin(){var v=null;try{v=localStorage.getItem('qeshta.pos.drawer.pin')}catch(e){}var n=Number(v);return (n===2||n===5)?n:2}
+function loadDrawerPin(){
+  api('/rest/v1/rpc/pos_drawer_pin',{method:'POST',body:{}}).then(function(v){
+    var n=Number(v);if(n!==2&&n!==5)return;
+    try{localStorage.setItem('qeshta.pos.drawer.pin',String(n))}catch(e){}
+    var el=document.getElementById('dPinNote');
+    if(el)el.textContent='pin '+n+' — لو الدرج مش بيفتح جرّب 5';
+  }).catch(function(){});
+}
 function setPrinterQueue(v){try{if(v)localStorage.setItem('qeshta.pos.printer.queue',v);else localStorage.removeItem('qeshta.pos.printer.queue')}catch(e){}}
 function escposBytes(cv){
   var ctx=cv.getContext('2d'),w=cv.width,h=cv.height,img=ctx.getImageData(0,0,w,h).data;
@@ -1783,15 +1800,18 @@ function openDrawer(){
   api('/rest/v1/rpc/pos_print_job',{method:'POST',body:body}).then(function(jid){
     if(typeof jid!=='string'||jid.length<10){toastMsg('مش قادر أفتح الدرج');return}
     api('/rest/v1/rpc/pos_log_drawer',{method:'POST',body:{p_shift:null}}).catch(function(){});
-    var tries=0;
+    var tries=0,done=false;
+    toastMsg('ببعت أمر فتح الدرج...');
     var t=setInterval(function(){
+      if(done)return;
       tries++;
-      api('/rest/v1/print_jobs?id=eq.'+jid+'&select=status').then(function(rows){
+      api('/rest/v1/print_jobs?id=eq.'+jid+'&select=status,last_error').then(function(rows){
         var rr=rows&&rows[0];
-        if(rr&&rr.status==='printed'){clearInterval(t);toastMsg('الدرج اتفتح ✓')}
-        else if(rr&&rr.status==='failed'){clearInterval(t);toastMsg('الدرج مافتحش — الطابعة رفضت')}
-        else if(tries>=8){clearInterval(t);toastMsg('الدرج مافتحش — اتأكد من الطابعة')}
-      }).catch(function(){if(tries>=8)clearInterval(t)});
+        if(rr&&rr.status==='printed'){done=true;clearInterval(t);toastMsg('الدرج اتفتح ✓');return}
+        if(rr&&rr.status==='failed'){done=true;clearInterval(t);toastMsg('الدرج مافتحش — الطابعة مش بترد');return}
+        if(tries===3&&!done){toastMsg('الدرج مستني — الطابعة مش بترد')}
+        if(tries>=10){done=true;clearInterval(t);toastMsg('الدرج مافتحش — الطابعة مش بترد')}
+      }).catch(function(){if(tries>=10){done=true;clearInterval(t);toastMsg('الدرج مافتحش — الطابعة مش بترد')}});
     },1200);
   }).catch(function(e){try{console.warn('[drawer]',e&&e.message)}catch(x){};toastMsg('مش قادر أفتح الدرج')});
 }
