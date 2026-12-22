@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2782">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2783">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -288,7 +288,7 @@ label,.note{font-weight:400!important;font-size:12.5px!important;line-height:1.6
 #smCards>div{width:100%}
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-22.2782";(function(){var KEY="qsh.app.gate";function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD)return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v)return;hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
+<body><script>var QSH_APP_BUILD="2026-12-22.2783";(function(){var KEY="qsh.app.gate";function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD)return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v)return;hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
 <script>(function(){var el=document.getElementById('qsLaunch');if(!el)return;var done=false;function hide(){if(done)return;done=true;el.classList.add('qsL-out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},420)}setTimeout(hide,1050);addEventListener('pagehide',hide);document.addEventListener('visibilitychange',function(){if(document.hidden)hide()})})();</script>
 
@@ -1195,10 +1195,15 @@ function viewBranches(){
             show('جهاز الطباعة مش متصل — برنامج البريدج مش شغال على كمبيوتر الفرع، أو الفرع مش مفتوح. شغّل البريدج وجرّب تاني.',(k?'bad':'bad'));
             return null;
           }
+          var qn=String((k==='kitchen'?(br.kitchen_name||''):(br.printer_name||''))).trim();
+          var pt=String((k==='kitchen'?br.kitchen_port:br.printer_port)||'9100');
           var rows=[{t:'c',a:'قشطة',sz:36,b:1},{t:'c',a:(k==='kitchen'?'تجربة طباعة — مطبخ':'تجربة طباعة — كاشير'),sz:24,b:1},{t:'hr'},
-            {t:'lr',a:'الفرع',l:esc((document.querySelector('[data-tp="'+bid+'"]')?x.closest('tr').children[0].innerText:''))},
+            {t:'lr',a:'الفرع',l:String(br.name_ar||'')},
+            {t:'lr',a:'الطابعة',l:qn||'—'},
             {t:'lr',a:'الآي بي',l:ip},
-            {t:'lr',a:'الوقت',l:new Date().toLocaleString('ar-EG')},{t:'hr'}];
+            {t:'lr',a:'البورت',l:pt},
+            {t:'lr',a:'الوقت',l:new Date().toLocaleString('ar-EG')},{t:'hr'},
+            {t:'c',a:'النتيجة: نجح — الأمر وصل للطابعة',sz:22},{t:'c',a:'لو الورقة دي في إيدك يبقى المسار سليم',sz:20}];
           return printJob(k==='kitchen'?'kitchen':'test',null,bid,null,rcCanvas(rows),false,function(st2){
             if(st2&&st2.state==='sending')show('بيبعت الأمر للطابعة...','note');
             if(st2&&st2.state==='pending')show('الأمر وصل البريدج — مستني رد الطابعة...','note');
