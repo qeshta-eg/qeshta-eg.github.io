@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4508">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4509">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2564,20 +2564,23 @@ function showDayReport(d){
     '<div class="kpi"><small>محفظة</small><b>'+money(d.wallet_sales)+'</b></div>'+
     '<div class="kpi"><small>خصومات</small><b>'+money(d.discounts)+'</b></div>'+
     '<div class="kpi"><small>مرتجعات</small><b id="refKpi3">'+money(d.refunds)+'</b></div></div>'+
-    '<div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap"><button class="btn" id="bPrintD2" type="button" style="flex:1;min-width:120px">اطبع التقرير تاني</button><button class="btn sec" id="bReopenD" type="button" style="flex:1;min-width:120px">إعادة فتح اليوم</button><button class="btn red" id="bNewD3" type="button" style="flex:1;min-width:120px">افتح شيفت جديد</button><button class="btn sec" id="bBackD2" type="button" style="flex:1;min-width:120px">رجوع للمنيو</button></div>'+
+    
     ((d.shift_rows||[]).length?'<h3 style="margin:14px 0 4px">تفصيل الورديات</h3><div class="scroll"><table><tr><th>الوردية</th><th>الكاشير</th><th>الطلبات</th><th>الإجمالي</th></tr>'+
       d.shift_rows.map(function(r){return '<tr><td>'+esc(r.name||'')+'</td><td>'+esc(r.cashier||'')+'</td><td>'+nf(r.orders)+'</td><td>'+money(r.total)+'</td></tr>'}).join('')+'<tr style="background:#f4fbfb"><td colspan="3"><b>إجمالي اليوم</b></td><td><b>'+money(d.total_sales)+'</b></td></tr></table></div>':'')+
     '<div id="dpst" class="note">بيبعت التقرير للطابعة...</div>'+
     '<button class="btn" id="bPrintD" type="button">اطبع التقرير تاني</button>'+
     '<button class="btn red" id="bNewD2" type="button" style="margin-top:8px">افتح شيفت جديد</button>'+
-    '<button class="btn sec" id="bBackD" type="button" style="margin-top:8px">رجوع للمنيو</button></div>'+'<div style="position:fixed;left:0;right:0;bottom:0;z-index:80;background:#fff;border-top:1px solid #e2e8e7;padding:8px 10px;display:flex;gap:8px;box-shadow:0 -4px 12px rgba(11,74,79,.10)"><button class="btn" id="bFixP" type="button" style="flex:1;margin:0;min-width:0">اطبع التقرير تاني</button><button class="btn red" id="bFixN" type="button" style="flex:1;margin:0;min-width:0">افتح شيفت جديد</button><button class="btn sec" id="bFixB" type="button" style="flex:1;margin:0;min-width:0">رجوع للمنيو</button></div>';
+    '<button class="btn sec" id="bBackD" type="button" style="margin-top:8px">رجوع للمنيو</button></div>';
   body(h);
   document.querySelector('.shx').onclick=function(){setTab('sale');render()};
   $('bBackD').onclick=function(){setTab('sale');render()};
   $('bNewD2').onclick=function(){dayClear();closedClear();viewShift()};
-  $('bBackD2').onclick=function(){setTab('sale');render()};
-  $('bNewD3').onclick=function(){dayClear();closedClear();viewShift()};
-  $('bPrintD2').onclick=function(){printDayReport(d,d.__pref||0)};
+  var h_bBackD2=$('bBackD2');
+  if(h_bBackD2)h_bBackD2.onclick=function(){setTab('sale');render()};
+  var h_bNewD3=$('bNewD3');
+  if(h_bNewD3)h_bNewD3.onclick=function(){dayClear();closedClear();viewShift()};
+  var h_bPrintD2=$('bPrintD2');
+  if(h_bPrintD2)h_bPrintD2.onclick=function(){printDayReport(d,d.__pref||0)};
   if($('bReopenD'))$('bReopenD').onclick=function(){reopenDay(this)};
   if($('bFixP'))$('bFixP').onclick=function(){printDayReport(d,d.__pref||0)};
   if($('bFixN'))$('bFixN').onclick=function(){dayClear();closedClear();viewShift()};
