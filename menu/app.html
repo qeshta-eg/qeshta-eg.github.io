@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.1800">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.1900">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -2361,9 +2361,12 @@ function orderDetail(id){
 }
 function viewOrders(){
   api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order').then(function(brs){
-    api('/rest/v1/orders?select=id,order_no,call_no,created_at,total,discount_total,payment_method,status,channel,branch_id,customer_name,customer_phone,branches(name_ar),cashier:profiles!cashier_id(full_name)&order=created_at.desc&limit=1000').then(function(all){
+    Promise.all([api('/rest/v1/orders?select=id,order_no,call_no,created_at,total,discount_total,payment_method,status,channel,branch_id,customer_name,customer_phone,branches(name_ar),cashier:profiles!cashier_id(full_name)&order=created_at.desc&limit=1000'),api('/rest/v1/order_refunds?select=order_id,amount,reason,created_at').catch(function(){return []})]).then(function(rr){
+      var all=rr[0],refs=rr[1]||[];
       var rows=all||[];
-      var tabs=[['all','الكل'],['done','تم'],['active','نشط'],['cancel','ملغي']];
+      var refMap={},refCnt={};
+      refs.forEach(function(x){refMap[x.order_id]=(refMap[x.order_id]||0)+Number(x.amount||0);refCnt[x.order_id]=(refCnt[x.order_id]||0)+1});
+      var tabs=[['all','الكل'],['done','تم'],['active','مستمر'],['refund','مرتجع'],['cancel','ملغي']];
       var today=cairoDay(new Date());
       function match(o){
         var st=(o.status||'').toLowerCase();
@@ -2371,6 +2374,7 @@ function viewOrders(){
         if(OQ.tab==='done'&&!(st==='completed'||st==='paid'||st==='done'||st==='delivered'))return false;
         if(OQ.tab==='active'&&!(st==='new'||st==='pending'||st==='preparing'||st==='ready'||st==='active'))return false;
         if(OQ.tab==='cancel'&&!(st==='canceled'||st==='cancelled'))return false;
+        if(OQ.tab==='refund'&&!(st==='refunded'||st==='returned'))return false;
         if(OQ.cc&&o.channel!=='callcenter')return false;
         if(OQ.branch&&o.branch_id!==OQ.branch)return false;
         if(OQ.day&&d!==OQ.day)return false;
@@ -2399,7 +2403,7 @@ function viewOrders(){
           if(ost==='new'||ost==='pending'||ost==='preparing'||ost==='ready'||ost==='active'){
             act='<button class="mini" data-close="'+o.id+'" data-st="completed" style="border-color:#1e8449;color:#1e8449">تم</button><button class="mini" data-close="'+o.id+'" data-st="canceled" style="border-color:#c0392b;color:#c0392b">ملغي</button>';
           }
-          h+='<tr data-orow="'+o.id+'" style="cursor:pointer"><td dir="ltr" style="text-align:right">'+esc(o.order_no)+'</td><td>'+esc(o.call_no||'—')+'</td><td>'+esc((o.branches&&o.branches.name_ar)||'—')+'</td><td>'+esc(cust)+'</td><td>'+esc(ordStatusAr(o.status))+'</td><td><b>'+money(o.total)+'</b></td><td>'+act+' <button class="mini" data-o="'+o.id+'">تفاصيل</button></td></tr><tr id="od'+o.id+'" class="hide"><td colspan="7" class="dt"></td></tr>';
+          h+='<tr data-orow="'+o.id+'" style="cursor:pointer"><td dir="ltr" style="text-align:right">'+esc(o.order_no)+'</td><td>'+esc(o.call_no||'—')+'</td><td>'+esc((o.branches&&o.branches.name_ar)||'—')+'</td><td>'+esc(cust)+'</td><td>'+esc(ordStatusAr(o.status))+'</td><td><b>'+money(o.total)+'</b>'+(refMap[o.id]?'<br><small style="color:#c0392b;font-weight:800">مرتجع '+money(refMap[o.id])+'</small>':'')+'</td><td>'+act+' <button class="mini" data-o="'+o.id+'">تفاصيل</button></td></tr><tr id="od'+o.id+'" class="hide"><td colspan="7" class="dt"></td></tr>';
         });
         h+='</table></div>';
         h+='<div class="opager"><button class="mini" id="oPrev"'+(OQ.page===0?' disabled':'')+'>السابق</button><span class="note">صفحة '+(OQ.page+1)+' من '+pages+' · '+list.length+' طلب</span><button class="mini" id="oNext"'+(OQ.page>=pages-1?' disabled':'')+'>التالي</button></div>';
