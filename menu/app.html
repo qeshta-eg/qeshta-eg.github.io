@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2717">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2718">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1649,8 +1649,9 @@ function smBounds(d){
   var end=new Date(d+'T00:00:00Z');
   var days=(SUM.period==='week')?7:((SUM.period==='month')?30:1);
   var start=new Date(end.getTime()-(days-1)*864e5);
-  var endEx=new Date(end.getTime()+864e5);
-  return {from:smIso(start),to:smIso(endEx),days:days,end:d};
+  var from=new Date(start.getTime()+9*3600e3);
+  var to=new Date(end.getTime()+86400e3+3600e3);
+  return {from:from.toISOString(),to:to.toISOString(),days:days,end:d,d0:smIso(start),d1:d};
 }
 function smFetch(from,to){
   var bq=(S.prof&&S.prof.branch_id)?('&branch_id=eq.'+S.prof.branch_id):'';
@@ -1678,10 +1679,11 @@ function smFetch(from,to){
       var t=new Date(o.created_at);
       if(!isNaN(t.getTime())){
         var hh=new Date(t.getTime()+2*3600e3).getUTCHours();
-        var b=Math.floor(hh/3); if(b<0||b>7)b=0;
-        out.bk[b]++;
+        var ofs=(((hh-11)+24)%24); var b=(ofs<=15)?Math.floor(ofs/2):-1;
+        if(b>=0)out.bk[b]++;
         out.hr[hh]+=Number(o.total||0);
         var ot=String(o.order_type||'').toLowerCase();
+        if(b<0)return;
         if(ot==='delivery')out.tb.delivery[b]++;
         else if(ot==='pickup')out.tb.pickup[b]++;
         else if(ot==='dinein'||ot==='dine_in'||ot==='dine-in')out.tb.dinein[b]++;
@@ -1739,7 +1741,7 @@ function smTypeChart(cur,prev){
     }).join(' ');
     return '<polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="2"'+(dash?' stroke-dasharray="5 4" opacity=".55"':'')+'/>';
   };
-  var lbl=['12ص','3ص','6ص','9ص','12م','3م','6م','9م'];
+  var lbl=['11ص','1م','3م','5م','7م','9م','11م','1ص'];
   var ticks=lbl.map(function(t,i){var x=pad+(W-2*pad)*(i/7);return '<text x="'+x+'" y="'+(H-1)+'" font-size="9" text-anchor="middle" fill="#7b8b8a">'+t+'</text>'}).join('');
   var svg='<svg viewBox="0 0 '+W+' '+(H+12)+'" style="width:100%;height:auto;direction:ltr">';
   series.forEach(function(sr){
@@ -1766,7 +1768,7 @@ function smHourOrder(cur,prev){
   return out.length?out:null;
 }
 function smHourChart(cur,prev){
-  var order=smHourOrder(cur,prev)||[13,14,15,16,17,18,19,20,21,22,23,0,1,2,3,4,5,6,7,8,9,10,11,12];
+  var order=[11,12,13,14,15,16,17,18,19,20,21,22,23,0,1,2,3];
   var W=760,H=130,pad=10,bw=(W-2*pad)/order.length;
   var max=0;
   order.forEach(function(h){
@@ -1821,7 +1823,7 @@ function viewSummary(){
   body(h);
   bindSub();
   var b=smBounds();
-  $('smRange').textContent='من '+b.from+' إلى '+smIso(new Date(new Date(b.to).getTime()-864e5))+(S.prof&&S.prof.branch_id?(' · فرع '+(S.prof.branches&&S.prof.branches.name_ar||'')):' · كل الفروع');
+  $('smRange').textContent='من '+b.d0+' إلى '+b.d1+' (شيفت 11ص → 3ص)'+(S.prof&&S.prof.branch_id?(' · فرع '+(S.prof.branches&&S.prof.branches.name_ar||'')):' · كل الفروع');
   Array.prototype.forEach.call(document.querySelectorAll('[data-sm]'),function(x){x.onclick=function(){SUM.period=x.getAttribute('data-sm');viewSummary()}});
   $('smDate').onchange=function(){SUM.date=this.value||cairoDay(new Date());viewSummary()};
   $('smCmp').onchange=function(){SUM.cmp=this.checked;if(SUM.cmp&&!SUM.cmpDate)SUM.cmpDate=smIso(new Date(new Date((SUM.date||cairoDay(new Date()))+'T00:00:00Z').getTime()-(SUM.period==='week'?7:((SUM.period==='month')?30:1))*864e5));viewSummary()};
