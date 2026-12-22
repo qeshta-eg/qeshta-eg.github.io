@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2731">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2732">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -2912,24 +2912,6 @@ function orderDetail(id){
     if($('odX'))$('odX').onclick=closeModal;
   }).catch(function(e){modal('<div class="err">'+esc(arErr(e))+'</div>')});
 }
-function refundOrder(id,no,total,already,brId,brName){
-  if(!confirm('تحوّل الطلب '+no+' إلى مرتجع؟'))return;
-  api('/rest/v1/rpc/pos_refund_dash',{method:'POST',body:{p_order:id}})
-    .then(function(r){
-      toast('الطلب '+no+' بقى مرتجع — '+money((r&&r.amount)||total));
-      try{
-        var rows=[{t:'c',a:'قشطة',sz:36,b:1},{t:'c',a:'مرتجع',sz:26,b:1},{t:'hr'},
-          {t:'lr',a:'رقم الطلب',l:esc(no||'')},
-          {t:'lr',a:'الفرع',l:esc(brName||'')},
-          {t:'lr',a:'المبلغ المُرجع',l:money((r&&r.amount)||total)},
-          {t:'lr',a:'التاريخ',l:new Date().toLocaleString('ar-EG')},
-          {t:'hr'},{t:'c',a:'توقيع المدير: ________',sz:18}];
-        printJob('refund',id,brId||null,null,rcCanvas(rows),false,function(){});
-      }catch(e){}
-      setTimeout(function(){try{viewOrders()}catch(e){}},300);
-    })
-    .catch(function(e){alert(arErr(e))});
-}
 function bizDay(ts){
   if(!ts)return '';
   var t=new Date(ts);if(isNaN(t.getTime()))return String(ts).slice(0,10);
@@ -2985,9 +2967,6 @@ function viewOrders(){
           if(ost==='new'||ost==='pending'||ost==='preparing'||ost==='ready'||ost==='active'){
             act='<button class="mini" data-close="'+o.id+'" data-st="completed" style="border-color:#1e8449;color:#1e8449">تم</button><button class="mini" data-close="'+o.id+'" data-st="canceled" style="border-color:#c0392b;color:#c0392b">ملغي</button>';
           }
-          if((isMgr()||can('refund'))&&ost!=='canceled'&&ost!=='new'&&ost!=='pending'&&ost!=='preparing'&&ost!=='ready'){
-            act+='<button class="mini" data-rf="'+o.id+'" data-rfno="'+esc(o.order_no||'')+'" data-rftot="'+Number(o.total||0)+'" data-rfpaid="'+Number(refMap[o.id]||0)+'" data-rfbr="'+esc(o.branch_id||'')+'" data-rfbn="'+esc((o.branches&&o.branches.name_ar)||'')+'" style="border-color:#b03a2e;color:#b03a2e">مرتجع</button>';
-          }
           var refNote=refMap[o.id]?('<br><small style="color:#c0392b;font-weight:800">مرتجع '+money(refMap[o.id])+(refAt[o.id]?(' · '+tm(refAt[o.id])):'')+'</small>'):'';
           h+='<tr data-orow="'+o.id+'" style="cursor:pointer"><td dir="ltr" style="text-align:right">'+esc(o.order_no)+'</td><td>'+esc(o.call_no||'—')+'</td><td>'+esc((o.branches&&o.branches.name_ar)||'—')+'</td><td>'+esc(cust)+'</td><td>'+esc(ordStatusAr(o.status))+'</td><td><b>'+money(o.total)+'</b>'+refNote+'</td><td>'+act+' <button class="mini" data-o="'+o.id+'">تفاصيل</button></td></tr><tr id="od'+o.id+'" class="hide"><td colspan="7" class="dt"></td></tr>';
         });
@@ -3003,7 +2982,6 @@ function viewOrders(){
         if(mm&&!mm.classList.contains('hide'))return;
         viewOrders();
       },20000);
-      Array.prototype.forEach.call(document.querySelectorAll('[data-rf]'),function(b){b.onclick=function(e){e.stopPropagation();refundOrder(b.dataset.rf,b.dataset.rfno,Number(b.dataset.rftot||0),Number(b.dataset.rfpaid||0),b.dataset.rfbr,b.dataset.rfbn)}});
       Array.prototype.forEach.call(document.querySelectorAll('[data-close]'),function(b){b.onclick=function(){
         var id=b.getAttribute('data-close'),stt=b.getAttribute('data-st');
         var lbl=b.textContent;b.disabled=true;b.textContent='...';
