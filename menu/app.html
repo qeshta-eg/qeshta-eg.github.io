@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.1330">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.1700">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -2490,7 +2490,7 @@ function viewMenu(){
   Promise.all([
     api('/rest/v1/categories?select=id,name_ar,active,sort_order,branch_ids,image_url&order=sort_order'),
     api('/rest/v1/groups?select=id,category_id,name_ar,active,sort_order&order=sort_order'),
-    api('/rest/v1/items?select=id,group_id,name_ar,unit,price,active,image_url,sort_order&order=sort_order&limit=1000'),
+    api('/rest/v1/items?select=id,group_id,name_ar,unit,price,active,image_url,sort_order,flavors&order=sort_order&limit=1000'),
     api('/rest/v1/branches?select=id,name_ar&active=eq.true&order=sort_order'),
     api('/rest/v1/item_prices?select=item_id,branch_id,price')
   ]).then(function(r){
@@ -2863,6 +2863,8 @@ function editItem(id,items,brs,prs){
   h+='<div style="display:flex;gap:10px;align-items:center"><img id="mImg" class="thumb sm" src="'+esc(itemPhoto(it))+'" style="'+(it.image_url?'':'display:none')+'"><label class="mini" style="flex:1;text-align:center;display:flex;align-items:center;justify-content:center;margin:0;font-weight:700;cursor:pointer">اختار صورة<input type="file" id="mFile" accept="image/*" style="display:none"></label></div>';
   h+='<label>الاسم</label><input id="mN" value="'+esc(it.name_ar)+'">';
   h+='<div class="row2"><div><label>السعر</label><input id="mP" type="number" step="0.5" min="0" dir="ltr" value="'+it.price+'"></div><div><label>الوحدة</label><select id="mU"><option value="piece"'+(it.unit!=='kilo'?' selected':'')+'>قطعة</option><option value="kilo"'+(it.unit==='kilo'?' selected':'')+'>كيلو (بالوزن)</option></select></div></div>';
+  h+='<label>الطعم (Flavor) — اختياري</label><input id="mFl" dir="rtl" value="'+esc((it.flavors||[]).join(', '))+'" placeholder="مكسرات, مانجو, فراولة">';
+  h+='<div class="note" style="margin:0 0 12px">لو كتبت أطعم هنا، الكاشير بيسأل «اختار الطعم» قبل ما الصنف يدخل السلة، والطعم بيتطبع مع الصنف. افصل بينهم بفاصلة. سيبها فاضية للأصناف العادية.</div>';
   h+='<label class="cb" style="margin-top:14px"><input type="checkbox" id="mA"'+(it.active?' checked':'')+'> شغال في البيع</label>';
   window.__MABASE=!!it.active;
   h+='<div id="mErr" class="err hide"></div><button class="btn" id="mSave">احفظ</button>';
@@ -2881,7 +2883,8 @@ function editItem(id,items,brs,prs){
     var pImg=f?uploadPhoto(id,f):Promise.resolve(it.image_url||null);
     pImg.then(function(url){
       var wantActive=$('mA').checked;
-      return api('/rest/v1/items?id=eq.'+id,{method:'PATCH',body:{name_ar:nm,price:pr,unit:$('mU').value,image_url:url,updated_at:new Date().toISOString()}})
+      var fl=(($('mFl')&&$('mFl').value)||'').split(/[,،\n]+/).map(function(x){return x.trim()}).filter(function(x){return !!x});
+      return api('/rest/v1/items?id=eq.'+id,{method:'PATCH',body:{name_ar:nm,price:pr,unit:$('mU').value,image_url:url,flavors:(fl.length?fl:null),updated_at:new Date().toISOString()}})
         .then(function(){
           if(wantActive===window.__MABASE)return null;
           return api('/rest/v1/rpc/pos_item_action',{method:'POST',body:{p_item_id:id,p_action:(wantActive?'unarchive':'archive')}});
