@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2780">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2781">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -3965,7 +3965,7 @@ function viewMenu(){
         gi.filter(function(i){return i.active!==false}).forEach(function(i,k){
           h+='<div class="itcard'+(i.active?'':' off')+'">'+
              '<div class="iord"><button data-iu="'+i.id+'"'+''+' aria-label="فوق">▲</button><button data-idn="'+i.id+'"'+''+' aria-label="تحت">▼</button></div>'+
-             '<button class="itopen" data-e="'+i.id+'">'+(i.image_url?'<img class="thumb" src="'+esc(i.image_url)+'">':'')+'<b>'+esc(i.name_ar)+'</b><span class="pr">'+money(i.price)+(i.unit==='kilo'?' <small>/ كيلو</small>':'')+'</span></button></div>';
+             '<button class="itopen" data-e="'+i.id+'">'+(i.image_url?'<img src="'+esc(i.image_url)+'" style="width:100%;height:110px;object-fit:cover;border-radius:10px;margin-bottom:6px;display:block">':'')+'<b>'+esc(i.name_ar)+'</b><span class="pr">'+money(i.price)+(i.unit==='kilo'?' <small>/ كيلو</small>':'')+'</span></button></div>';
         });
         if(!gi.filter(function(i){return i.active!==false}).length)h+='<div class="note">مفيش أصناف ظاهرة في القسم ده.</div>';
         h+='</div>';
@@ -4039,7 +4039,7 @@ function viewMenu(){
       if(!live.length)return;
       h+='<h2 style="margin-top:18px">'+esc(g.name_ar)+' <small class="note">('+live.length+') · '+esc(nameOf[g.category_id]||'')+'</small></h2><div class="itgrid">';
       live.forEach(function(i){
-        h+='<div class="itcard'+(i.active?'':' off')+'"><button class="itopen" data-e="'+i.id+'">'+(i.image_url?'<img class="thumb" src="'+esc(i.image_url)+'">':'')+'<b>'+esc(i.name_ar)+'</b><span class="pr">'+money(i.price)+(i.unit==='kilo'?' <small>/ كيلو</small>':'')+'</span></button></div>';
+        h+='<div class="itcard'+(i.active?'':' off')+'"><button class="itopen" data-e="'+i.id+'">'+(i.image_url?'<img src="'+esc(i.image_url)+'" style="width:100%;height:110px;object-fit:cover;border-radius:10px;margin-bottom:6px;display:block">':'')+'<b>'+esc(i.name_ar)+'</b><span class="pr">'+money(i.price)+(i.unit==='kilo'?' <small>/ كيلو</small>':'')+'</span></button></div>';
       });
       h+='</div>';
     });
