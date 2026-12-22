@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4200">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4300">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.4200';
+var QSH_BUILD='2026-12-22.4300';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -507,6 +507,13 @@ function scrollRestore(){
 }
 try{window.addEventListener('scroll',function(){if(_scT)return;_scT=setTimeout(function(){_scT=null;scrollSave()},350)},true)}catch(e){}
 try{window.addEventListener('beforeunload',function(){scrollSave()})}catch(e){}
+try{document.addEventListener('click',function(e){
+  var t=e.target;while(t&&t!==document&&!(t.getAttribute&&t.getAttribute('data-sact')))t=t.parentNode;
+  if(!t||t===document||!t.getAttribute)return;
+  var a=t.getAttribute('data-sact');
+  if(a==='drawer'){try{openDrawer()}catch(x){}}
+  else if(a==='shift'){setTab('shift');render()}
+},true)}catch(e){}
 function doRefresh(){
   try{localStorage.setItem('qeshta.refreshed.at',String(Date.now()))}catch(e){}
   try{
@@ -794,9 +801,9 @@ function viewSettings(){
   out+='<div class="setrow"><div><b>نسخة التطبيق</b><div class="note" style="margin:0">إنت شغال على نسخة '+esc(curB)+(newer?' · فيه نسخة أحدث ('+esc(QSH.latest)+')':'')+'</div></div>'
      +'<button class="btnp" type="button" data-set="update" style="'+(newer?'background:var(--t);color:#fff;border-color:var(--t)':'')+'">'+(newer?'تحديث متاح':'تحديث')+'</button></div>';
   out+='<div class="setrow"><div><b>الأجهزة</b><div class="note" style="margin:0">الطابعة: '+esc(printerQueue())+' · آي بي: '+esc(printerIp())+'</div></div><button class="btnp" type="button" data-set="printer">تغيير</button></div>';
-  out+='<div class="setrow"><div><b>فتح الدرج</b><div class="note" style="margin:0">فتح الدرج من غير طلب — لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
-  out+='<div class="setrow"><div><b>نهاية اليوم</b><div class="note" style="margin:0">لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
-  out+='<div class="setrow"><div><b>إغلاق العهدة</b><div class="note" style="margin:0">لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
+  out+='<div class="setrow" data-sact="drawer" style="cursor:pointer"><div><b>فتح الدرج</b><div class="note" style="margin:0">يفتح درج الكاش من غير طلب</div></div><span class="note" style="margin:0;color:#0b4a4f;font-weight:800">افتح</span></div>';
+  out+='<div class="setrow" data-sact="shift" style="cursor:pointer"><div><b>نهاية اليوم</b><div class="note" style="margin:0">تقرير اليوم وإقفاله — من شاشة الشيفت</div></div><span class="note" style="margin:0;color:#0b4a4f;font-weight:800">افتح</span></div>';
+  out+='<div class="setrow" data-sact="shift" style="cursor:pointer"><div><b>إغلاق العهدة</b><div class="note" style="margin:0">تسليم الكاش — من شاشة الشيفت</div></div><span class="note" style="margin:0;color:#0b4a4f;font-weight:800">افتح</span></div>';
   out+='</div>'+heldBar();
   body(out);bindHeldBar();
   Array.prototype.forEach.call(document.querySelectorAll('[data-set]'),function(b){
@@ -1084,9 +1091,9 @@ function viewSettings(){
   out+='<div class="setrow"><div><b>نسخة التطبيق</b><div class="note" style="margin:0">إنت شغال على نسخة '+esc(curB)+(newer?' · فيه نسخة أحدث ('+esc(QSH.latest)+')':'')+'</div></div>'
      +'<button class="btnp" type="button" data-set="update" style="'+(newer?'background:var(--t);color:#fff;border-color:var(--t)':'')+'">'+(newer?'تحديث متاح':'تحديث')+'</button></div>';
   out+='<div class="setrow"><div><b>الأجهزة</b><div class="note" style="margin:0">الطابعة: '+esc(printerQueue())+' · آي بي: '+esc(printerIp())+'</div></div><button class="btnp" type="button" data-set="printer">تغيير</button></div>';
-  out+='<div class="setrow"><div><b>فتح الدرج</b><div class="note" style="margin:0">فتح الدرج من غير طلب — لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
-  out+='<div class="setrow"><div><b>نهاية اليوم</b><div class="note" style="margin:0">لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
-  out+='<div class="setrow"><div><b>إغلاق العهدة</b><div class="note" style="margin:0">لسه</div></div><span class="note" style="margin:0">قريب</span></div>';
+  out+='<div class="setrow" data-sact="drawer" style="cursor:pointer"><div><b>فتح الدرج</b><div class="note" style="margin:0">يفتح درج الكاش من غير طلب</div></div><span class="note" style="margin:0;color:#0b4a4f;font-weight:800">افتح</span></div>';
+  out+='<div class="setrow" data-sact="shift" style="cursor:pointer"><div><b>نهاية اليوم</b><div class="note" style="margin:0">تقرير اليوم وإقفاله — من شاشة الشيفت</div></div><span class="note" style="margin:0;color:#0b4a4f;font-weight:800">افتح</span></div>';
+  out+='<div class="setrow" data-sact="shift" style="cursor:pointer"><div><b>إغلاق العهدة</b><div class="note" style="margin:0">تسليم الكاش — من شاشة الشيفت</div></div><span class="note" style="margin:0;color:#0b4a4f;font-weight:800">افتح</span></div>';
   out+='</div>'+heldBar();
   body(out);bindHeldBar();
   Array.prototype.forEach.call(document.querySelectorAll('[data-set]'),function(b){
