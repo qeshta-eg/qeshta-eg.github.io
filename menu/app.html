@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2732">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2733">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1224,7 +1224,82 @@ function loadCallPrices(){
   }).catch(function(){CF.prices={}});
 }
 function callPrice(it){return CF.prices[it.id]!=null?CF.prices[it.id]:Number(it.price)}
+var CCF={br:'',cat:'',tab:'today',q:''};
 function viewCall(){
+  var h='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px">'+
+    '<h2 style="margin:0">مركز الاتصال</h2>'+
+    '<input id="ccQ" placeholder="ابحث بالعميل أو رقم الطلب" style="max-width:300px;margin:0" value="'+esc(CCF.q)+'">'+
+    '<button class="btn" id="ccNew" type="button" style="margin:0;max-width:280px">طلب جديد لمركز الاتصال</button></div>'+
+    '<div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin:0 0 10px">'+
+    '<div><label style="margin:0 0 4px">الفرع</label><select id="ccBr" style="min-width:170px"><option value="">كل الفروع</option></select></div>'+
+    '<div><label style="margin:0 0 4px">القسم</label><select id="ccCat" style="min-width:170px"><option value="">كل الأقسام</option></select></div>'+
+    '<button class="mini" id="ccGo" type="button" style="margin-bottom:2px">تصفية</button></div>'+
+    '<div class="mtabs"><button type="button" data-cct="today" class="'+(CCF.tab==='today'?'on':'')+'">طلبات اليوم</button><button type="button" data-cct="edit" class="'+(CCF.tab==='edit'?'on':'')+'">طلبات التعديل</button></div>'+
+    '<div id="ccBoard"><div class="note">بيحسب...</div></div>';
+  body(h);
+  var q=$('ccQ');if(q)q.oninput=function(){CCF.q=this.value||''};
+  if($('ccGo'))$('ccGo').onclick=function(){viewCall()};
+  if($('ccNew'))$('ccNew').onclick=function(){viewCallNew()};
+  Array.prototype.forEach.call(document.querySelectorAll('[data-cct]'),function(b){b.onclick=function(){CCF.tab=b.getAttribute('data-cct');viewCall()}});
+  var b0=smBounds();
+  Promise.all([
+    api('/rest/v1/branches?select=id,name_ar&active=eq.true&order=sort_order').catch(function(){return []}),
+    api('/rest/v1/categories?select=id,name_ar&order=sort_order').catch(function(){return []}),
+    api('/rest/v1/orders?select=id,order_no,call_no,created_at,total,discount_total,status,channel,branch_id,customer_name,customer_phone,branches(name_ar)&channel=eq.callcenter&created_at=gte.'+b0.from+'&created_at=lt.'+b0.to+'&order=created_at.desc&limit=2000').catch(function(){return null}),
+    api('/rest/v1/order_items?select=order_id,item_id&limit=20000').catch(function(){return null}),
+    api('/rest/v1/items?select=id,category_id&limit=5000').catch(function(){return null})
+  ]).then(function(r){
+    var brs=r[0]||[],cats=r[1]||[],os=r[2],ois=r[3],its=r[4];
+    var sbr=$('ccBr'),sca=$('ccCat');
+    if(sbr)sbr.innerHTML='<option value="">كل الفروع</option>'+brs.map(function(x){return '<option value="'+x.id+'"'+(CCF.br===x.id?' selected':'')+'>'+esc(x.name_ar||'')+'</option>'}).join('');
+    if(sca)sca.innerHTML='<option value="">كل الأقسام</option>'+cats.map(function(x){return '<option value="'+x.id+'"'+(CCF.cat===x.id?' selected':'')+'>'+esc(x.name_ar||'')+'</option>'}).join('');
+    if(sbr)sbr.onchange=function(){CCF.br=this.value||'';viewCall()};
+    if(sca)sca.onchange=function(){CCF.cat=this.value||'';viewCall()};
+    var host=$('ccBoard');
+    if(!host)return;
+    if(CCF.tab==='edit'){
+      host.innerHTML='<div class="card" style="padding:16px"><div class="note">مفيش طلبات تعديل — الحالة دي مش متتبَّعة عندنا لسه.</div></div>';
+      return;
+    }
+    if(!os){host.innerHTML='<div class="err">مش قادر أقرا طلبات مركز الاتصال دلوقتي، جرّب تحديث.</div>';return}
+    var catOf={};(its||[]).forEach(function(x){catOf[x.id]=x.category_id});
+    var ordCats={};
+    if(ois&&CCF.cat){ois.forEach(function(x){var c=catOf[x.item_id];if(!c)return;if(!ordCats[x.order_id])ordCats[x.order_id]={};ordCats[x.order_id][c]=1})}
+    var rows=os.filter(function(o){
+      if(CCF.br&&o.branch_id!==CCF.br)return false;
+      if(CCF.cat&&!(ordCats[o.id]&&ordCats[o.id][CCF.cat]))return false;
+      if(CCF.q){
+        var q=CCF.q.trim().toLowerCase();
+        var hay=((o.order_no||'')+' '+(o.call_no||'')+' '+(o.customer_name||'')+' '+(o.customer_phone||'')).toLowerCase();
+        if(hay.indexOf(q)<0)return false;
+      }
+      return true;
+    });
+    var cols=[['draft','مسودة',[]],['pending','معلقة',['new']],['work','مشغل',['preparing','ready']],['rej','مرفوضة',['canceled']],['done','مطلقة',['completed','delivered']]];
+    var h='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">';
+    cols.forEach(function(c){
+      var list=rows.filter(function(o){return c[2].indexOf(String(o.status||'').toLowerCase())>-1});
+      h+='<div class="card" style="padding:12px;margin:0;min-height:220px">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>'+c[1]+'</b><span class="pill">'+nf(list.length)+'</span></div>';
+      if(!list.length){
+        h+='<div class="note">'+(c[0]==='draft'?'ليس لديك طلبات مسودة — الحالة دي مش متتبَّعة عندنا لسه':'ليس لديك طلبات '+c[1])+'</div>';
+      }else{
+        list.slice(0,40).forEach(function(o){
+          h+='<div data-cc="'+o.id+'" style="cursor:pointer;border:1px solid #e6eeee;border-radius:10px;padding:8px;margin-bottom:6px">'+
+            '<div style="display:flex;justify-content:space-between;gap:6px"><b dir="ltr" style="font-size:13px">'+esc(o.order_no||'')+'</b><span class="note" style="margin:0">'+money(o.total)+'</span></div>'+
+            '<div class="note" style="margin:4px 0 0">'+esc(o.customer_name||'—')+' · '+esc((o.branches&&o.branches.name_ar)||'')+'</div>'+
+            '<div class="note" style="margin:2px 0 0">'+esc(tm(o.created_at))+'</div></div>';
+        });
+      }
+      h+='</div>';
+    });
+    h+='</div>';
+    h+='<div class="note" style="margin:10px 0 0">طلبات مركز الاتصال بس (channel = callcenter) في نافذة الشيفت '+b0.d0+' → '+b0.d1+' (11ص→3ص).</div>';
+    host.innerHTML=h;
+    Array.prototype.forEach.call(host.querySelectorAll('[data-cc]'),function(x){x.onclick=function(){orderDetail(x.getAttribute('data-cc'))}});
+  }).catch(function(e){var host=$('ccBoard');if(host)host.innerHTML='<div class="err">مش قادر أقرا طلبات مركز الاتصال دلوقتي.</div>'});
+}
+function viewCallNew(){
   Promise.all([
     api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order'),
     loadMenu()
