@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4521">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4522">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -1696,12 +1696,17 @@ function bridgePrint(cv,ip,cb){
 }
 function printMode(){try{return localStorage.getItem('qeshta.pos.print.mode')||'browser'}catch(e){return 'browser'}}
 function bridgeQueued(o,snap){
-  var box=document.createElement('div');box.className='note';
-  box.innerHTML='<b style="color:#0a7a3d">الفاتورة راحت للطابعة</b>';
-  var btn=document.createElement('button');btn.className='mini';btn.type='button';btn.textContent='طباعة';
-  btn.style.marginInlineStart='6px';btn.onclick=function(){printReceipt(o,snap)};
-  box.appendChild(btn);
+  var box=document.createElement('div');box.className='note';box.textContent='بيبعت الفاتورة للطابعة...';
   var c=$('cartL');if(c)c.insertBefore(box,c.firstChild);
+  var btn=document.createElement('button');btn.className='mini';btn.type='button';btn.textContent='طباعة';btn.style.marginInlineStart='6px';btn.onclick=function(){printReceipt(o,snap)};
+  if(printMode()==='epos'){box.innerHTML='<b style="color:#0a7a3d">الفاتورة راحت للطابعة</b>';box.appendChild(btn);return}
+  printJob('sale',o.id,S.prof.branch_id,printerIp(),rcCanvas(receiptRows(o,snap)),true,function(st){
+    if(!box.parentNode)return;
+    if(st.state==='printed'){box.className='note';box.innerHTML='<b style="color:#0a7a3d">الفاتورة اتطبع والدرج اتفتح \u2713</b>';box.appendChild(btn);return}
+    if(st.state==='timeout'){box.className='err';box.innerHTML='<b>جهاز الطباعة مش بارد</b><br><small>الطلب محفوظ ومستني — اضغط طباعة</small>';box.appendChild(btn);return}
+    if(st.state==='failed'||st.state==='error'){box.className='err';box.innerHTML='<b>الفاتورة ماتطبعتش</b><br><small>'+esc(st.error||printMsg(st))+'</small>';box.appendChild(btn);return}
+    box.className='note';box.textContent=printMsg(st);
+  });
 }
 function printReceipt(o,lines){
   var r=$('rcpt');if(!r){r=document.createElement('div');r.id='rcpt';document.body.appendChild(r)}
@@ -1721,10 +1726,10 @@ function printReceipt(o,lines){
   if(printMode()!=='epos'){
     var boxB=document.createElement('div');boxB.className='note';boxB.id='pstat';boxB.textContent='بيبعت للطابعة...';
     var clB=$('cartL');if(clB)clB.insertBefore(boxB,clB.firstChild);
-    bridgePrint(rcCanvas(receiptRows(o,lines)),ip,function(err){
-      if(!err){if(boxB.parentNode){boxB.className='note';boxB.innerHTML='<b style="color:#0a7a3d">اتطبع ✓</b>'+btn}var pb0=$('ppr');if(pb0)pb0.onclick=function(){window.print()};return}
-      if(boxB.parentNode){boxB.className='note';boxB.innerHTML='الطابعة مش متوصلة — '+esc(err)+'<br><small>اضغط طباعة</small>'+btn}
-      var pb1=$('ppr');if(pb1)pb1.onclick=function(){window.print()};
+    printJob('sale',o.id,S.prof.branch_id,ip,rcCanvas(receiptRows(o,lines)),true,function(st){
+      if(!boxB.parentNode)return;
+      if(st.state==='printed'){boxB.className='note';boxB.innerHTML='<b style="color:#0a7a3d">اتطبع \u2713</b>'+btn;var pb0=$('ppr');if(pb0)pb0.onclick=function(){window.print()};return}
+      boxB.className='err';boxB.innerHTML='<b>'+esc(printMsg(st))+'</b>'+(st.error?'<br><small>'+esc(st.error)+'</small>':'')+btn;var pb1=$('ppr');if(pb1)pb1.onclick=function(){window.print()};
     });
     setTimeout(function(){try{printKitchen(o,lines)}catch(e){}},1500);
     return;
