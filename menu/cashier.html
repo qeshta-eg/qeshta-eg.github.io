@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.3200">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.3300">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.3200';
+var QSH_BUILD='2026-12-22.3300';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -883,6 +883,7 @@ function viewHeld(){
     +'<button data-ht="done" class="'+(tab==='done'?'on':'')+'">تم</button>'
     +'<button data-ht="active" class="'+(tab==='active'?'on':'')+'">نشط</button>'
     +'<button data-ht="cancelled" class="'+(tab==='cancelled'?'on':'')+'">ملغي</button>'
+    +'<button data-ht="refund" class="'+(tab==='refund'?'on':'')+'">مرتجع</button>'
     +'<button data-ht="call" class="'+(tab==='call'?'on':'')+'">مركز اتصال</button></div>';
   out+='<div id="ordBody"><div class="note">بيحمّل...</div></div>'+heldBar();
   body(out);bindHeldBar();
@@ -903,8 +904,12 @@ function viewHeld(){
     var dbCan=todayRows.filter(function(o){return o.status==='canceled'}).map(function(o){
       return {kind:'db',id:o.id,no:o.order_no,call:o.call_no,at:o.created_at,total:o.total,pay:o.payment_method,status:o.status,order_type:o.order_type,channel:o.channel};
     });
+    var dbRef=todayRows.filter(function(o){return o.status==='refunded'}).map(function(o){
+      return {kind:'db',id:o.id,no:o.order_no,call:o.call_no,at:o.created_at,total:o.total,pay:o.payment_method,status:o.status,order_type:o.order_type,channel:o.channel};
+    });
     var list;
-    if(tab==='done')list=paid;
+    if(tab==='refund')list=dbRef;
+    else if(tab==='done')list=paid;
     else if(tab==='active')list=held.filter(function(o){return o.status!=='cancelled'}).concat(dbAct);
     else if(tab==='cancelled')list=held.filter(function(o){return o.status==='cancelled'}).concat(dbCan);
     else if(tab==='call')list=paid.concat(dbAct).concat(dbCan).filter(function(o){return o.channel==='callcenter'});
