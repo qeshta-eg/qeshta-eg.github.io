@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2776">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2777">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -4199,6 +4199,9 @@ function editItem(id,items,brs,prs){
   h+='<label>الصورة</label>';
   h+='<div style="display:flex;gap:10px;align-items:center"><img id="mImg" class="thumb sm" src="'+esc(itemPhoto(it))+'" style="'+(it.image_url?'':'display:none')+'"><label class="mini" style="flex:1;text-align:center;display:flex;align-items:center;justify-content:center;margin:0;font-weight:700;cursor:pointer">اختار صورة<input type="file" id="mFile" accept="image/*" style="display:none"></label></div>';
   h+='<label>الاسم</label><input id="mN" value="'+esc(it.name_ar)+'">';
+  h+='<label>القسم</label><select id="mG"><option value="">— بدون قسم —</option></select>';
+  h+='<label>الترتيب داخل القسم</label><input id="mS" type="number" min="1" step="1" dir="ltr" value="'+(it.sort_order||1)+'">';
+  h+='<div class="note" style="margin:0 0 12px">لو غيّرت القسم، الصنف بينتقل على طول ويختفي من القسم القديم وبياخد ترتيبه الجديد في الكاشير والمنيو.</div>';
   h+='<div class="row2"><div><label>السعر</label><input id="mP" type="number" step="0.5" min="0" dir="ltr" value="'+it.price+'"></div><div><label>الوحدة</label><select id="mU"><option value="piece"'+(it.unit!=='kilo'?' selected':'')+'>قطعة</option><option value="kilo"'+(it.unit==='kilo'?' selected':'')+'>كيلو (بالوزن)</option></select></div></div>';
   h+='<label>الطعم (Flavor) — اختياري</label><input id="mFl" dir="rtl" value="'+esc((it.flavors||[]).join(', '))+'" placeholder="مكسرات, مانجو, فراولة">';
   h+='<div class="note" style="margin:0 0 12px">لو كتبت أطعم هنا، الكاشير بيسأل «اختار الطعم» قبل ما الصنف يدخل السلة، والطعم بيتطبع مع الصنف. افصل بينهم بفاصلة. سيبها فاضية للأصناف العادية.</div>';
@@ -4209,6 +4212,19 @@ function editItem(id,items,brs,prs){
   h+='<div id="mDel"></div>';
   modal(h);
   $('mX').onclick=closeModal;
+  Promise.all([
+    api('/rest/v1/categories?select=id,name_ar&order=sort_order').catch(function(){return []}),
+    api('/rest/v1/groups?select=id,category_id,name_ar&order=sort_order').catch(function(){return []})
+  ]).then(function(r){
+    var cats=r[0]||[],gs=r[1]||[],sel=$('mG');if(!sel)return;
+    var by={};gs.forEach(function(g){if(!by[g.category_id])by[g.category_id]=[];by[g.category_id].push(g)});
+    var opt='<option value="">— بدون قسم —</option>';
+    cats.forEach(function(c){
+      var list=by[c.id]||[];if(!list.length)return;
+      opt+='<optgroup label="'+esc(c.name_ar)+'">'+list.map(function(g){return '<option value="'+g.id+'"'+(it.group_id===g.id?' selected':'')+'>'+esc(g.name_ar)+'</option>'}).join('')+'</optgroup>';
+    });
+    sel.innerHTML=opt;
+  });
   mountDanger(id,items);
   $('mFile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var img=$('mImg');img.src=URL.createObjectURL(f);img.style.display='block'};
   $('mSave').onclick=function(){
@@ -4221,7 +4237,9 @@ function editItem(id,items,brs,prs){
     pImg.then(function(url){
       var wantActive=$('mA').checked;
       var fl=(($('mFl')&&$('mFl').value)||'').split(/[,،\n]+/).map(function(x){return x.trim()}).filter(function(x){return !!x});
-      return api('/rest/v1/items?id=eq.'+id,{method:'PATCH',body:{name_ar:nm,price:pr,unit:$('mU').value,image_url:url,flavors:(fl.length?fl:null),updated_at:new Date().toISOString()}})
+      var gsel=$('mG')?($('mG').value||null):it.group_id;
+      var srt=($('mS')&&parseInt($('mS').value,10))||it.sort_order||1;
+      return api('/rest/v1/items?id=eq.'+id,{method:'PATCH',body:{name_ar:nm,price:pr,unit:$('mU').value,image_url:url,flavors:(fl.length?fl:null),group_id:gsel,sort_order:srt,updated_at:new Date().toISOString()}})
         .then(function(){
           if(wantActive===window.__MABASE)return null;
           return api('/rest/v1/rpc/pos_item_action',{method:'POST',body:{p_item_id:id,p_action:(wantActive?'unarchive':'archive')}});
