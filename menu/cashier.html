@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.1500">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.1600">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.1500';
+var QSH_BUILD='2026-12-22.1600';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -632,7 +632,17 @@ function syncBnav(){
     var h=0;
     Array.prototype.forEach.call(document.querySelectorAll('.bnav'),function(b){var r=b.getBoundingClientRect();if(r.height>h)h=r.height});
     if(!h)h=54;
-    document.documentElement.style.setProperty('--bnav',Math.round(h)+'px');
+    h=Math.round(h);
+    document.documentElement.style.setProperty('--bnav',h+'px');
+    var cr=document.querySelector('#main.sale-lock .sale .cr');
+    if(cr){
+      var top=cr.getBoundingClientRect().top;
+      var avail=Math.round(window.innerHeight-top-h-8);
+      if(avail>240){
+        cr.style.setProperty('min-height',avail+'px','important');
+        cr.style.setProperty('max-height',avail+'px','important');
+      }
+    }
   }catch(e){}
 }
 addEventListener('resize',function(){syncBnav()});
