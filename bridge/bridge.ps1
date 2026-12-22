@@ -703,36 +703,54 @@ function Poll-Jobs {
         if ($ip -eq "") { try { $ip = [string]$script:BranchIp[[string]$br] } catch { $ip = "" } }
         $err = ""
         $via = "queue"
-        if ($ip -ne "") {
-          $via = "LAN " + $ip + ":9100"
-          $err = Send-ToTcp $ip 9100 $bytes
-          if ($err -ne "") {
-            if ($kind -eq "drawer") {
+        if ($kind -eq "drawer") {
+          if ($ip -ne "") {
+            $via = "LAN " + $ip + ":9100"
+            $err = Send-ToTcp $ip 9100 $bytes
+            if ($err -ne "") {
               Log-Line ("JOB drawer (" + $jid + ") LAN " + $ip + " failed: " + $err + " - sending the pulse through the Windows queue")
               $via = "queue " + $script:ResolvedQueue + " (drawer pulse)"
               $err = Send-Receipt $bytes
             }
-            else {
-              $qname = ""
-              try { $qname = [string]$j.printer_name } catch { $qname = "" }
-              if ($qname -eq "") { $qname = Resolve-KitchenQueue $kind }
-              if ($qname -like "!none:*") {
-                $err = $err + " | kitchen printer not found; windows queues: " + $qname.Substring(6)
-                Log-Line ("JOB " + $kind + " (" + $jid + ") LAN " + $ip + " failed: " + $err)
-                $via = "LAN " + $ip
-              }
-              elseif ($qname -ne "") {
-                $qres = Resolve-Queue $qname
-                Log-Line ("JOB " + $kind + " (" + $jid + ") LAN " + $ip + " failed: " + $err + " - sending to windows queue '" + $qres + "'")
-                $via = "queue " + $qres
-                $err = Send-ToQueueName $qres $bytes
-              }
-              else {
-                Log-Line ("JOB " + $kind + " (" + $jid + ") LAN " + $ip + " failed: " + $err + " - no queue for this printer")
-                $via = "LAN " + $ip
+          } else {
+            $err = Send-Receipt $bytes
+          }
+        }
+        else {
+          $qname = ""
+          try { $qname = [string]$j.printer_name } catch { $qname = "" }
+          $qname = $qname.Trim()
+          if ($qname -eq "" -and $kind -eq "kitchen") { $qname = Resolve-KitchenQueue "" }
+          if ($qname -eq "" -and $kind -ne "kitchen") { $qname = [string]$script:ResolvedQueue }
+          $missing = ""
+          if ($qname -like "!none:*") {
+            $missing = "kitchen printer not found; windows queues: " + $qname.Substring(6)
+            $qname = ""
+          }
+          if ($qname -ne "") {
+            $qres = $qname
+            if ($qres -ne $script:ResolvedQueue) { $qres = Resolve-Queue $qname }
+            $via = "queue " + $qres
+            $err = Send-ToQueueName $qres $bytes
+            if ($err -ne "") {
+              Log-Line ("JOB " + $kind + " (" + $jid + ") queue '" + $qres + "' failed: " + $err)
+              if ($ip -ne "") {
+                $via = "LAN " + $ip + ":9100"
+                $e2 = Send-ToTcp $ip 9100 $bytes
+                if ($e2 -eq "") { $err = "" } else { $err = $err + " | LAN " + $ip + ": " + $e2 }
               }
             }
           }
+          else {
+            if ($ip -ne "") {
+              $via = "LAN " + $ip + ":9100"
+              $err = Send-ToTcp $ip 9100 $bytes
+            } else {
+              $err = "no printer configured"
+            }
+            if ($missing -ne "") { $err = $err + " | " + $missing }
+          }
+        }
         } else {
           $err = Send-Receipt $bytes
         }
