@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2778">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2779">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -4133,12 +4133,19 @@ function bindItemTiles(list,allItems,brs,prs){
 }
 function bindCatActions(cat,gs,catItems){
   $('cRen').onclick=function(){
-    modal('<h2 style="margin-top:0">اسم القسم الرئيسي</h2><label>الاسم</label><input id="rN" value="'+esc(cat.name_ar)+'"><div id="rErr" class="err hide"></div><div style="display:flex;gap:10px;margin-top:14px"><button class="btn" id="rOk" style="flex:1">احفظ</button><button class="btn sec" id="rNo" style="flex:1">إلغاء</button></div>');
+    modal('<h2 style="margin-top:0">تعديل القسم</h2><label>الصورة</label>'+
+      '<div style="display:flex;gap:10px;align-items:center"><img id="rImg" class="thumb sm" src="'+esc(cat.image_url||'')+'" style="'+(cat.image_url?'':'display:none')+'"><label class="mini" style="flex:1;text-align:center;display:flex;align-items:center;justify-content:center;margin:0;font-weight:700;cursor:pointer">اختار صورة<input type="file" id="rFile" accept="image/*" style="display:none"></label></div>'+
+      '<label>الاسم</label><input id="rN" value="'+esc(cat.name_ar)+'"><div id="rErr" class="err hide"></div><div style="display:flex;gap:10px;margin-top:14px"><button class="btn" id="rOk" style="flex:1">احفظ</button><button class="btn sec" id="rNo" style="flex:1">إلغاء</button></div>');
     $('rNo').onclick=closeModal;
+    $('rFile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var im=$('rImg');im.src=URL.createObjectURL(f);im.style.display='block'};
     $('rOk').onclick=function(){var b=this,nm=$('rN').value.trim(),x=$('rErr');x.classList.add('hide');
       if(!nm){x.textContent='اكتب الاسم';x.classList.remove('hide');return}
       b.disabled=true;b.textContent='بيحفظ...';
-      api('/rest/v1/categories?id=eq.'+cat.id,{method:'PATCH',body:{name_ar:nm}}).then(function(){closeModal();MF.msg='اتحفظ الاسم';viewMenu()}).catch(function(e){b.disabled=false;b.textContent='احفظ';x.textContent=arErr(e);x.classList.remove('hide')})};
+      var f=$('rFile').files&&$('rFile').files[0];
+      var pu=f?uploadPhoto('cat-'+cat.id,f):Promise.resolve(cat.image_url||null);
+      pu.then(function(url){
+        return api('/rest/v1/categories?id=eq.'+cat.id,{method:'PATCH',body:{name_ar:nm,image_url:url}});
+      }).then(function(){closeModal();MF.msg='اتحفظ القسم';S.menu=null;viewMenu()}).catch(function(e){b.disabled=false;b.textContent='احفظ';x.textContent=arErr(e);x.classList.remove('hide')})};
   };
   $('cBr').onclick=function(){
     var cur=(cat.branch_ids||[]);
