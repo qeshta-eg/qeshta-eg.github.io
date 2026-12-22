@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.3600">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.3700">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.3600';
+var QSH_BUILD='2026-12-22.3700';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -937,13 +937,13 @@ function viewHeld(){
   if(S.prof.branch_id)oq+='&branch_id=eq.'+S.prof.branch_id;else oq+='&cashier_id=eq.'+S.prof.id;
   api('/rest/v1/shifts?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=id,opened_at&order=opened_at.desc&limit=1').then(function(sr){
     var sh=(sr&&sr[0])||null;
-    if(!sh){
+    if(tab==='active'&&!sh){
       var bx=document.getElementById('ordBody');
       if(bx)bx.innerHTML='<div class="card"><div class="msg"><b>مفيش شيفت مفتوح.</b><br>قائمة الطلبات بتعرض طلبات الشيفت المفتوح بس. افتح شيفت الأول.</div><button class="btn" id="goShift2">افتح شيفت</button></div>';
       if($('goShift2'))$('goShift2').onclick=function(){S.tab='shift';render()};
       return;
     }
-    oq+='&shift_id=eq.'+sh.id;
+    if(tab==='active')oq+='&shift_id=eq.'+sh.id;
     api(oq).then(function(rows){
     var todayRows=(rows||[]).filter(function(o){return cairoDay(new Date(o.created_at))===day});
     var paid=todayRows.filter(function(o){return o.status==='completed'||o.status==='paid'||o.status==='delivered'}).map(function(o){
@@ -1770,17 +1770,10 @@ function printRefundVoucher(o,amt,reason,res){
   var cv=null;
   try{cv=rcCanvas(rows)}catch(e){cv=null}
   if(!cv){try{toastMsg('المرتجع اتسجل — بس ماقدرتش أجهز صورة الفاوتشر: '+((e&&e.message)||''))}catch(x){};return}
-  if(printMode()==='epos'&&ipprintMode()==='epos'&&ip){
-    printJob('refund',null,S.prof.branch_id,ip,cv,false,function(st){
-      if(st.state==='printed'){try{toastMsg('فاوتشر المرتجع اتطبع')}catch(e){}}
-      else if(st.state==='failed'||st.state==='timeout'||st.state==='error'){try{toastMsg('المرتجع اتسجل — الفاوتشر ماتطبعش: '+printMsg(st))}catch(e){}}
-    });
-  }else{
-    bridgePrint(cv,ip,function(err){
-      if(err){try{toastMsg('المرتجع اتسجل — الطابعة مش متصلة، الفاوتشر ماتطبعش ('+err+')')}catch(e){}}
-      else{try{toastMsg('فاوتشر المرتجع راح للطابعة')}catch(e){}}
-    });
-  }
+  printJob('refund',null,S.prof.branch_id,ip,cv,false,function(st){
+    if(st.state==='printed'){try{toastMsg('فاوتشر المرتجع اتطبع ✓')}catch(e){}}
+    else if(st.state==='failed'||st.state==='timeout'||st.state==='error'){try{toastMsg('المرتجع اتسجل — الفاوتشر ماتطبعش: '+printMsg(st))}catch(e){}}
+  });
 }
 function kitchenIp(){
   var b=S.prof&&S.prof.branches; if(!b) return '';
