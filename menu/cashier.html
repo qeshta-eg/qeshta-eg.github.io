@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4514">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4515">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2350,8 +2350,6 @@ function viewShift(){
   api('/rest/v1/shift_summary?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=*').then(function(r){
     var s=r&&r[0];
     if(!s){
-      var dy=dayLoad();
-      if(dy){showDayReport(dy);return}
       var cl=closedLoad();
       if(cl){
         var h2='<div class="card" style="max-width:640px;margin:0 auto"><h2 style="margin-top:0">الشيفت ال'+esc(cl.shift_name)+' <span class="pill" style="background:#e8f5ee;color:#0a7a3d">اتقفل</span></h2>'+
@@ -2414,7 +2412,7 @@ function viewShift(){
       $('bOpen').onclick=function(){
         var b=this;b.disabled=true;
         api('/rest/v1/rpc/open_shift',{method:'POST',body:{p_shift_name:S.pick,p_opening_cash:parseFloat($('oc').value)||0}})
-          .then(function(){closedClear();try{saleClear();cart=[];}catch(e){}S.tab='sale';setTab('sale');render()})
+          .then(function(){closedClear();dayClear();try{saleClear();cart=[];}catch(e){}S.tab='sale';setTab('sale');render()})
           .catch(function(e){b.disabled=false;var x=$('serr');x.textContent=arErr(e);x.classList.remove('hide')});
       };
       return;
@@ -2589,16 +2587,13 @@ function showDayReport(d){
   var XB='<button type="button" aria-label="إغلاق" class="shx" style="position:absolute;top:8px;left:8px;min-width:46px;min-height:46px;border:1.5px solid #e2e8e7;background:#fff;border-radius:12px;font-size:28px;line-height:1;font-weight:700;color:#0b4a4f;padding:0;cursor:pointer;z-index:2">×</button>';
   var h='<div class="card" style="max-width:520px;margin:0 auto;position:relative">'+XB+
     '<h2 style="margin-top:0;padding-left:56px">اليوم اتقفل <span class="pill" style="background:#e8f5ee;color:#0a7a3d">اتقفل</span></h2>'+
-    '<div class="note">'+esc(d.branch_name||'')+' · يوم '+esc(String(d.day||''))+'</div>'+
-    '<div class="grid"><div class="kpi"><small>صافي اليوم</small><b>'+money(d.total_sales)+'</b></div>'+
-    '<div class="kpi"><small>الطلبات</small><b>'+nf(d.orders_count)+'</b></div></div>'+
-    '<div class="note">تقرير اليوم الكامل بيطلع مطبوع على طابعة الكاشير — التفاصيل مش بتتعرض على شاشة الكاشير.</div>'+
+    '<div class="note">تقرير اليوم الكامل اتطبع على طابعة الكاشير. التفاصيل مش بتتعرض على شاشة الكاشير.</div>'+
     '<div id="dpst" class="note">بيبعت التقرير للطابعة...</div>'+
     '<button class="btn" id="bPrintD" type="button">اطبع التقرير تاني</button>'+
     '<button class="btn sec" id="bBackD" type="button" style="margin-top:8px">رجوع للمنيو</button></div>';
   body(h);
-  if(document.querySelector('.shx'))document.querySelector('.shx').onclick=function(){setTab('sale');render()};
-  if($('bBackD'))$('bBackD').onclick=function(){setTab('sale');render()};
+  if(document.querySelector('.shx'))document.querySelector('.shx').onclick=function(){dayClear();setTab('sale');render()};
+  if($('bBackD'))$('bBackD').onclick=function(){dayClear();setTab('sale');render()};
   if($('bPrintD'))$('bPrintD').onclick=function(){printDayReport(d,d.__pref||0)};
   var ip=printerIp();
   function doPrint(part){
