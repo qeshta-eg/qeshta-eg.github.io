@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2743">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2744">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1264,7 +1264,9 @@ function viewCall(){
         if(ph.length<8){if(nm)nm.value='';if(box)box.textContent='';return}
         if(nm)nm.value='';
         if(box)box.textContent='بيدور...';
-        api('/rest/v1/customers?phone=eq.'+encodeURIComponent(ph)+'&select=name,phone,address&limit=1').catch(function(){return []}).then(function(cs){
+        var ten=ph.slice(-10),z='0'+ten;
+        var orq='or=(phone.eq.'+ten+',phone.eq.'+z+',phone.eq.'+ph+')';
+        api('/rest/v1/customers?'+orq+'&select=name,phone,address&limit=1').catch(function(){return []}).then(function(cs){
           var c=(cs||[])[0];
           if(c&&c.name){
             if(nm)nm.value=c.name;
@@ -1272,7 +1274,7 @@ function viewCall(){
             if(box)box.textContent='عميل موجود عندنا: '+c.name;
             return null;
           }
-          return api('/rest/v1/orders?select=order_no,created_at,total,customer_name&customer_phone=eq.'+encodeURIComponent(ph)+'&order=created_at.desc&limit=5').then(function(rs){
+          return api('/rest/v1/orders?select=order_no,created_at,total,customer_name&or=(customer_phone.eq.'+ten+',customer_phone.eq.'+z+',customer_phone.eq.'+ph+')&order=created_at.desc&limit=5').then(function(rs){
             rs=rs||[];
             if(!box)return;
             if(!rs.length){box.textContent='عميل جديد — مفيش طلبات قبل كده';return}
