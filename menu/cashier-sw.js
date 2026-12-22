@@ -4,7 +4,7 @@
    - skipWaiting + clients.claim so a new build takes over immediately
    - navigations: network-first (no-store); cache only as an offline fallback
 */
-const BUILD = '2026-12-22.0730';
+const BUILD = '2026-12-22.1500';
 const CACHE = 'qsh-cash-' + BUILD;
 const CORE = ['./cashier.html'];
 
@@ -38,6 +38,8 @@ self.addEventListener('fetch', function (e) {
   if (u.origin !== self.location.origin) return;
 
   if (r.mode === 'navigate') {
+    // only our own page; anything else under the origin goes straight to the network
+    if (u.pathname.indexOf('/menu/cashier.html') < 0) return;
     e.respondWith((async function () {
       const c = await caches.open(CACHE);
       try {
