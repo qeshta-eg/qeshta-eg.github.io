@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2730">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2731">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -357,7 +357,7 @@ function saveScreen(){
   try{if(typeof ATTS!=='undefined'&&ATTS)pSet('atts',{day:ATTS.day,branch:ATTS.branch})}catch(e){}
 }
 function pRestoreAll(){
-  try{var o=pGet('oq');if(o&&typeof o==='object'){if(o.tab)OQ.tab=o.tab;if(o.branch!=null)OQ.branch=o.branch;if(o.day!=null)OQ.day=o.day;if(o.page)OQ.page=o.page}}catch(e){}
+  try{var o=pGet('oq');if(o&&typeof o==='object'){if(o.tab)OQ.tab=o.tab;if(o.branch!=null)OQ.branch=o.branch;if(o.day!=null)OQ.day=o.day;if(OQ.day&&OQ.day<cairoDay(new Date()))OQ.day=cairoDay(new Date());if(o.page)OQ.page=o.page}}catch(e){}
   try{var m=pGet('mf');if(m&&typeof m==='object'){if(m.cat)MF.cat=m.cat;if(m.grp)MF.grp=m.grp;if(m.view)MF.view=m.view}}catch(e){}
   try{var f=pGet('of');if(f&&typeof f==='object'){if(f.scope)OF.scope=f.scope;if(f.q)OF.q=f.q;if(f.allBr===false)OF.allBr=false}}catch(e){}
   try{var g=pGet('glob');if(g&&typeof g==='object'){
