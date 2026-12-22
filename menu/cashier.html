@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2200">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2300">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.2200';
+var QSH_BUILD='2026-12-22.2300';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -2086,9 +2086,11 @@ function viewShift(){
           '<div class="kpi"><small>المتوقع في الدرج</small><b>'+money(Number(cl.opening_cash||0)+Number(cl.cash_sales||0))+'</b></div></div>'+
           (cl.counted==null?'':'<div class="grid"><div class="kpi"><small>الكاش المعدود</small><b>'+money(cl.counted)+'</b></div><div class="kpi"><small>الفرق</small><b>'+((Number(cl.diff)>0?'+':'')+money(cl.diff))+'</b></div></div>')+
           '<button class="btn" id="bPrintR2" type="button">اطبع التقرير تاني</button>'+
-          '<button class="btn red" id="bNewS" type="button" style="margin-top:8px">افتح شيفت جديد</button></div>';
+          '<button class="btn red" id="bNewS" type="button" style="margin-top:8px">افتح شيفت جديد</button>'+
+          '<button class="btn sec" id="bBackS" type="button" style="margin-top:8px">رجوع للمنيو</button></div>';
         body(h2);
         $('bNewS').onclick=function(){closedClear();viewShift()};
+        $('bBackS').onclick=function(){setTab('sale');render()};
         $('bPrintR2').onclick=function(){printShiftReport(cl,cl.counted,cl.notes)};
         return;
       }
@@ -2176,7 +2178,7 @@ function daySave(o){try{localStorage.setItem(DAYSK,JSON.stringify(o))}catch(e){}
 function dayLoad(){try{var d=JSON.parse(localStorage.getItem(DAYSK)||'null');if(!d||!d.day)return null;
   if(d.saved&&(Date.now()-new Date(d.saved).getTime())>18*3600*1000)return null;return d}catch(e){return null}}
 function dayClear(){try{localStorage.removeItem(DAYSK)}catch(e){}}
-function dayRows(d){
+function dayRows(d,extra){
   var rows=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:d.branch_name||'',sz:26,b:1},
     {t:'c',a:'تقرير اليوم الكامل',sz:26,b:1},{t:'hr'},
     {t:'lr',a:'اليوم',l:String(d.day||'')},
@@ -2193,12 +2195,12 @@ function dayRows(d){
     {t:'lr',a:'إنستاباي/محفظة',l:nf(d.card_sales)+' ج.م'},
     {t:'lr',a:'محفظة',l:nf(d.wallet_sales)+' ج.م'},
     {t:'lr',a:'الخصومات',l:nf(d.discounts)+' ج.م'},
-    {t:'lr',a:'المرتجعات',l:nf(d.refunds)+' ج.م'},
+    {t:'lr',a:'المرتجعات',l:nf(Number(d.refunds||0)+Number(extra||0))+' ج.م'},
     {t:'hr'},{t:'c',a:'توقيع المدير: ____________',sz:20});
   return rows;
 }
-function printDayReport(d){
-  var cv=rcCanvas(dayRows(d)),ip=printerIp();
+function printDayReport(d,extra){
+  var cv=rcCanvas(dayRows(d,extra)),ip=printerIp();
   if(printMode()==='epos'&&ip){
     printJob('day',null,S.prof.branch_id,ip,cv,false,function(st){
       if(st.state==='printed')toastMsg('تقرير اليوم اتطبع');
@@ -2210,9 +2212,10 @@ function printDayReport(d){
     toastMsg(err?'الطابعة مش متوصلة — اطبع التقرير من الشاشة':'تقرير اليوم راح للطابعة');
   });
 }
+
 function showDayReport(d){
   d.saved=new Date().toISOString();daySave(d);
-  var XB='<button type="button" aria-label="إغلاق" class="shx" style="position:absolute;top:8px;left:8px;min-width:46px;min-height:46px;border:1.5px solid #e2e8e7;background:#fff;border-radius:12px;font-size:28px;line-height:1;font-weight:700;color:#0b4a4f;padding:0;cursor:pointer;z-index:2">\u00d7</button>';
+  var XB='<button type="button" aria-label="إغلاق" class="shx" style="position:absolute;top:8px;left:8px;min-width:46px;min-height:46px;border:1.5px solid #e2e8e7;background:#fff;border-radius:12px;font-size:28px;line-height:1;font-weight:700;color:#0b4a4f;padding:0;cursor:pointer;z-index:2">×</button>';
   var h='<div class="card" style="max-width:680px;margin:0 auto;position:relative">'+XB+
     '<h2 style="margin-top:0;padding-left:56px">تقرير اليوم الكامل <span class="pill" style="background:#e8f5ee;color:#0a7a3d">اتقفل</span></h2>'+
     '<div class="note">'+esc(d.branch_name||'')+' · يوم '+esc(String(d.day||''))+' · اتقفل '+esc(String(d.closed_at||''))+'</div>'+
@@ -2228,8 +2231,34 @@ function showDayReport(d){
       d.shift_rows.map(function(r){return '<tr><td>'+esc(r.name||'')+'</td><td>'+esc(r.cashier||'')+'</td><td>'+nf(r.orders)+'</td><td>'+money(r.total)+'</td></tr>'}).join('')+'<tr style="background:#f4fbfb"><td colspan="3"><b>إجمالي اليوم</b></td><td><b>'+money(d.total_sales)+'</b></td></tr></table></div>':'')+
     '<div id="dpst" class="note">بيبعت التقرير للطابعة...</div>'+
     '<button class="btn" id="bPrintD" type="button">اطبع التقرير تاني</button>'+
+    '<button class="btn red" id="bNewD2" type="button" style="margin-top:8px">افتح شيفت جديد</button>'+
     '<button class="btn sec" id="bBackD" type="button" style="margin-top:8px">رجوع للمنيو</button></div>';
   body(h);
+  document.querySelector('.shx').onclick=function(){setTab('sale');render()};
+  $('bBackD').onclick=function(){setTab('sale');render()};
+  $('bNewD2').onclick=function(){dayClear();closedClear();viewShift()};
+  $('bPrintD').onclick=function(){printDayReport(d,d.__pref||0)};
+  var ip=printerIp();
+  function doPrint(part){
+    var rows=dayRows(d,part);
+    if(printMode()==='epos'&&ip){
+      printJob('day',null,S.prof.branch_id,ip,rcCanvas(rows),false,function(st){
+        var x=$('dpst');if(!x)return;
+        if(st.state==='printed'){x.className='note';x.innerHTML='<b style="color:#0a7a3d">التقرير اتطبع ✓</b>'}
+        else if(st.state==='failed'){x.className='err';x.textContent='الطباعة فشلت: '+(st.error||'')}
+        else if(st.state==='timeout'||st.state==='error'){x.className='err';x.textContent=printMsg(st)}
+        else x.textContent=printMsg(st);
+      });
+    }else{
+      bridgePrint(rcCanvas(rows),ip,function(err){
+        var x=$('dpst');if(!x)return;
+        if(err){x.className='err';x.textContent='الطابعة مش متوصلة — '+err+'. اطبع من الشاشة.'}
+        else{x.className='note';x.innerHTML='<b style="color:#0a7a3d">التقرير راح للطابعة ✓</b>'}
+      });
+    }
+  }
+  var done=false;
+  function once(part){if(done)return;done=true;d.__pref=Number(part||0);doPrint(d.__pref)}
   try{
     var dd=String(d.day||'').slice(0,10);
     api('/rest/v1/order_refunds?select=amount,created_at&branch_id=eq.'+(S.prof&&S.prof.branch_id||'')).then(function(rs){
@@ -2240,27 +2269,9 @@ function showDayReport(d){
       }).reduce(function(a,x){return a+Number(x.amount||0)},0);
       var e=$('refKpi3');
       if(e&&part>0)e.textContent=money(Number(d.refunds||0)+part);
-    }).catch(function(){});
-  }catch(e){}
-  document.querySelector('.shx').onclick=function(){setTab('sale');render()};
-  $('bBackD').onclick=function(){setTab('sale');render()};
-  $('bPrintD').onclick=function(){printDayReport(d)};
-  var ip=printerIp();
-  if(printMode()==='epos'&&ip){
-    printJob('day',null,S.prof.branch_id,ip,rcCanvas(dayRows(d)),false,function(st){
-      var x=$('dpst');if(!x)return;
-      if(st.state==='printed'){x.className='note';x.innerHTML='<b style="color:#0a7a3d">التقرير اتطبع ✓</b>'}
-      else if(st.state==='failed'){x.className='err';x.textContent='الطباعة فشلت: '+(st.error||'')}
-      else if(st.state==='timeout'||st.state==='error'){x.className='err';x.textContent=printMsg(st)}
-      else x.textContent=printMsg(st);
-    });
-  }else{
-    bridgePrint(rcCanvas(dayRows(d)),ip,function(err){
-      var x=$('dpst');if(!x)return;
-      if(err){x.className='err';x.textContent='الطابعة مش متوصلة — '+err+'. اطبع من الشاشة.'}
-      else{x.className='note';x.innerHTML='<b style="color:#0a7a3d">التقرير راح للطابعة ✓</b>'}
-    });
-  }
+      once(part);
+    }).catch(function(){once(0)});
+  }catch(e){once(0)}
 }
 
 /* ---------- shift report ---------- */
@@ -2320,7 +2331,8 @@ function showShiftReport(s,r,counted,notes,hide){
     (counted==null?'':'<div class="grid"><div class="kpi"><small>الكاش المعدود</small><b>'+money(counted)+'</b></div><div class="kpi"><small>الفرق</small><b>'+((diff>0?'+':'')+money(diff))+'</b></div></div>')+
     '<div id="rpst" class="note">بيبعت التقرير للطابعة...</div>'+
     '<button class="btn" id="bPrintR" type="button">اطبع التقرير تاني</button>'+
-    '<button class="btn red" id="bNew" type="button" style="margin-top:8px">رجوع</button></div>';
+    '<button class="btn red" id="bNewShift" type="button" style="margin-top:8px">افتح شيفت جديد</button>'+
+    '<button class="btn sec" id="bNew" type="button" style="margin-top:8px">رجوع للمنيو</button></div>';
   body(h);
   refSum('&shift_id=eq.'+(s.shift_id||'')).then(function(ref){
     var e=$('refKpi2'),x2=$('expKpi2');
@@ -2328,7 +2340,8 @@ function showShiftReport(s,r,counted,notes,hide){
     if(x2)x2.textContent=money(Number(s.opening_cash||0)+Number(s.cash_sales||0)-ref);
   });
   $('bPrintR').onclick=function(){printShiftReport(s,counted,notes)};
-  $('bNew').onclick=viewShift;
+  $('bNewShift').onclick=function(){closedClear();dayClear();viewShift()};
+  $('bNew').onclick=function(){setTab('sale');render()};
   var ip=printerIp();
   if(printMode()==='epos'&&ip){
     printJob('shift',null,S.prof.branch_id,ip,rcCanvas(shiftReportRows(s,r,counted,notes)),false,function(st){
