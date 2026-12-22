@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.1800">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.1900">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.1800';
+var QSH_BUILD='2026-12-22.1900';
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('cashier-sw.js?v='+QSH_BUILD,{scope:'./',updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){})}catch(e){}
 try{navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(!sessionStorage.getItem('qshSWreload')){sessionStorage.setItem('qshSWreload','1');location.reload()}}catch(e){}})}catch(e){}}
 </script>
@@ -893,10 +893,16 @@ function viewHeld(){
     Array.prototype.forEach.call(document.querySelectorAll('[data-refund]'),function(b){
       b.onclick=function(e){e.stopPropagation();
         var id=b.getAttribute('data-refund');
-        askPin({title:'مرتجع فاتورة',what:'تعمل مرتجع',sub:'باسورد المدير مطلوب عشان المرتجع يتسجل باسمه.',reason:true,ok:'اعمل المرتجع',onOk:function(pin,reason){
+        var oo=list.filter(function(x){return x.id===id})[0]||{};
+        askPin({title:'مرتجع فاتورة',what:'تعمل مرتجع',sub:'اكتب المبلغ اللي رجع للعميل — كامل أو جزء. باسورد المدير مطلوب.',reason:true,amount:true,amountVal:(oo.total!=null?oo.total:''),ok:'اعمل المرتجع',onOk:function(pin,reason,amt){
+          if(!(amt>0)){alert('اكتب مبلغ المرتجع');return}
           b.disabled=true;b.textContent='...';
-          api('/rest/v1/rpc/pos_refund_order',{method:'POST',body:{p_order_id:id,p_pin:pin,p_reason:reason||null}})
-            .then(function(r){toastMsg('مرتجع للفاتورة '+(r&&r.order_no||'')+' بمبلغ '+money((r&&r.amount)||0));viewHeld()})
+          api('/rest/v1/rpc/pos_refund_order',{method:'POST',body:{p_order:id,p_amount:amt,p_reason:reason||null,p_pin:pin}})
+            .then(function(r){
+              toastMsg('مرتجع '+money((r&&r.refunded_now)||0)+' — إجمالي المرتجع '+money((r&&r.refunded_total)||0));
+              try{printRefundVoucher(oo,amt,reason||'',r)}catch(e){}
+              viewHeld();
+            })
             .catch(function(er){b.disabled=false;b.textContent='مرتجع';alert(arErr(er))});
         }});
       };
@@ -1645,6 +1651,24 @@ function eposSend(ip,cv,drawer){
         });
     });
 }
+function printRefundVoucher(o,amt,reason,res){
+  var br=S.prof.branches?S.prof.branches.name_ar:'';
+  var when=new Date().toLocaleString('ar-EG');
+  var tot=(res&&res.total!=null)?res.total:(o&&o.total);
+  var already=(res&&res.refunded_total!=null)?res.refunded_total:null;
+  var rows=[{t:'c',a:'مرتجع',sz:52,b:1},{t:'c',a:br,sz:24},
+    {t:'c',a:'فاتورة رقم '+((o&&o.order_no)||(res&&res.order_no)||'—'),sz:22},
+    {t:'c',a:when,sz:20},{t:'c',a:'الكاشير: '+(S.prof.full_name||S.prof.username||''),sz:20},{t:'hr'},
+    {t:'lr',a:'قيمة المرتجع',l:money(amt),sz:34,b:1},
+    {t:'lr',a:'إجمالي الفاتورة',l:money(tot),sz:22}];
+  if(already!=null)rows.push({t:'lr',a:'إجمالي المرتجع على الفاتورة',l:money(already),sz:22});
+  if(reason)rows.push({t:'c',a:'السبب: '+reason,sz:20});
+  rows.push({t:'c',a:'بموافقة المدير (باسورد)',sz:20});rows.push({t:'hr'});
+  var ip=printerIp();
+  bridgePrint(rcCanvas(rows),ip,function(err){
+    if(err){try{toastMsg('المرتجع اتسجل — الطابعة مش متصلة، الفاوتشر ماتطبعش')}catch(e){}}
+  });
+}
 function receiptRows(o,lines){
   var br=S.prof.branches?S.prof.branches.name_ar:'';
   var r=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:br,sz:24},{t:'c',a:'فاتورة رقم '+o.order_no,sz:22},{t:'c',a:(o.order_type==='delivery'?'توصيل':'استلام من الفرع'),sz:20},{t:'c',a:new Date(o.created_at).toLocaleString('ar-EG'),sz:20},{t:'c',a:((o&&o.channel==='callcenter')?'كول سنتر: ':'الكاشير: ')+(S.prof.full_name||S.prof.username),sz:20}];
@@ -1669,6 +1693,7 @@ function receiptRows(o,lines){
   r.push({t:'lr',a:'المجموع',l:nf(o.subtotal),sz:24});
   if(Number(o.discount_total)>0)r.push({t:'lr',a:'الخصم',l:nf(o.discount_total),sz:24});
   r.push({t:'lr',a:'الإجمالي',l:nf(o.total)+' ج.م',sz:34,b:1});
+  if(o.refunded_total!=null&&Number(o.refunded_total)>0)r.push({t:'lr',a:'مرتجع',l:'-'+nf(o.refunded_total)+' ج.م',sz:26,b:1});
   r.push({t:'c',a:'الدفع: '+PAY_AR[o.payment_method],sz:22});r.push({t:'hr'});r.push({t:'c',a:'شكراً لزيارتكم',sz:24});
   return r;
 }
@@ -2014,6 +2039,7 @@ function openPinBox(opts){
   var html='<h3 style="margin:0 0 6px">'+esc(opts.title||'باسورد المدير')+'</h3>'+
     (opts.sub?'<div class="note" style="margin-bottom:8px">'+esc(opts.sub)+'</div>':'')+
     '<input id="pinV" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" dir="ltr" style="width:100%;border:1.5px solid #e2e8e7;border-radius:12px;padding:12px;font-size:24px;letter-spacing:8px;text-align:center;margin-bottom:8px">'+
+    (opts.amount?'<label style="display:block;font-size:13.5px;font-weight:800;margin:0 0 4px">مبلغ المرتجع</label><input id="pinA" type="number" inputmode="decimal" min="0" step="0.5" dir="ltr" value="'+(opts.amountVal!=null?esc(String(opts.amountVal)):'')+'" style="width:100%;border:1.5px solid #e2e8e7;border-radius:12px;padding:11px;font-size:20px;margin-bottom:8px">':'')+
     (opts.reason?'<input id="pinR" type="text" placeholder="سبب المرتجع (اختياري)" style="width:100%;border:1.5px solid #e2e8e7;border-radius:12px;padding:11px;font-size:15px;margin-bottom:8px">':'')+
     '<div id="pinE" class="err hide"></div>'+
     '<button class="btn" id="pinGo" type="button">'+esc(opts.ok||'تأكيد')+'</button>';
@@ -2028,7 +2054,8 @@ function openPinBox(opts){
       api('/rest/v1/rpc/pos_pin_check',{method:'POST',body:{p_pin:pin}}).then(function(ok){
         if(!ok){go.disabled=false;go.textContent=opts.ok||'تأكيد';inp.value='';e.textContent='الباسورد غلط، جرب تاني.';e.classList.remove('hide');try{inp.focus()}catch(x){};return}
         var r=card.querySelector('#pinR'),rz=r?r.value.trim():'';
-        close();if(opts.onOk)opts.onOk(pin,rz);
+        var a=card.querySelector('#pinA'),az=a?(parseFloat(a.value)||0):0;
+        close();if(opts.onOk)opts.onOk(pin,rz,az);
       }).catch(function(er){go.disabled=false;go.textContent=opts.ok||'تأكيد';e.textContent=arErr(er);e.classList.remove('hide')});
     };
     inp.onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();go.click()}};
