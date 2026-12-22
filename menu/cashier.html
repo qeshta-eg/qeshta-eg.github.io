@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4519">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4520">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -796,7 +796,7 @@ function ordBadgePaint(){
 function ordBadgeLoad(){
   var q='/rest/v1/orders?select=id&status=in.(new,preparing,ready)&limit=1000';
   if(S.prof.branch_id)q+='&branch_id=eq.'+S.prof.branch_id;else q+='&cashier_id=eq.'+S.prof.id;
-  return api('/rest/v1/shifts?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=id&order=opened_at.desc&limit=1').then(function(sr){
+  return api('/rest/v1/shifts?branch_id=eq.'+((S.prof&&S.prof.branch_id)||'')+'&status=eq.open&select=id&order=opened_at.desc&limit=1').then(function(sr){
     var sh=(sr&&sr[0])||null;
     if(!sh){ORD_N=0;ordBadgePaint();return}
     q+='&shift_id=eq.'+sh.id;
@@ -829,7 +829,7 @@ function bindHeldBar(){
 function viewSettings(){
   if(S.shiftState===undefined){
     body('<div class="note">جاري التحميل...</div>');
-    api('/rest/v1/shifts?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=id,shift_name,opened_at').then(function(r){
+    api('/rest/v1/shifts?branch_id=eq.'+((S.prof&&S.prof.branch_id)||'')+'&status=eq.open&select=id,shift_name,opened_at').then(function(r){
       var x=r&&r[0];
       S.shiftState=x?{open:true,name:x.shift_name,at:new Date(x.opened_at).toLocaleString('ar-EG')}:{open:false};
       viewSettings();
@@ -999,7 +999,7 @@ function viewHeld(){
   var day=cairoDay(new Date());
   var oq='/rest/v1/orders?select=id,order_no,call_no,created_at,total,status,channel,payment_method,order_type&order=created_at.desc&limit=200';
   if(S.prof.branch_id)oq+='&branch_id=eq.'+S.prof.branch_id;else oq+='&cashier_id=eq.'+S.prof.id;
-  api('/rest/v1/shifts?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=id,opened_at&order=opened_at.desc&limit=1').then(function(sr){
+  api('/rest/v1/shifts?branch_id=eq.'+((S.prof&&S.prof.branch_id)||'')+'&status=eq.open&select=id,opened_at&order=opened_at.desc&limit=1').then(function(sr){
     var sh=(sr&&sr[0])||null;
     if(tab==='active'&&!sh){
       var bx=document.getElementById('ordBody');
@@ -1127,7 +1127,7 @@ function bindHeldBar(){
 function viewSettings(){
   if(S.shiftState===undefined){
     body('<div class="note">جاري التحميل...</div>');
-    api('/rest/v1/shifts?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=id,shift_name,opened_at').then(function(r){
+    api('/rest/v1/shifts?branch_id=eq.'+((S.prof&&S.prof.branch_id)||'')+'&status=eq.open&select=id,shift_name,opened_at').then(function(r){
       var x=r&&r[0];
       S.shiftState=x?{open:true,name:x.shift_name,at:new Date(x.opened_at).toLocaleString('ar-EG')}:{open:false};
       viewSettings();
@@ -1290,7 +1290,7 @@ function newItem(id){var it=(S.menu&&S.menu.items)||[];for(var i=0;i<it.length;i
 function staleLines(){return cart.filter(function(l){var n=newItem(l.it.id);return n&&Number(priceOf(n))!==Number(priceOf(l.it))})}
 function viewSale(){
   Promise.all([
-    api('/rest/v1/shifts?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=id,shift_name'),
+    api('/rest/v1/shifts?branch_id=eq.'+((S.prof&&S.prof.branch_id)||'')+'&status=eq.open&select=id,shift_name'),
     loadMenu()
   ]).then(function(r){
     var sh=r[0]&&r[0][0];
@@ -2377,7 +2377,7 @@ function posDayClose(btn,notes){
 }
 function viewShift(){
   if(!S.prof.branch_id){body('<div class="err">الكاشير ده مش مربوط بفرع. كلم المدير.</div>');return}
-  api('/rest/v1/shift_summary?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=*').then(function(r){
+  api('/rest/v1/shift_summary?branch_id=eq.'+((S.prof&&S.prof.branch_id)||'')+'&status=eq.open&select=*').then(function(r){
     var s=r&&r[0];
     if(!s){
       var cl=closedLoad();
@@ -2440,10 +2440,28 @@ function viewShift(){
       }).catch(function(){});
       Array.prototype.forEach.call(document.querySelectorAll('#seg button'),function(b){b.onclick=function(){S.pick=b.getAttribute('data-n');viewShift()}});
       $('bOpen').onclick=function(){
-        var b=this;b.disabled=true;
-        api('/rest/v1/rpc/open_shift',{method:'POST',body:{p_shift_name:S.pick,p_opening_cash:parseFloat($('oc').value)||0}})
-          .then(function(){closedClear();dayClear();try{saleClear();cart=[];}catch(e){}S.tab='sale';setTab('sale');render()})
-          .catch(function(e){b.disabled=false;var x=$('serr');x.textContent=arErr(e);x.classList.remove('hide')});
+        var cash=parseFloat($('oc').value)||0,pick=S.pick;
+        var m=document.createElement('div');m.className='mdl';
+        m.innerHTML='<div class="mdlcard" style="max-width:420px;text-align:right">'+
+          '<h3 style="margin:0 0 6px">فتح شيفت '+esc(pick)+'</h3>'+
+          '<div class="note" style="margin:0 0 10px">الشيفت بيتفتح باسم الكاشير اللي واقف. اكتب يوزر وباسورد الكاشير.</div>'+
+          '<label>يوزر الكاشير</label><input id="shU" dir="ltr" autocapitalize="none" autocomplete="off">'+
+          '<label>باسورد الكاشير</label><input id="shP" type="password" dir="ltr" autocomplete="off">'+
+          '<div id="shE" class="err hide"></div>'+
+          '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="shOk" type="button" style="margin:0">افتح الشيفت</button><button class="btn sec" id="shX" type="button" style="margin:0">رجوع</button></div></div>';
+        document.body.appendChild(m);
+        var close=function(){if(m.parentNode)m.parentNode.removeChild(m)};
+        m.onclick=function(ev){if(ev.target===m)close()};
+        m.querySelector('#shX').onclick=close;
+        m.querySelector('#shOk').onclick=function(){
+          var btn=this,e=m.querySelector('#shE'),u=(m.querySelector('#shU').value||'').trim(),pw=m.querySelector('#shP').value||'';
+          e.classList.add('hide');
+          if(!u||!pw){e.textContent='اكتب يوزر وباسورد الكاشير';e.classList.remove('hide');return}
+          btn.disabled=true;btn.textContent='بيفتح...';
+          api('/rest/v1/rpc/pos_shift_open_as',{method:'POST',body:{p_username:u,p_password:pw,p_shift_name:pick,p_opening_cash:cash}})
+            .then(function(){close();closedClear();dayClear();try{saleClear();cart=[];}catch(x){}S.shiftState=undefined;S.tab='sale';setTab('sale');render()})
+            .catch(function(er){btn.disabled=false;btn.textContent='افتح الشيفت';e.textContent=arErr(er);e.classList.remove('hide')});
+        };
       };
       return;
     }
