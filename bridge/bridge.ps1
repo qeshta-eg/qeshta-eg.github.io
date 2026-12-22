@@ -657,6 +657,7 @@ function Poll-Orders {
 
 function Poll-Jobs {
   if (-not $script:Cfg) { return }
+  $script:JobBatch = 0
   if ($null -eq $script:JobDone) { $script:JobDone = @{} }
   if ($null -eq $script:JobTries) { $script:JobTries = @{} }
   try { Add-Type -AssemblyName System.Drawing } catch {}
@@ -751,12 +752,10 @@ function Poll-Jobs {
             if ($missing -ne "") { $err = $err + " | " + $missing }
           }
         }
-        } else {
-          $err = Send-Receipt $bytes
-        }
         if ($err -eq "") {
           $script:JobDone[$jid] = $true
           $script:Printed = $script:Printed + 1
+          try { $script:JobBatch = [int]$script:JobBatch + 1 } catch { $script:JobBatch = 1 }
           $bd = '{"p_job":"' + $jid + '"' + (Token-Field ([string]$br)) + '}'
           try {
             Invoke-RestMethod -Uri ($script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_bridge_job_done') -Method Post -Body $bd -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 10 | Out-Null
@@ -852,7 +851,7 @@ function Decode-Chunked {
 
 # ---- auto-print (polling) setup -------------------------------------------
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
-$script:PollSeconds = 3
+$script:PollSeconds = 1
 $script:lastPoll = (Get-Date).AddSeconds(-10)
 $script:Skip = @{}
 $script:Tries = @{}
@@ -887,6 +886,7 @@ while ($true) {
       $script:lastPoll = Get-Date
       Refresh-BranchPrinters
       Poll-Jobs
+      if ($script:JobBatch -gt 0) { $script:lastPoll = Get-Date }
       Poll-Orders
       $hb = 0.0
       try { $hb = ((Get-Date) - $script:LastBeat).TotalSeconds } catch { $hb = 9999.0 }
