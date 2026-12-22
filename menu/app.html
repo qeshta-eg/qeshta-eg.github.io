@@ -966,7 +966,7 @@ function relAgo(v){
 }
 function viewBranches(){
   Promise.all([
-    api('/rest/v1/branches?select=id,code,name_ar,address_ar,phone,active,sort_order,printer_ip,printer_mode,printer_name,printer_port,kitchen_name,kitchen_ip,kitchen_port&archived=eq.false&order=sort_order'),
+    api('/rest/v1/branches?select=id,code,name_ar,address_ar,phone,active,sort_order,printer_ip,printer_mode,printer_name,printer_port,kitchen_name,kitchen_ip,kitchen_port,show_invoice_receipt&archived=eq.false&order=sort_order'),
     api('/rest/v1/rpc/bridge_status',{method:'POST',body:{}}).catch(function(){return []}),
     api('/rest/v1/branches?select=id,close_numbers_visible').catch(function(){return null})
   ]).then(function(r){
@@ -1083,6 +1083,7 @@ function editPrinters(b){
       '<div class="bg2"><div><label>الآي بي</label><input id="pKI" dir="ltr" placeholder="192.168.1.151" value="'+esc(b.kitchen_ip||'')+'"></div>'+
       '<div><label>البورت</label><input id="pKP" dir="ltr" inputmode="numeric" value="'+(parseInt(b.kitchen_port,10)||9100)+'"></div></div>'+
       '<div class="note" style="margin:0 0 10px">نسخة المطبخ بتطبع وقت الطلب: الأصناف، الكمية، والملاحظات. من غير أسعار ولا إجمالي.</div></div>'+
+    '<div class="card" style="margin:12px 0 0;padding:12px 12px 10px"><label style="display:flex;align-items:center;gap:8px;margin:0"><input type="checkbox" id="pInv"'+(b.show_invoice_receipt?' checked':'')+' style="width:auto;margin:0"><span style="font-weight:700">إظهار رقم الفاتورة على إيصال العميل</span></label><div class="note" style="margin:6px 0 0">مقفول: العميل يشوف الفرع ورقم النداء والتاريخ والأصناف من غير رقم الفاتورة. نسخة المطبخ فيها الرقم دايمًا.</div></div>'+
     '<div id="pErr" class="err hide"></div>'+
     '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn" id="pSave" style="flex:1;margin-top:0">احفظ</button><button class="btn sec" id="pCancel" style="flex:1;margin-top:0">إلغاء</button></div>';
   modal(h);
@@ -1108,6 +1109,8 @@ function editPrinters(b){
     api('/rest/v1/rpc/owner_set_branch_printers',{method:'POST',body:{p_branch:b.id,p_mode:mode,
       p_receipt_name:$('pRN').value.trim(),p_receipt_ip:ri,p_receipt_port:parseInt($('pRP').value,10)||9100,
       p_kitchen_name:kn,p_kitchen_ip:ki,p_kitchen_port:parseInt($('pKP').value,10)||9100}})
+      .then(function(){var inv=$('pInv')?!!$('pInv').checked:false;
+        return api('/rest/v1/rpc/pos_set_show_invoice',{method:'POST',body:{p_on:inv,p_branch:b.id}}).catch(function(){return null})})
       .then(function(){closeModal();UF.msg='اتحفظت طابعات '+b.name_ar;viewBranches()})
       .catch(function(e){btn.disabled=false;btn.textContent='احفظ';x.textContent=arErr(e);x.classList.remove('hide')});
   };
