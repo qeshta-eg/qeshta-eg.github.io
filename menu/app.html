@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2719">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2720">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1819,6 +1819,10 @@ function viewSummary(){
     '</div>'+
     '<div id="smCards" style="margin:0"><div class="note">بيحسب...</div></div>';
   var bindSub=function(){Array.prototype.forEach.call(document.querySelectorAll('[data-smt]'),function(x){x.onclick=function(){SUM.sub=x.getAttribute('data-smt');viewSummary()}})};
+  if(sub==='branches'){
+    body(h+'<div id="brHost"><div class="note">بيحسب...</div></div>');
+    bindSub();viewBranchStats(document.getElementById('brHost'));return;
+  }
   if(sub!=='general'){
     body(h+'<div class="note" style="margin:10px 0 0">لسه فاضي — قولّي فيه إيه</div>');
     bindSub();return;
@@ -1883,6 +1887,46 @@ function viewSummary(){
     box.innerHTML=html;
     Array.prototype.forEach.call(box.querySelectorAll('[data-smgo]'),function(x){x.onclick=function(){setTab(x.getAttribute('data-smgo'));viewManager()}});
   }).catch(function(e){var box=$('smCards');if(box)box.innerHTML='<div class="err">'+esc(arErr(e))+'</div>'});
+}
+function viewBranchStats(host){
+  if(!host)return;
+  var ago=function(ts){var t=new Date(ts).getTime();return isNaN(t)?null:Math.round((Date.now()-t)/60000)};
+  var card=function(t,v,sub){return '<div class="card" style="padding:20px 18px;margin:0;min-height:172px;display:flex;flex-direction:column;justify-content:space-between"><div><b>'+t+'</b></div><div style="font-size:31px;font-weight:600;margin-top:14px;line-height:1.2">'+v+'</div>'+(sub?'<div class="note" style="margin:6px 0 0">'+sub+'</div>':'')+'</div>'};
+  Promise.all([
+    api('/rest/v1/branches?select=id,name_ar,sort_order&active=eq.true&order=sort_order'),
+    api('/rest/v1/orders?select=branch_id,total&status=in.(new,pending,preparing,ready,active)&limit=20000').catch(function(){return []}),
+    api('/rest/v1/orders?select=branch_id,created_at&order=created_at.desc&limit=300').catch(function(){return []}),
+    api('/rest/v1/shifts?select=branch_id&status=eq.open&limit=500').catch(function(){return []}),
+    api('/rest/v1/shifts?select=branch_id,closed_at&closed_at=not.is.null&order=closed_at.desc&limit=300').catch(function(){return []}),
+    api('/rest/v1/pos_bridge_status?select=branch_id,updated_at,ok').catch(function(){return []})
+  ]).then(function(r){
+    var brs=r[0]||[],act=r[1]||[],lastO=r[2]||[],open=r[3]||[],closed=r[4]||[],brg=r[5]||[];
+    var A={},LO={},OP={},CL={},BG={};
+    act.forEach(function(o){var k=o.branch_id||'';if(!A[k])A[k]={n:0,v:0};A[k].n++;A[k].v+=Number(o.total||0)});
+    lastO.forEach(function(o){var k=o.branch_id||'';if(!LO[k]&&o.created_at)LO[k]=o.created_at});
+    open.forEach(function(x){var k=x.branch_id||'';OP[k]=(OP[k]||0)+1});
+    closed.forEach(function(x){var k=x.branch_id||'';if(!CL[k]&&x.closed_at)CL[k]=x.closed_at});
+    brg.forEach(function(x){var k=x.branch_id||'';var t=new Date(x.updated_at||0).getTime();if(!isNaN(t)&&(!BG[k]||t>BG[k]))BG[k]=t});
+    var totN=0,totV=0,offline=0;
+    brs.forEach(function(b){
+      var k=b.id,a0=A[k]||{n:0,v:0};totN+=a0.n;totV+=a0.v;
+      var t=BG[k];var off=(!t)||((Date.now()-t)>180000);if(off)offline++;
+    });
+    var h='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 14px">'+
+      card('عدد الطلبات النشطة',nf(totN),'كل الفروع')+
+      card('قيمة الطلبات النشطة',money(totV),'بالجنيه')+
+      card('الطاولات المشغولة','مش متتبَّع','مفيش متابعة طاولات عندنا لسه')+
+      card('أجهزة الكاشير الغير متصلة',nf(offline),'من '+nf(brs.length)+' فرع')+
+      '</div>';
+    h+='<div class="card" style="padding:14px"><b>إحصائيات الفروع</b><div class="scroll" style="margin-top:10px"><table class="rtbl"><tr><th>الفرع</th><th>الطلبات النشطة</th><th>قيمة الطلبات النشطة</th><th>الطاولات المشغولة</th><th>أجهزة الكاشير الغير متصلة</th><th>العهدات المفتوحة</th><th>آخر مراجعة</th><th>آخر طلب</th></tr>';
+    brs.forEach(function(b){
+      var k=b.id,a0=A[k]||{n:0,v:0};
+      var t=BG[k];var off=(!t)||((Date.now()-t)>180000);
+      h+='<tr><td><b>'+esc(b.name_ar||'')+'</b></td><td>'+nf(a0.n)+'</td><td>'+money(a0.v)+'</td><td><span class="note">مش متتبَّع</span></td><td>'+(off?'<span style="color:#c0392b">غير متصل</span>':'<span style="color:#1e8449">متصل</span>')+'</td><td>'+nf(OP[k]||0)+'</td><td>'+esc(CL[k]?tm(CL[k]):'—')+'</td><td>'+esc(LO[k]?tm(LO[k]):'—')+'</td></tr>';
+    });
+    h+='</table></div><div class="note" style="margin:8px 0 0">«الطاولات المشغولة» مش متتبَّعة عندنا. «أجهزة الكاشير» بتتحسب من آخر إشارة من البريدج (أقل من ٣ دقايق = متصل). «آخر مراجعة» = آخر قفل شيفت.</div></div>';
+    host.innerHTML=h;
+  }).catch(function(e){host.innerHTML='<div class="err">مش قادر أقرا بيانات الفروع دلوقتي، جرّب تحديث.</div>'});
 }
 function viewInventory(){
   body('<h2 style="margin-top:0">المخزون</h2><div class="note">لسه فاضي — قولّي فيه إيه</div>');
