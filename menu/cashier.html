@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4516">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.4518">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -435,6 +435,7 @@ label,.note{font-weight:400!important;line-height:1.6!important}
 <section id="vApp" class="hide">
   <div class="top">
     <button id="bNav" type="button" class="navbtn" aria-label="القائمة">☰</button>
+    <img id="hdrLogo" alt="" style="display:none;width:34px;height:34px;border-radius:9px;object-fit:contain;background:#fff;padding:2px;margin-inline-end:6px">
     <b id="hdrBrand">قشطة</b>
     <div class="bless" aria-hidden="true">
       <svg viewBox="0 0 520 58" preserveAspectRatio="xMidYMid meet" role="img">
@@ -613,6 +614,17 @@ function show(app){$('vLogin').classList.toggle('hide',app);$('vApp').classList.
 
 /* ---------- branding (owner console vs cashier till) ---------- */
 var ROLESK='qeshta.role.cashier.v1';
+var BTHEMES={teal:{t:'#0e7c7b',td:'#0a5c5b',tl:'#e3f4f3'},royal:{t:'#1e3a8a',td:'#152a63',tl:'#e6ecf9'}};
+function applyBranchLook(branchId){
+  var im=document.getElementById('hdrLogo');
+  if(!branchId){var r0=document.documentElement.style;r0.setProperty('--t',BTHEMES.teal.t);r0.setProperty('--td',BTHEMES.teal.td);r0.setProperty('--tl',BTHEMES.teal.tl);if(im){im.style.display='none';im.removeAttribute('src')}return Promise.resolve(null)}
+  return api('/rest/v1/branches?id=eq.'+branchId+'&select=theme,logo_url').catch(function(){return []}).then(function(r){
+    var b=(r&&r[0])||{},th=BTHEMES[b.theme]||BTHEMES.teal,s=document.documentElement.style;
+    s.setProperty('--t',th.t);s.setProperty('--td',th.td);s.setProperty('--tl',th.tl);
+    if(im){if(b.logo_url){im.src=b.logo_url;im.style.display='inline-block'}else{im.style.display='none';im.removeAttribute('src')}}
+    return b;
+  });
+}
 function applyBrand(role){
   var owner=(role==='owner'||role==='admin');
   document.title=owner?'قشطة | لوحة التحكم':'قشطة | نقطة البيع';
@@ -639,6 +651,7 @@ function start(){
     var ht=hashTab();
     if(!ht){try{ht=localStorage.getItem('qeshta.tab')||''}catch(e){}}
     if(ht&&((p.role==='owner'||p.role==='admin')?['home','reports','shifts','orders','customers','call','menu','offers','visits','social','drivers','bset','attend','attendadm','users','branches','account'].indexOf(ht)>-1:['sale','shift','call','held','tables','settings'].indexOf(ht)>-1))S.tab=ht;
+    applyBranchLook(p.branch_id);
     loadPerms();loadShowInv();loadCloseFlag();initSync();show(true);render();afterRefreshToast();
   });
 }
@@ -3519,8 +3532,9 @@ function bootFail(e){
   body('<div class="msg">مفيش اتصال بالإنترنت. الجلسة محفوظة وهنحاول تاني تلقائي...</div>');
   setTimeout(function(){start().catch(bootFail)},4000);
 }
-if(s0&&s0.uid){S.sess=s0;start().catch(bootFail)}
-else show(false);
+/* الدخول مطلوب دايمًا على شاشة الكاشير — مفيش دخول تلقائي من جلسة محفوظة */
+try{save(null)}catch(e){}
+show(false);
 })();
 </script>
 <script id="zoomlock">
