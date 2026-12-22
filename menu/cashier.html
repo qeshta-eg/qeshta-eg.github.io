@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.3100">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.3200">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-22.3100';
+var QSH_BUILD='2026-12-22.3200';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -1710,7 +1710,7 @@ function printRefundVoucher(o,amt,reason,res){
   var cv=null;
   try{cv=rcCanvas(rows)}catch(e){cv=null}
   if(!cv){try{toastMsg('المرتجع اتسجل — بس ماقدرتش أجهز صورة الفاوتشر: '+((e&&e.message)||''))}catch(x){};return}
-  if(printMode()==='epos'&&ip){
+  if(printMode()==='epos'&&ipprintMode()==='epos'&&ip){
     printJob('refund',null,S.prof.branch_id,ip,cv,false,function(st){
       if(st.state==='printed'){try{toastMsg('فاوتشر المرتجع اتطبع')}catch(e){}}
       else if(st.state==='failed'||st.state==='timeout'||st.state==='error'){try{toastMsg('المرتجع اتسجل — الفاوتشر ماتطبعش: '+printMsg(st))}catch(e){}}
@@ -2277,7 +2277,7 @@ function dayRows(d,extra){
 }
 function printDayReport(d,extra){
   var cv=rcCanvas(dayRows(d,extra)),ip=printerIp();
-  if(printMode()==='epos'&&ip){
+  if((1)){
     printJob('day',null,S.prof.branch_id,ip,cv,false,function(st){
       if(st.state==='printed')toastMsg('تقرير اليوم اتطبع');
       else if(st.state==='failed')toastMsg('الطباعة فشلت: '+(st.error||''));
@@ -2324,7 +2324,7 @@ function showDayReport(d){
   var ip=printerIp();
   function doPrint(part){
     var rows=dayRows(d,part);
-    if(printMode()==='epos'&&ip){
+    if((1)){
       printJob('day',null,S.prof.branch_id,ip,rcCanvas(rows),false,function(st){
         var x=$('dpst');if(!x)return;
         if(st.state==='printed'){x.className='note';x.innerHTML='<b style="color:#0a7a3d">التقرير اتطبع ✓</b>'}
@@ -2382,7 +2382,7 @@ function shiftReportRows(s,r,counted,notes){
 }
 function printShiftReport(s,counted,notes){
   var cv=rcCanvas(shiftReportRows(s,null,counted,notes)),ip=printerIp();
-  if(printMode()==='epos'&&ip){
+  if((1)){
     printJob('shift',null,S.prof.branch_id,ip,cv,false,function(st){
       if(st.state==='printed')toastMsg('تقرير الشيفت اتطبع');
       else if(st.state==='failed')toastMsg('الطباعة فشلت: '+(st.error||''));
@@ -2433,7 +2433,7 @@ function showShiftReport(s,r,counted,notes,hide){
   if($('bFixRN'))$('bFixRN').onclick=function(){closedClear();dayClear();viewShift()};
   if($('bFixRB'))$('bFixRB').onclick=function(){setTab('sale');render()};
   var ip=printerIp();
-  if(printMode()==='epos'&&ip){
+  if((1)){
     printJob('shift',null,S.prof.branch_id,ip,rcCanvas(shiftReportRows(s,r,counted,notes)),false,function(st){
       var x=$('rpst');if(!x)return;
       if(st.state==='printed'){x.className='note';x.innerHTML='<b style="color:#0a7a3d">التقرير اتطبع ✓</b>'}
