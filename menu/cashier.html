@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4525">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4526">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -1246,6 +1246,7 @@ function loadMenu(){
     S.menu.cats.forEach(function(x){x._n=normAr(x.name_ar)});
     S.menu.grps.forEach(function(x){x._n=normAr(x.name_ar)});
     S.menu.items.forEach(function(x){x._n=normAr(x.name_ar)});
+    api('/rest/v1/groups?select=id,name_ar&limit=5000').then(function(g){S.menu.grpsAll=g||[]}).catch(function(){});
     return S.menu;
   });
 }
@@ -1972,9 +1973,10 @@ function itLabel(it,flavor){
   try{
     if(!it)return 'صنف';
     var n=String(it.name_ar||'');
-    var gs=(S.menu&&S.menu.grps)||[];
+    var gs=(S.menu&&(S.menu.grpsAll||S.menu.grps))||[];
     var g=null;
     for(var i=0;i<gs.length;i++){if(gs[i].id===it.group_id){g=gs[i];break}}
+    if(!g){var g2=(S.menu&&S.menu.grps)||[];for(var k=0;k<g2.length;k++){if(g2[k].id===it.group_id){g=g2[k];break}}}
     var gn=g?String(g.name_ar||''):'';
     var fl=String(flavor||'').trim();
     var parts=[];
