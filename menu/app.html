@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2739">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2740">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1251,7 +1251,8 @@ function viewCall(){
         '<div id="nccLast" class="note" style="margin:0 0 6px"></div>'+
         '<label>هاتف العميل *</label><div class="ccfield"><span class="cci">&#128222;</span><input id="nccPh" type="tel" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="off" value="'+esc(CF.phone||'')+'"></div>'+
         '<label>اسم العميل</label><div class="ccfield"><input id="nccNm" type="text" placeholder="اسم العميل" value="'+esc(CF.name||'')+'"></div>'+
-        '<label>نوع الطلب *</label><select id="nccType"><option value="pickup" selected>استلام</option></select>'+
+        '<label>نوع الطلب *</label><select id="nccType"><option value="pickup" selected>استلام</option><option value="delivery">توصيل</option></select>'+
+        '<div id="nccAddrWrap" style="display:none"><label>عنوان العميل *</label><div class="ccfield"><input id="nccAddr" type="text" placeholder="الشارع والمنطقة"></div></div>'+
         '<label>الفرع *</label><select id="nccBr">'+bopts+'</select>'+
         '<div id="nccErr" class="err hide"></div>'+
         '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="nccOk" type="button" style="margin:0">حفظ</button>'+
@@ -1273,11 +1274,15 @@ function viewCall(){
         }).catch(function(){});
       };
       if($('nccPh')){$('nccPh').onblur=lookup;$('nccPh').oninput=function(){if((this.value||'').replace(/[^0-9]/g,'').length>=8)lookup()}}
+      if($('nccType'))$('nccType').onchange=function(){var w=$('nccAddrWrap');if(w)w.style.display=(this.value==='delivery'?'block':'none')};
       if($('nccOk'))$('nccOk').onclick=function(){
         var ph=($('nccPh').value||'').replace(/[^0-9+]/g,'');
         var er=$('nccErr');
         if(ph.length<8){er.textContent='اكتب رقم تليفون العميل';er.classList.remove('hide');return}
-        CF.phone=ph;CF.name=($('nccNm').value||'').trim();CF.type='pickup';
+        var ty=($('nccType')?$('nccType').value:'pickup')||'pickup';
+        var ad=($('nccAddr')?($('nccAddr').value||'').trim():'');
+        if(ty==='delivery'&&!ad){er.textContent='اكتب عنوان العميل للتوصيل';er.classList.remove('hide');return}
+        CF.phone=ph;CF.name=($('nccNm').value||'').trim();CF.type=ty;CF.addr=ad;
         CF.br=($('nccBr').value||CF.br);CF.cart={};CF.addr='';CF.floor='';CF.apt='';CF.land='';
         try{cfSave()}catch(e){}
         closeModal();
