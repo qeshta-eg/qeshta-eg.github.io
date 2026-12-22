@@ -480,7 +480,7 @@ function Token-Field {
 function Mark-Printed {
   param([string]$OrderId, [string]$Branch)
   if (-not $script:Cfg) { return }
-  $body = '{"p_order":"' + $OrderId + '"' + (Token-Field $Branch) + '}''
+  $body = '{"p_order":"' + $OrderId + '"' + (Token-Field $Branch) + '}'
   $url = $script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_mark_printed'
   try {
     Invoke-RestMethod -Uri $url -Method Post -Body $body -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 10 | Out-Null
@@ -559,7 +559,7 @@ function Poll-Orders {
   $url = $script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_print_queue'
   foreach ($br in @($script:Branches)) {
     if (-not $br) { continue }
-    $body = '{"p_branch":"' + [string]$br + '","p_limit":5' + (Token-Field ([string]$br)) + '}''
+    $body = '{"p_branch":"' + [string]$br + '","p_limit":5' + (Token-Field ([string]$br)) + '}'
     $orders = $null
     try {
       $orders = Invoke-RestMethod -Uri $url -Method Post -Body $body -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 12
@@ -633,7 +633,7 @@ function Poll-Jobs {
   $url = $script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_bridge_jobs'
   foreach ($br in @($script:Branches)) {
     if (-not $br) { continue }
-    $body = '{"p_branch":"' + [string]$br + '","p_limit":3' + (Token-Field ([string]$br)) + '}''
+    $body = '{"p_branch":"' + [string]$br + '","p_limit":3' + (Token-Field ([string]$br)) + '}'
     $jobs = $null
     try {
       $jobs = Invoke-RestMethod -Uri $url -Method Post -Body $body -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 12
@@ -677,7 +677,7 @@ function Poll-Jobs {
         if ($err -eq "") {
           $script:JobDone[$jid] = $true
           $script:Printed = $script:Printed + 1
-          $bd = '{"p_job":"' + $jid + '"' + (Token-Field ([string]$br)) + '}''
+          $bd = '{"p_job":"' + $jid + '"' + (Token-Field ([string]$br)) + '}'
           try {
             Invoke-RestMethod -Uri ($script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_bridge_job_done') -Method Post -Body $bd -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 10 | Out-Null
           } catch {
