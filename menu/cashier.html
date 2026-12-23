@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4545">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4546">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -945,7 +945,9 @@ function orderRow(o){
   var paid=(o.kind==='paid')||(o.kind==='db'&&(o.status==='completed'||o.status==='paid'||o.status==='delivered'));
   var canc=(o.status==='cancelled'||o.status==='canceled');
   var refunded=(o.status==='refunded');
-  var st=refunded?'مرتجع':(paid?'تم':(canc?'ملغي':(o.status==='closed'?'مغلق':'نشط')));
+  var isCC=String(o.channel||'').toLowerCase()==='callcenter';
+  var isNewSt=String(o.status||'').toLowerCase()==='new';
+  var st=refunded?'مرتجع':(paid?'تم':(canc?'ملغي':(o.status==='closed'?'مغلق':(isNewSt?'جديد — منتظر قبول':'نشط'))));
   var stc=refunded?'#c0392b':(paid?'#0a7a3d':(canc?'#c0392b':'#e8a33d'));
   var typ=typAr(o.order_type);
   var h='<div class="hrow" data-od="'+esc(o.id)+'" data-odk="'+esc(o.kind||'')+'" style="padding:10px 2px;border-top:1px solid #eee;cursor:pointer">'
@@ -963,7 +965,15 @@ function orderRow(o){
   if(paid&&!refunded&&o.kind!=='held'){
     h+='<div style="display:flex;gap:8px;margin-top:8px"><button class="btnp" data-refund="'+esc(o.id)+'" type="button" style="border-color:#c0392b;color:#c0392b">مرتجع</button></div>';
   }
-  if(o.kind==='db'&&!paid&&!canc&&!refunded){
+  if(o.kind==='db'&&!paid&&!canc&&!refunded&&isCC){
+    if(isNewSt){
+      h+='<div style="display:flex;gap:8px;margin-top:8px"><button class="btnp" data-ccaccept="'+esc(o.id)+'" type="button" style="border-color:#0a7a3d;color:#0a7a3d">قبول</button>'
+       +'<button class="btnp" data-cccancel="'+esc(o.id)+'" type="button" style="border-color:#c0392b;color:#c0392b">إلغاء</button></div>';
+    }else{
+      h+='<div style="display:flex;gap:8px;margin-top:8px"><button class="btnp" data-dclose="'+esc(o.id)+'" data-dst="completed" type="button" style="border-color:#0a7a3d;color:#0a7a3d">تم التسليم</button>'
+       +'<button class="btnp" data-cccancel="'+esc(o.id)+'" type="button" style="border-color:#c0392b;color:#c0392b">إلغاء</button></div>';
+    }
+  }else if(o.kind==='db'&&!paid&&!canc&&!refunded){
     h+='<div style="display:flex;gap:8px;margin-top:8px"><button class="btnp" data-dclose="'+esc(o.id)+'" data-dst="completed" type="button" style="border-color:#0a7a3d;color:#0a7a3d">تم</button>'
      +'<button class="btnp" data-dclose="'+esc(o.id)+'" data-dst="canceled" type="button" style="border-color:#c0392b;color:#c0392b">ملغي</button></div>';
   }else if(!paid&&o.kind!=='db'&&!canc){
@@ -1010,6 +1020,30 @@ function orderDetails(id,kind){
       '<div style="margin-top:10px;font-size:19px">الإجمالي: <b>'+money(o.total||0)+'</b></div>';
     modalBox(html);
   }).catch(function(e){toastMsg(arErr(e))});
+}
+function ccCancelAsk(id){
+  modalBox('<h3 style="margin:0 0 8px">إلغاء الطلب</h3>'+
+    '<div class="note" style="margin:0 0 8px">الطلب هيتلغي ويروح قائمة «ملغي». لازم سبب + باسورد مدير.</div>'+
+    '<label>سبب الإلغاء</label><input id="ccxR" placeholder="مثال: العميل غيّر رأيه">'+
+    '<label>اسم مستخدم المدير</label><input id="ccxU" dir="ltr" autocomplete="off">'+
+    '<label>باسورد المدير</label><input id="ccxP" type="password" dir="ltr" autocomplete="off">'+
+    '<div id="ccxErr" class="err hide"></div>'+
+    '<button class="btn" id="ccxOk" type="button">تأكيد الإلغاء</button>');
+  var ok=document.getElementById('ccxOk');
+  if(!ok)return;
+  ok.onclick=function(){
+    var r=(document.getElementById('ccxR').value||'').trim();
+    var u=(document.getElementById('ccxU').value||'').trim();
+    var p=document.getElementById('ccxP').value||'';
+    var e2=document.getElementById('ccxErr');
+    e2.classList.add('hide');
+    if(!r){e2.textContent='اكتب سبب الإلغاء';e2.classList.remove('hide');return}
+    if(!u||!p){e2.textContent='اكتب اسم مستخدم وباسورد المدير';e2.classList.remove('hide');return}
+    var btn=this;btn.disabled=true;btn.textContent='بيلغي...';
+    api('/rest/v1/rpc/pos_cc_flow',{method:'POST',body:{p_order:id,p_action:'cancel',p_reason:r,p_username:u,p_password:p}})
+      .then(function(){toastMsg('اتلغى الطلب');viewHeld()})
+      .catch(function(er){btn.disabled=false;btn.textContent='تأكيد الإلغاء';e2.textContent=arErr(er);e2.classList.remove('hide')});
+  };
 }
 function heldAutoRefresh(){
   try{clearTimeout(window.__haf)}catch(e){}
@@ -1124,6 +1158,18 @@ function viewHeld(){
       };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-od]'),function(r){r.onclick=function(e){if(e.target&&e.target.tagName==='BUTTON')return;orderDetails(r.getAttribute('data-od'),r.getAttribute('data-odk'))}});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ccaccept]'),function(b){
+      b.onclick=function(e){e.stopPropagation();
+        var id=b.getAttribute('data-ccaccept'),lbl=b.textContent;
+        b.disabled=true;b.textContent='...';
+        api('/rest/v1/rpc/pos_cc_flow',{method:'POST',body:{p_order:id,p_action:'accept'}})
+          .then(function(){toastMsg('اتقبل الطلب — بقى نشط');viewHeld()})
+          .catch(function(er){b.disabled=false;b.textContent=lbl;alert(arErr(er))});
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cccancel]'),function(b){
+      b.onclick=function(e){e.stopPropagation();ccCancelAsk(b.getAttribute('data-cccancel'))};
+    });
     Array.prototype.forEach.call(document.querySelectorAll('[data-dclose]'),function(b){
       b.onclick=function(e){e.stopPropagation();
         var id=b.getAttribute('data-dclose'),stt=b.getAttribute('data-dst'),lbl=b.textContent;
