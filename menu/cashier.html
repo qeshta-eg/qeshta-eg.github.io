@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4552">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4553">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -1012,7 +1012,7 @@ function orderDetails(id,kind){
     var typ=o.order_type==='delivery'?'توصيل':'استلام من الفرع';
     var addr=[o.customer_address,o.customer_floor?'دور '+o.customer_floor:'',o.customer_apartment?'شقة '+o.customer_apartment:'',o.customer_landmark].filter(Boolean).join(' · ');
     var stt=o.status==='canceled'||o.status==='cancelled'?'ملغي':((o.status==='completed'||o.status==='paid'||o.status==='delivered')?'تم':'نشط');
-    var html='<h3 style="margin:0 0 8px">'+(stt==='تم'?'فاتورة #':'طلب #')+esc(o.order_no||'')+(o.call_no?' · نداء '+esc(o.call_no):'')+'</h3>'+
+    var html='<h3 style="margin:0 0 8px">'+(stt==='تم'?'فاتورة #':'طلب #')+esc(o.order_no||'')+(o.call_no?' · نداء م'+esc(o.call_no):'')+'</h3>'+
       '<div style="font-size:14px;line-height:1.9">'+
       '<div><b>الحالة:</b> '+stt+' · <b>الوقت:</b> '+esc(tm)+'</div>'+
       '<div><b>النوع:</b> '+typ+(o.order_type==='delivery'&&addr?' — '+esc(addr):'')+'</div>'+
@@ -1084,7 +1084,7 @@ function printHandoverSlip(row,drvId){
     {t:'lr',a:'الطيار',l:dn||'—',sz:28,b:1}];
   if(dp)rows.push({t:'lr',a:'موبايل',l:dp,sz:24});
   if(row&&row.no)rows.push({t:'lr',a:'رقم الطلب',l:String(row.no),sz:28,b:1});
-  if(row&&row.call)rows.push({t:'lr',a:'نداء',l:String(row.call),sz:24});
+  if(row&&row.call)rows.push({t:'lr',a:'نداء',l:'م'+String(row.call),sz:24});
   if(row&&row.txt)rows.push({t:'c',a:String(row.txt).replace('العميل: ','العميل: '),sz:22});
   if(row&&row.total!=null)rows.push({t:'lr',a:'الإجمالي',l:money(row.total)+' ج.م',sz:24});
   rows.push({t:'c',a:when,sz:20},{t:'hr'},{t:'c',a:'الأوردر مع الطيار — مش مع الفرع',sz:22,b:1});
@@ -1816,7 +1816,7 @@ function drawCart(){
     api('/rest/v1/rpc/create_order',{method:'POST',body:{p_items:cart.map(function(l){return {item_id:l.it.id,qty:l.qty,note:l.note||null,flavor:l.flavor||null}}),p_payment:SF.pay,p_notes:SF.note||null,p_manual_discount:md2,p_manager_user:SF.mgr?SF.mgr.u:null,p_manager_pass:SF.mgr?SF.mgr.p:null,p_order_type:'pickup'}})
       .then(function(o){
         cart=[];SF.note='';SF.disc=null;SF.mgr=null;saleClear();drawCart();render();bridgeQueued(o,snap);setTimeout(function(){try{printKitchen(o,snap)}catch(e){}},1200);
-        var n=document.createElement('div');n.className='msg';n.textContent='تم. رقم النداء '+(o.call_no||'')+' | فاتورة '+o.order_no+' | '+money(o.total);
+        var n=document.createElement('div');n.className='msg';n.textContent='تم. رقم النداء م'+(o.call_no||'')+' | فاتورة '+o.order_no+' | '+money(o.total);
         var c=$('cartL');c.insertBefore(n,c.firstChild);setTimeout(function(){if(n.parentNode)n.parentNode.removeChild(n)},6000);
       })
       .catch(function(e){b.disabled=false;b.textContent='ادفع وطبع الفاتورة';var x=$('serr');x.textContent=arErr(e);x.classList.remove('hide')});
@@ -1962,7 +1962,7 @@ function printReceipt(o,lines){
   var typ=typAr(o.order_type);
   var note=(o.notes||SF.note||'').trim();
   var h='<div class="rc"><div class="rt">قشطة</div><div class="rs">'+esc(brName)+'</div>'+
-    '<div class="rs">فاتورة رقم '+esc(o.order_no)+' · '+typ+'</div>'+(o.call_no?'<div class="rt" style="font-size:32px">'+esc(o.call_no)+'</div><div class="rs">رقم النداء</div>':'')+'<div class="rs">'+esc(new Date(o.created_at).toLocaleString('ar-EG'))+'</div><div class="rs">'+((o&&o.channel==='callcenter')?'كول سنتر: ':'الكاشير: ')+esc(S.prof.full_name||S.prof.username)+'</div>'+
+    '<div class="rs">فاتورة رقم '+esc(o.order_no)+' · '+typ+'</div>'+(o.call_no?'<div class="rt" style="font-size:32px">م'+esc(o.call_no)+'</div><div class="rs">رقم النداء</div>':'')+'<div class="rs">'+esc(new Date(o.created_at).toLocaleString('ar-EG'))+'</div><div class="rs">'+((o&&o.channel==='callcenter')?'كول سنتر: ':'الكاشير: ')+esc(S.prof.full_name||S.prof.username)+'</div>'+
     ((o&&(o.customer_name||o.customer_phone||o.customer_address))?'<div class="rs">'+[o.customer_name?('العميل: '+esc(o.customer_name)):'',o.customer_phone?('تليفون: '+esc(o.customer_phone)):'',o.customer_address?('العنوان: '+esc(o.customer_address)):'',o.customer_floor?('الدور: '+esc(o.customer_floor)):'',o.customer_apartment?('شقة: '+esc(o.customer_apartment)):'',o.customer_landmark?('علامة: '+esc(o.customer_landmark)):''].filter(Boolean).join(' · ')+'</div>':'')+'<hr>';
   lines.forEach(function(l){h+='<div class="rl"><span>'+esc(itLabel(l.it,l.flavor))+'<br><small>'+nf(l.qty)+(l.it.unit==='kilo'?' كجم':'')+' × '+nf(priceOf(l.it))+(l.pct?' (خصم '+nf(l.pct)+'%)':'')+'</small>'+(l.note?'<br><small style="color:#0b4a4f;font-weight:800">✎ '+esc(l.note)+'</small>':'')+'</span><b>'+nf(l.line)+'</b></div>'});
   h+='<hr><div class="rl"><span>المجموع</span><b>'+nf(o.subtotal)+'</b></div>'+(Number(o.discount_total)>0?'<div class="rl"><span>الخصم</span><b>'+nf(o.discount_total)+'</b></div>':'')+
@@ -2236,7 +2236,7 @@ function snapLabel(l){
 function kitchenRows(o,lines){
   var br=S.prof.branches?S.prof.branches.name_ar:'';
   var r=[{t:'c',a:'مطبخ',sz:48,b:1},{t:'c',a:br,sz:24},{t:'c',a:'طلب رقم '+o.order_no,sz:26,b:1}];
-  if(o.call_no){r.push({t:'c',a:String(o.call_no),sz:80,b:1});r.push({t:'c',a:'رقم النداء',sz:22})}
+  if(o.call_no){r.push({t:'c',a:'م'+String(o.call_no),sz:80,b:1});r.push({t:'c',a:'رقم النداء',sz:22})}
   r.push({t:'c',a:new Date(o.created_at).toLocaleTimeString('ar-EG'),sz:22});
   r.push({t:'c',a:'المصدر: '+(String(o.channel||'').toLowerCase()==='callcenter'?'كول سنتر':'فرع'),sz:22,b:1});
   r.push({t:'c',a:typAr(o.order_type),sz:22},{t:'hr'});
@@ -2259,7 +2259,7 @@ function receiptRows(o,lines){
   var r=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:br,sz:24}];
   if(showInv())r.push({t:'c',a:'فاتورة رقم '+o.order_no,sz:22});
   r.push({t:'c',a:'المصدر: '+(String(o.channel||'').toLowerCase()==='callcenter'?'كول سنتر':'فرع'),sz:22,b:1},{t:'c',a:typAr(o.order_type),sz:20},{t:'c',a:new Date(o.created_at).toLocaleString('ar-EG'),sz:20},{t:'c',a:((o&&o.channel==='callcenter')?'كول سنتر: ':'الكاشير: ')+(S.prof.full_name||S.prof.username),sz:20});
-  if(o.call_no){r.push({t:'c',a:String(o.call_no),sz:80,b:1});r.push({t:'c',a:'رقم النداء',sz:22})}
+  if(o.call_no){r.push({t:'c',a:'م'+String(o.call_no),sz:80,b:1});r.push({t:'c',a:'رقم النداء',sz:22})}
   if(o.customer_name||o.customer_phone||o.customer_address){
     r.push({t:'hr'});
     if(o.customer_name)r.push({t:'c',a:'العميل: '+o.customer_name,sz:22});
