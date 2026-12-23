@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4562">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4563">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -782,8 +782,17 @@ function fail(e){
 var cart=[],SF={cat:null,grp:null,q:'',pay:'cash',note:'',disc:null,mgr:null,type:'pickup'};
 var SALESK='qeshta.sale.draft.v1';
 var HELDSK='qeshta.sale.held.v1';
-function heldLoad(){try{return JSON.parse(localStorage.getItem(HELDSK)||'[]')||[]}catch(e){return []}}
-function heldSave(a){try{localStorage.setItem(HELDSK,JSON.stringify(a||[]))}catch(e){}}
+function heldLoad(){
+  try{
+    if(!localStorage.getItem('qeshta.mig.nohold.v1')){
+      localStorage.removeItem(HELDSK);
+      localStorage.removeItem('qeshta.sale.held.v1');
+      localStorage.setItem('qeshta.mig.nohold.v1','1');
+    }
+  }catch(e){}
+  return [];
+}
+function heldSave(a){}
 function toastMsg(t){
   var n=document.createElement('div');n.className='msg';n.textContent=t;
   n.style.cssText='position:fixed;bottom:78px;left:50%;transform:translateX(-50%);z-index:80;box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:90vw';
@@ -1236,8 +1245,8 @@ function viewHeld(){
     var list;
     if(tab==='refund')list=dbRef;
     else if(tab==='done')list=paid;
-    else if(tab==='active')list=held.filter(function(o){return o.status!=='cancelled'}).concat(dbAct);
-    else if(tab==='cancelled')list=held.filter(function(o){return o.status==='cancelled'}).concat(dbCan);
+    else if(tab==='active')list=dbAct;
+    else if(tab==='cancelled')list=dbCan;
     else if(tab==='call'){
       if(ccRaw&&ccRaw.length!=null){
         list=(ccRaw||[]).map(function(o){return {kind:'db',id:o.id,no:o.order_no,call:o.call_no,at:o.created_at,total:o.total,pay:o.payment_method,status:o.status,order_type:o.order_type,channel:o.channel,driver_name:o.driver_name,driver_phone:o.driver_phone,txt:(o.customer_name||o.customer_phone)?('العميل: '+(o.customer_name||'—')+(o.customer_phone?' · '+o.customer_phone:'')):''}});
