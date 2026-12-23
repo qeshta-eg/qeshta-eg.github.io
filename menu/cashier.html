@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4550">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4551">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -3101,19 +3101,19 @@ function shiftReportFull(s,r,counted,notes,ords,refs,chk){
     rows.push({t:'lr',a:'حساب التقرير',l:nf(st.net)+' ج.م / '+st.orders_count+' طلب',sz:20});
   }
   rows.push({t:'hr'},{t:'c',a:'مرتجع',sz:24,b:1});
-  rows.push({t:'lr',a:'عدد البونات',l:String(st.refunds_count),sz:22});
+  rows.push({t:'lr',a:'عدد النداءات',l:String(st.refunds_count),sz:22});
   rows.push({t:'lr',a:'إجمالي المرتجع',l:nf(st.refunds_total)+' ج.م',sz:22,b:1});
   var byId={};os.forEach(function(o){byId[o.id]=o});
   st.refs.forEach(function(x){
     var o=byId[x.order_id]||{};
-    rows.push({t:'lr',a:'بون '+(o.order_no||'—')+' · '+hhmm(x.created_at||o.created_at),l:nf(x.amount)+' ج.م',sz:20});
+    rows.push({t:'lr',a:'نداء '+((o.call_no||o.order_no)||'—')+' · '+hhmm(x.created_at||o.created_at),l:nf(x.amount)+' ج.م',sz:20});
   });
   rows.push({t:'hr'},{t:'c',a:'ملغي',sz:24,b:1});
-  rows.push({t:'lr',a:'عدد البونات',l:String(st.canceled_count),sz:22});
+  rows.push({t:'lr',a:'عدد النداءات',l:String(st.canceled_count),sz:22});
   rows.push({t:'lr',a:'إجمالي الملغي',l:nf(st.canceled_total)+' ج.م',sz:22,b:1});
   rows.push({t:'c',a:'(مش داخل في الصافي)',sz:18});
   st.canc.forEach(function(o){
-    rows.push({t:'lr',a:'بون '+(o.order_no||'—')+' · '+hhmm(o.created_at),l:nf(o.total)+' ج.م',sz:20});
+    rows.push({t:'lr',a:'نداء '+((o.call_no||o.order_no)||'—')+' · '+hhmm(o.created_at),l:nf(o.total)+' ج.م',sz:20});
   });
   rows.push({t:'hr'},{t:'c',a:'تفصيل الطلبات',sz:24,b:1});
   os.forEach(function(o){
