@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4537">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4538">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2681,61 +2681,77 @@ function daySave(o){try{localStorage.setItem(DAYSK,JSON.stringify(o))}catch(e){}
 function dayLoad(){try{var d=JSON.parse(localStorage.getItem(DAYSK)||'null');if(!d||!d.day)return null;
   if(d.saved&&(Date.now()-new Date(d.saved).getTime())>18*3600*1000)return null;return d}catch(e){return null}}
 function dayClear(){try{localStorage.removeItem(DAYSK)}catch(e){}}
-function dayRows(d,extra,shifts){
-  var gross=Number(d.gross_sales!=null?d.gross_sales:(Number(d.total_sales||0)+Number(d.refunds||0)));
-  var refs=Number(d.refunds||0)+Number(extra||0);
+function dayBlock(title,sub,st){
+  var r=[{t:'hr'},{t:'c',a:title,sz:24,b:1}];
+  if(sub)r.push({t:'lr',a:'الكاشير',l:sub,sz:22});
+  r.push({t:'lr',a:'عدد الطلبات',l:String(st.orders_count),sz:22});
+  r.push({t:'lr',a:'إجمالي الشفت (قبل المرتجع)',l:nf(st.gross)+' ج.م',sz:24,b:1});
+  r.push({t:'lr',a:'مرتجع',l:String(st.refunds_count)+' — '+nf(st.refunds_total)+' ج.م',sz:22});
+  r.push({t:'lr',a:'ملغي',l:String(st.canceled_count)+' — '+nf(st.canceled_total)+' ج.م',sz:22});
+  r.push({t:'lr',a:'صافي الشفت',l:nf(st.net)+' ج.م',sz:24,b:1});
+  r.push({t:'lr',a:'المتبقي في الدرج',l:nf(st.expected_drawer)+' ج.م',sz:22});
+  return r;
+}
+function dayRows(d,extra,blocks,dayTot){
   var rows=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:d.branch_name||'',sz:26,b:1},
     {t:'c',a:'تقرير اليوم الكامل',sz:26,b:1},{t:'hr'},
     {t:'lr',a:'اليوم',l:String(d.day||'')},
-    {t:'lr',a:'نهاية اليوم',l:tm(d.closed_at||new Date().toISOString())},
-    {t:'lr',a:'عدد الطلبات',l:String(Number(d.orders_count||0))},
-    {t:'lr',a:'عدد الشيفتات',l:String(Number(d.shifts||0))}];
-  var sh=(shifts||[]).slice().sort(function(a,b){return String(a.opened_at||'')<String(b.opened_at||'')?-1:1});
-  if(sh.length){
-    sh.forEach(function(r){
-      rows.push({t:'hr'});
-      rows.push({t:'c',a:'شفت '+shiftNameOf(r),sz:24,b:1});
-      rows.push({t:'lr',a:'الفتح',l:tm(r.opened_at),sz:22});
-      rows.push({t:'lr',a:'القفل',l:(r.closed_at?tm(r.closed_at):'—'),sz:22});
-      rows.push({t:'lr',a:'الكاشير',l:r.cashier||'',sz:22});
-      rows.push({t:'lr',a:'عدد الطلبات',l:String(Number(r.orders_count||0)),sz:22});
-      rows.push({t:'lr',a:'الإجمالي',l:nf(r.gross_sales)+' ج.م',sz:22});
-      rows.push({t:'lr',a:'مرتجع',l:String(Number(r.refunds_count||0))+' — '+nf(r.refunds)+' ج.م',sz:22});
-      rows.push({t:'lr',a:'ملغي',l:String(Number(r.canceled_count||0))+' — '+nf(r.canceled_total)+' ج.م',sz:22});
-      rows.push({t:'lr',a:'الصافي',l:nf(r.total_sales)+' ج.م',sz:24,b:1});
-      rows.push({t:'lr',a:'المتبقي في الدرج',l:nf(r.expected_cash)+' ج.م',sz:22});
-    });
-  }
+    {t:'lr',a:'نهاية اليوم',l:tm(d.closed_at||new Date().toISOString())}];
+  (blocks||[]).forEach(function(b){b.rows.forEach(function(x){rows.push(x)})});
   rows.push({t:'hr'},{t:'c',a:'إجمالي اليوم',sz:26,b:1});
-  rows.push({t:'lr',a:'إجمالي المبيعات (قبل المرتجع)',l:nf(gross)+' ج.م',b:1});
-  rows.push({t:'lr',a:'المرتجعات',l:nf(refs)+' ج.م'});
-  rows.push({t:'lr',a:'صافي اليوم',l:nf(d.total_sales)+' ج.م',b:1});
-  rows.push({t:'lr',a:'كاش',l:nf(d.cash_sales)+' ج.م'});
-  rows.push({t:'lr',a:'إنستاباي',l:nf(d.card_sales)+' ج.م'});
-  rows.push({t:'lr',a:'محفظة',l:nf(d.wallet_sales)+' ج.م'});
+  rows.push({t:'lr',a:'عدد الطلبات',l:String(dayTot.orders_count),sz:22});
+  rows.push({t:'lr',a:'إجمالي المبيعات (قبل المرتجع)',l:nf(dayTot.gross)+' ج.م',sz:24,b:1});
+  rows.push({t:'lr',a:'إجمالي المرتجعات',l:String(dayTot.refunds_count)+' — '+nf(dayTot.refunds_total)+' ج.م',sz:22});
+  rows.push({t:'lr',a:'إجمالي الملغي',l:String(dayTot.canceled_count)+' — '+nf(dayTot.canceled_total)+' ج.م',sz:22});
+  rows.push({t:'lr',a:'صافي اليوم',l:nf(dayTot.net)+' ج.م',sz:26,b:1});
+  rows.push({t:'lr',a:'كاش',l:nf(dayTot.cash)+' ج.م',sz:22});
   rows.push({t:'hr'},{t:'c',a:'توقيع المدير: ____________',sz:20});
   return rows;
 }
 function printDayReport(d,extra){
   var bid=(S.prof&&S.prof.branch_id)||'';
-  api('/rest/v1/shift_summary?branch_id=eq.'+bid+'&order=opened_at&select=shift_id,shift_name,opened_at,closed_at,cashier,orders_count,gross_sales,refunds,refunds_count,total_sales,cash_sales,canceled_count,canceled_total,expected_cash').then(function(sh){
-    doPrintDayReport(d,extra,sh||[]);
-  }).catch(function(){doPrintDayReport(d,extra,[])});
+  var day=d.day||cairoDay(new Date());
+  var s0=encodeURIComponent(day+'T00:00:00+02:00'),s1=encodeURIComponent(day+'T23:59:59+02:00');
+  var q1=api('/rest/v1/orders?branch_id=eq.'+bid+'&created_at=gte.'+s0+'&created_at=lte.'+s1+'&select=id,order_no,shift_id,status,total,payment_method&limit=2000').catch(function(){return []});
+  var q2=api('/rest/v1/order_refunds?branch_id=eq.'+bid+'&created_at=gte.'+s0+'&created_at=lte.'+s1+'&select=order_id,amount,shift_id&limit=2000').catch(function(){return []});
+  var q3=api('/rest/v1/shifts?branch_id=eq.'+bid+'&select=id,shift_name,opened_at,closed_at,opening_cash,profiles(full_name)&order=opened_at&limit=200').catch(function(){return []});
+  Promise.all([q1,q2,q3]).then(function(dd){
+    var ords=dd[0]||[],refs=dd[1]||[],shs=dd[2]||[];
+    var blocks=[],seen={},tot={orders_count:0,gross:0,refunds_count:0,refunds_total:0,net:0,cash:0,canceled_count:0,canceled_total:0};
+    function add(t){tot.orders_count+=t.orders_count;tot.gross+=t.gross;tot.refunds_count+=t.refunds_count;tot.refunds_total+=t.refunds_total;tot.net+=t.net;tot.cash+=t.cash;tot.canceled_count+=t.canceled_count;tot.canceled_total+=t.canceled_total}
+    shs.forEach(function(sh){
+      var so=ords.filter(function(o){return o.shift_id===sh.id});
+      var sr=refs.filter(function(r){return r.shift_id===sh.id});
+      if(!so.length&&!sr.length)return;
+      seen[sh.id]=1;
+      var st=shiftStats({opening_cash:sh.opening_cash},so,sr);
+      add(st);
+      var ttl='شفت '+shiftNameOf(sh)+' · '+hhmm(sh.opened_at)+(sh.closed_at?(' → '+hhmm(sh.closed_at)):'');
+      blocks.push({rows:dayBlock(ttl,((sh.profiles&&sh.profiles.full_name)||''),st)});
+    });
+    var rest=ords.filter(function(o){return !o.shift_id||!seen[o.shift_id]});
+    if(rest.length){
+      var rr=refs.filter(function(r){return !r.shift_id||!seen[r.shift_id]});
+      var st2=shiftStats({opening_cash:0},rest,rr);
+      add(st2);
+      blocks.push({rows:dayBlock('من غير وردية','',st2)});
+    }
+    doPrintDayReport(d,extra,blocks,tot);
+  }).catch(function(){doPrintDayReport(d,extra,[],{orders_count:Number(d.orders_count||0),gross:Number(d.total_sales||0)+Number(d.refunds||0),refunds_count:0,refunds_total:Number(d.refunds||0),net:Number(d.total_sales||0),cash:Number(d.cash_sales||0),canceled_count:0,canceled_total:0})});
 }
-function doPrintDayReport(d,extra,shifts){
-  var cv=rcCanvas(dayRows(d,extra,shifts)),ip=printerIp();
+function doPrintDayReport(d,extra,blocks,dayTot){
+  var cv=rcCanvas(dayRows(d,extra,blocks,dayTot)),ip=printerIp();
   if((1)){
     printJob('day',null,S.prof.branch_id,ip,cv,false,function(st){
-      if(st.state==='printed')toastMsg('تقرير اليوم اتطبع');
-      else if(st.state==='failed')toastMsg('الطباعة فشلت: '+(st.error||''));
+      var x=$('dpst');if(!x)return;
+      if(st.state==='printed'){x.className='note';x.innerHTML='<b style="color:#0a7a3d">التقرير اتطبع ✓</b>'}
+      else if(st.state==='failed'){x.className='err';x.textContent='الطباعة فشلت: '+(st.error||'')}
+      else if(st.state==='timeout'||st.state==='error'){x.className='err';x.textContent=printMsg(st)}
+      else x.textContent=printMsg(st);
     });
     return;
   }
-  bridgePrint(cv,ip,function(err){
-    toastMsg(err?'الطابعة مش متوصلة — اطبع التقرير من الشاشة':'تقرير اليوم راح للطابعة');
-  });
 }
-
 function reopenDay(btn){
   if(!confirm('تفتح اليوم تاني؟'))return;
   if(btn){btn.disabled=true;btn.textContent='...'}
