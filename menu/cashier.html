@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4538">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4539">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2726,7 +2726,7 @@ function printDayReport(d,extra){
       seen[sh.id]=1;
       var st=shiftStats({opening_cash:sh.opening_cash},so,sr);
       add(st);
-      var ttl='شفت '+shiftNameOf(sh)+' · '+hhmm(sh.opened_at)+(sh.closed_at?(' → '+hhmm(sh.closed_at)):'');
+      var ttl='شفت '+shiftNameOf(sh)+' · '+dayWhen(sh.opened_at,sh.closed_at);
       blocks.push({rows:dayBlock(ttl,((sh.profiles&&sh.profiles.full_name)||''),st)});
     });
     var rest=ords.filter(function(o){return !o.shift_id||!seen[o.shift_id]});
@@ -2808,6 +2808,16 @@ function shiftReportRows(s,r,counted,notes){
   return rows;
 }
 function hhmm(ts){try{var d=new Date(ts);if(isNaN(d.getTime()))return '';var h=d.getHours(),m=d.getMinutes();return ((h%12)||12)+':'+(m<10?'0':'')+m+(h<12?' ص':' م')}catch(e){return ''}}
+function dayWhen(o,c){
+  function dt(ts){try{var d=new Date(ts);if(isNaN(d.getTime()))return null;return d}catch(e){return null}}
+  function dd(d){return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)}
+  var a=dt(o),b=c?dt(c):null;
+  if(!a)return '';
+  if(!b)return dd(a)+' '+hhmm(o);
+  var same=(a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate());
+  if(same)return hhmm(o)+' → '+hhmm(c);
+  return 'من '+dd(a)+' '+hhmm(o)+' → '+dd(b)+' '+hhmm(c);
+}
 function payAr(m){return (typeof PAY_AR!=='undefined'&&PAY_AR[m])||m||''}
 function shiftNameOf(s){try{var d=new Date(s.opened_at);if(isNaN(d.getTime()))return String(s.shift_name||'');return d.getHours()>=15?'مسائي':'صباحي'}catch(e){return String(s.shift_name||'')}}
 function shiftStats(s,ords,refs){
