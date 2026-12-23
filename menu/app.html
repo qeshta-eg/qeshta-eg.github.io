@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.2796">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.2797">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -3940,8 +3940,8 @@ function viewOrders(){
           oRows.push(['إجمالي الملغي: '+cN+' بون','','','','',Number(cTot.toFixed(2)),'']);
           oRows.push(['صافي المبيعات','','','','',Number((sGross-refTot).toFixed(2)),'']);
           var byId={};list.forEach(function(o){byId[o.id]=o});
-          var iRows=[],iTot=0,iQty=0,cIQty=0,cITot=0,cIN=0,rIQty=0,rITot=0,rIN=0;
-          iRows.push(['رقم الطلب','التاريخ والوقت','الفرع','المصدر','الحالة','القسم','الصنف','الفليفر','الحجم','الكمية','سعر الوحدة','الإجمالي']);
+          var iRows=[],iTot=0,iPQty=0,iKQty=0,cITot=0,cIN=0,rITot=0,rIN=0;
+          iRows.push(['رقم الطلب','التاريخ والوقت','الفرع','المصدر','الحالة','القسم','الصنف','الفليفر','الحجم','قطع','كيلو','سعر الوحدة','الإجمالي']);
           var xrank={};xl.forEach(function(o,i2){xrank[o.id]=i2});
           items.slice().sort(function(a,b){return (xrank[a.order_id]===undefined?9e9:xrank[a.order_id])-(xrank[b.order_id]===undefined?9e9:xrank[b.order_id])}).forEach(function(it){
             var o=byId[it.order_id];if(!o)return;
@@ -3949,14 +3949,16 @@ function viewOrders(){
             var size='';var mm=nm.split('—');if(mm.length>1){size=mm[mm.length-1].trim();nm=mm.slice(0,mm.length-1).join('—').trim()}
             var grp=gmap[imap[it.item_id]]||'';
             var q=Number(it.qty||0),lt=Number(it.line_total||0);
-            if(isCanc(o)){cIQty+=q;cITot+=lt;cIN++}else{iQty+=q;iTot+=lt}
-            if(!isCanc(o)&&isRef(o)){rIQty+=q;rITot+=lt;rIN++}
-            iRows.push([String(o.order_no||''),xWhen(o.created_at),bn(o),srcAr(o),ordStatusAr(o.status),grp,nm,it.flavor||'',size,q,Number(Number(it.unit_price||0).toFixed(2)),Number(lt.toFixed(2))]);
+            var isK=String(it.unit||'')==='kilo';
+            var pq=isK?0:q,kq=isK?q:0;
+            if(isCanc(o)){cITot+=lt;cIN++}else{iPQty+=pq;iKQty+=kq;iTot+=lt}
+            if(!isCanc(o)&&isRef(o)){rITot+=lt;rIN++}
+            iRows.push([String(o.order_no||''),xWhen(o.created_at),bn(o),srcAr(o),ordStatusAr(o.status),grp,nm,it.flavor||'',size,pq,kq,Number(Number(it.unit_price||0).toFixed(2)),Number(lt.toFixed(2))]);
           });
-          iRows.push(['إجمالي المبيعات قبل المرتجع','','','','','','','','',Number(iQty.toFixed(2)),'',Number(iTot.toFixed(2))]);
-          iRows.push(['مرتجع: '+rIN+' سطر','','','','','','','','',Number(rIQty.toFixed(2)),'',Number(rITot.toFixed(2))]);
-          iRows.push(['إجمالي الملغي: '+cIN+' سطر','','','','','','','','',Number(cIQty.toFixed(2)),'',Number(cITot.toFixed(2))]);
-          iRows.push(['صافي المبيعات','','','','','','','','','','',Number((iTot-rITot).toFixed(2))]);
+          iRows.push(['إجمالي المبيعات قبل المرتجع','','','','','','','','',Number(iPQty.toFixed(2)),Number(iKQty.toFixed(2)),'',Number(iTot.toFixed(2))]);
+          iRows.push(['مرتجع: '+rIN+' سطر','','','','','','','','','','','',Number(rITot.toFixed(2))]);
+          iRows.push(['إجمالي الملغي: '+cIN+' سطر','','','','','','','','','','','',Number(cITot.toFixed(2))]);
+          iRows.push(['صافي المبيعات','','','','','','','','','','','',Number((iTot-rITot).toFixed(2))]);
           var brName='كل-الفروع';if(OQ.branch){(brs||[]).forEach(function(b){if(b.id===OQ.branch)brName=b.name_ar})}
           var fname='qeshta-orders-'+brName+'-'+(OQ.day||'كل-التواريخ')+'.xlsx';
           var blob=xlsxBlob([{name:'الطلبات',rows:oRows},{name:'الأصناف',rows:iRows}]);
