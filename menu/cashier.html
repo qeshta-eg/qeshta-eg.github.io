@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4560">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4561">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -1527,7 +1527,7 @@ function viewSale(){
     openShiftFor(),
     loadMenu()
   ]).then(function(r){
-    var sh=r[0]&&r[0][0];
+    var sh=r[0]||null;
     if(!sh){body('<div class="card" style="max-width:520px;margin:0 auto"><div class="msg"><b>مفيش شيفت مفتوح.</b><br>مش هتقدر تبيع أو تحاسب قبل ما تفتح شيفت.</div><button class="btn" id="goShift">افتح شيفت</button></div>');$('goShift').onclick=function(){S.tab='shift';render()};return}
     saleLoad();
     drawSale();
@@ -2789,7 +2789,7 @@ function viewShift(){
       '<label for="cn">ملاحظات (اختياري)</label><input id="cn" type="text">'+
       '<div id="serr" class="err hide"></div>'+
       (mineSh||isMgr()?'<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">٢. قفل الوردية</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>':'<div style="display:flex;gap:10px;margin-top:8px"><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع للكاشير</button></div>')+
-      '<div class="note" style="margin-top:10px;background:#f1f7f6;border:1px solid #d8e6e4;padding:10px;border-radius:10px">الوردية دي مفتوحة على '+esc(s.cashier||S.prof.full_name||S.prof.username||'')+'. إغلاق الوردية وإغلاق العهدة ونهاية اليوم بيتعملوا بباسورد مدير الفرع.</div>'+
+      ''+
       (mineSh||isMgr()?'<button class="btn sec" id="bHand" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">١. إغلاق العهدة (عدّ الكاش)</button>'+'<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">٣. إغلاق اليوم — تقرير اليوم الكامل</button>':'<div class="note">الوردية دي مفتوحة على '+esc(s.cashier||'')+'. انت بتشتغل عليها عادي. قفلها بيتعمل بباسورد مدير الفرع.</div>')+'<div id="dayBox" style="margin-top:10px"></div><div id="othShifts"></div></div>';
     body(h);
     refSum('&shift_id=eq.'+s.id).then(function(ref){
