@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.2784">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.2786">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -288,7 +288,7 @@ label,.note{font-weight:400!important;font-size:12.5px!important;line-height:1.6
 #smCards>div{width:100%}
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-23.2784";(function(){var KEY="qsh.app.gate";function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD)return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v)return;hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
+<body><script>var QSH_APP_BUILD="2026-12-23.2786";(function(){var KEY="qsh.app.gate";function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD)return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v)return;hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
 <script>(function(){var el=document.getElementById('qsLaunch');if(!el)return;var done=false;function hide(){if(done)return;done=true;el.classList.add('qsL-out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},420)}setTimeout(hide,1050);addEventListener('pagehide',hide);document.addEventListener('visibilitychange',function(){if(document.hidden)hide()})})();</script>
 
@@ -3668,6 +3668,69 @@ function bizDay(ts){
   return d.toISOString().slice(0,10);
 }
 var OQT=null;
+
+/* ---------- minimal xlsx writer (2 sheets, inline strings) ---------- */
+function xlsxCol(n){var s='';n++;while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s}
+function xlsxEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/\r?\n/g,' ')}
+function xlsxSheetXml(rows){
+  var out='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+  for(var r=0;r<rows.length;r++){
+    out+='<row r="'+(r+1)+'">';
+    var row=rows[r]||[];
+    for(var c=0;c<row.length;c++){
+      var v=row[c],ref=xlsxCol(c)+(r+1);
+      if(typeof v==='number'&&isFinite(v))out+='<c r="'+ref+'"><v>'+v+'</v></c>';
+      else out+='<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xlsxEsc(v)+'</t></is></c>';
+    }
+    out+='</row>';
+  }
+  return out+'</sheetData></worksheet>';
+}
+function xlsxCrc(u8){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0}
+  var crc=0xFFFFFFFF;for(var i=0;i<u8.length;i++)crc=t[(crc^u8[i])&0xFF]^(crc>>>8);return (crc^0xFFFFFFFF)>>>0}
+function xlsxZip(files){
+  var enc=new TextEncoder(),parts=[],central=[],offset=0;
+  files.forEach(function(f){
+    var nameB=enc.encode(f.name),data=f.data,crc=xlsxCrc(data),size=data.length;
+    var lh=new Uint8Array(30+nameB.length),dv=new DataView(lh.buffer);
+    dv.setUint32(0,0x04034b50,true);dv.setUint16(4,20,true);dv.setUint16(6,0x0800,true);dv.setUint16(8,0,true);
+    dv.setUint16(10,0,true);dv.setUint16(12,0,true);dv.setUint32(14,crc,true);dv.setUint32(18,size,true);dv.setUint32(22,size,true);
+    dv.setUint16(26,nameB.length,true);dv.setUint16(28,0,true);lh.set(nameB,30);
+    parts.push(lh,data);
+    var ch=new Uint8Array(46+nameB.length),cv=new DataView(ch.buffer);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);
+    cv.setUint16(10,0,true);cv.setUint16(12,0,true);cv.setUint16(14,0,true);cv.setUint32(16,crc,true);
+    cv.setUint32(20,size,true);cv.setUint32(24,size,true);cv.setUint16(28,nameB.length,true);cv.setUint16(30,0,true);
+    cv.setUint16(32,0,true);cv.setUint16(34,0,true);cv.setUint16(36,0,true);cv.setUint32(38,0,true);cv.setUint32(42,offset,true);
+    ch.set(nameB,46);
+    central.push(ch);
+    offset+=lh.length+size;
+  });
+  var csize=central.reduce(function(a,b){return a+b.length},0);
+  var end=new Uint8Array(22),ev=new DataView(end.buffer);
+  ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);
+  ev.setUint32(12,csize,true);ev.setUint32(16,offset,true);
+  var all=parts.concat(central,[end]);
+  var total=all.reduce(function(a,b){return a+b.length},0),out=new Uint8Array(total),p=0;
+  all.forEach(function(b){out.set(b,p);p+=b.length});
+  return out;
+}
+function xlsxBlob(sheets){
+  var enc=new TextEncoder();
+  var ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>';
+  sheets.forEach(function(s,i){ct+='<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'});
+  ct+='</Types>';
+  var rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  var wb='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>';
+  sheets.forEach(function(s,i){wb+='<sheet name="'+xlsxEsc(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>'});
+  wb+='</sheets></workbook>';
+  var wbr='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+  sheets.forEach(function(s,i){wbr+='<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>'});
+  wbr+='</Relationships>';
+  var files=[{name:'[Content_Types].xml',data:enc.encode(ct)},{name:'_rels/.rels',data:enc.encode(rels)},{name:'xl/workbook.xml',data:enc.encode(wb)},{name:'xl/_rels/workbook.xml.rels',data:enc.encode(wbr)}];
+  sheets.forEach(function(s,i){files.push({name:'xl/worksheets/sheet'+(i+1)+'.xml',data:enc.encode(xlsxSheetXml(s.rows))})});
+  return new Blob([xlsxZip(files)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
 function viewOrders(){
   api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order').then(function(brs){
     Promise.all([api('/rest/v1/orders?select=id,order_no,call_no,created_at,total,discount_total,payment_method,status,channel,branch_id,customer_name,customer_phone,branches(name_ar),cashier:profiles!cashier_id(full_name)&order=created_at.desc&limit=1000'),api('/rest/v1/order_refunds?select=order_id,amount,reason,created_at').catch(function(){return []})]).then(function(rr){
@@ -3775,20 +3838,52 @@ function viewOrders(){
       if($('oPrev'))$('oPrev').onclick=function(){OQ.page--;viewOrders()};
       if($('oNext'))$('oNext').onclick=function(){OQ.page++;viewOrders()};
       if($('oExp'))$('oExp').onclick=function(){
-        var q=function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-        var head=['الرقم المرجعي','الرقم','الفرع','العميل','الموبايل','الحالة','طريقة الدفع','قبل الخصم','الخصم','الإجمالي','التاريخ'];
-        var lines=[head.map(q).join(',')];
-        var sTot=0,sDisc=0,sNet=0;
-        list.forEach(function(o){
-          var sub=Number(o.total||0)+Number(o.discount_total||0);
-          sTot+=sub;sDisc+=Number(o.discount_total||0);sNet+=Number(o.total||0);
-          lines.push([o.order_no,o.call_no||'',(o.branches&&o.branches.name_ar)||'',o.customer_name||'',o.customer_phone||'',ordStatusAr(o.status),(PAY_AR[o.payment_method]||o.payment_method||''),sub.toFixed(2),Number(o.discount_total||0).toFixed(2),Number(o.total||0).toFixed(2),String(o.created_at||'').slice(0,16).replace('T',' ')].map(q).join(','));
+        var btn=this;btn.disabled=true;btn.textContent='بيجهّز...';
+        var ids=list.map(function(o){return o.id});
+        var srcAr=function(o){return String(o.channel||'').toLowerCase()==='callcenter'?'مركز الاتصال':'الفرع'};
+        var bn=function(o){return (o.branches&&o.branches.name_ar)||''};
+        var parts=[];
+        for(var i=0;i<ids.length;i+=40)parts.push(ids.slice(i,i+40));
+        var items=[],gmap={},imap={};
+        var chain=Promise.resolve();
+        parts.forEach(function(c){
+          chain=chain.then(function(){
+            return api('/rest/v1/order_items?order_id=in.('+c.join(',')+')&select=order_id,item_id,name_ar,unit,qty,unit_price,discount_percent,line_total,flavor&limit=5000')
+              .then(function(r){items=items.concat(r||[])}).catch(function(){});
+          });
         });
-        lines.push(['','','','','','','الإجمالي',sTot.toFixed(2),sDisc.toFixed(2),sNet.toFixed(2),''].map(q).join(','));
-        var brName='كل-الفروع';
-        if(OQ.branch){brs.forEach(function(b){if(b.id===OQ.branch)brName=b.name_ar})}
-        var fname='qeshta-orders-'+brName+'-'+(OQ.day||'كل-التواريخ')+'.csv';
-        var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=fname;a.click();
+        chain.then(function(){
+          return api('/rest/v1/groups?select=id,name_ar&limit=5000').then(function(gs){(gs||[]).forEach(function(g){gmap[g.id]=g.name_ar})}).catch(function(){});
+        }).then(function(){
+          return api('/rest/v1/items?select=id,group_id&limit=5000').then(function(is){(is||[]).forEach(function(x){imap[x.id]=x.group_id})}).catch(function(){});
+        }).then(function(){
+          var oRows=[],sTot=0,sDisc=0,sNet=0;
+          oRows.push(['رقم الطلب','الوقت','الفرع','المصدر','العميل','الموبايل','الحالة','طريقة الدفع','قبل الخصم','الخصم','الإجمالي']);
+          list.forEach(function(o){
+            var sub=Number(o.total||0)+Number(o.discount_total||0);
+            sTot+=sub;sDisc+=Number(o.discount_total||0);sNet+=Number(o.total||0);
+            oRows.push([String(o.order_no||''),String(o.created_at||''),bn(o),srcAr(o),o.customer_name||'',o.customer_phone||'',ordStatusAr(o.status),(PAY_AR[o.payment_method]||o.payment_method||''),Number(sub.toFixed(2)),Number(Number(o.discount_total||0).toFixed(2)),Number(Number(o.total||0).toFixed(2))]);
+          });
+          oRows.push(['الإجمالي','','','','','','','',Number(sTot.toFixed(2)),Number(sDisc.toFixed(2)),Number(sNet.toFixed(2))]);
+          var byId={};list.forEach(function(o){byId[o.id]=o});
+          var iRows=[],iTot=0,iQty=0;
+          iRows.push(['رقم الطلب','الفرع','المصدر','القسم','الصنف','الفليفر','الحجم','الكمية','سعر الوحدة','الإجمالي']);
+          items.forEach(function(it){
+            var o=byId[it.order_id];if(!o)return;
+            var nm=String(it.name_ar||'');
+            var size='';var mm=nm.split('—');if(mm.length>1){size=mm[mm.length-1].trim();nm=mm.slice(0,mm.length-1).join('—').trim()}
+            var grp=gmap[imap[it.item_id]]||'';
+            var q=Number(it.qty||0),lt=Number(it.line_total||0);
+            iQty+=q;iTot+=lt;
+            iRows.push([String(o.order_no||''),bn(o),srcAr(o),grp,nm,it.flavor||'',size,q,Number(Number(it.unit_price||0).toFixed(2)),Number(lt.toFixed(2))]);
+          });
+          iRows.push(['الإجمالي','','','','','','',Number(iQty.toFixed(2)),'',Number(iTot.toFixed(2))]);
+          var brName='كل-الفروع';if(OQ.branch){(brs||[]).forEach(function(b){if(b.id===OQ.branch)brName=b.name_ar})}
+          var fname='qeshta-orders-'+brName+'-'+(OQ.day||'كل-التواريخ')+'.xlsx';
+          var blob=xlsxBlob([{name:'الطلبات',rows:oRows},{name:'الأصناف',rows:iRows}]);
+          var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;a.click();
+          btn.disabled=false;btn.textContent='تصدير Excel';
+        }).catch(function(e){btn.disabled=false;btn.textContent='تصدير Excel';alert(arErr(e))});
       };
       Array.prototype.forEach.call(document.querySelectorAll('[data-o]'),function(b){b.onclick=function(e){e.stopPropagation();orderDetail(b.getAttribute('data-o'))}});
       Array.prototype.forEach.call(document.querySelectorAll('[data-orow]'),function(r){r.onclick=function(e){if(e.target&&e.target.tagName==='BUTTON')return;orderDetail(r.getAttribute('data-orow'))}});
