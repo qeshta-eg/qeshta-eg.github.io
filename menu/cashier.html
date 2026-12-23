@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4559">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4560">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -660,11 +660,10 @@ function isMgr(){return S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')}
 function openShiftFor(){
   var b=(S.prof&&S.prof.branch_id)||'';
   if(!b)return Promise.resolve(null);
-  return api('/rest/v1/shift_summary?branch_id=eq.'+b+'&status=eq.open&select=*').then(function(r){
-    var list=r||[];if(!list.length)return null;
-    var mine=String(S.prof.id||'');
-    var own=list.filter(function(x){return String(x.cashier_id)===mine})[0];
-    return own||list[0];
+  return api('/rest/v1/rpc/pos_open_shift_state',{method:'POST',body:{p_branch:b}}).then(function(r){
+    var v=r;if(Array.isArray(v))v=v[0]||null;
+    if(v&&v.shift_id)return v;
+    return null;
   }).catch(function(){return null});
 }
 function saleGate(){
@@ -2755,9 +2754,7 @@ function viewShift(){
         var m=document.createElement('div');m.className='mdl';
         m.innerHTML='<div class="mdlcard" style="max-width:420px;text-align:right">'+
           '<h3 style="margin:0 0 6px">فتح شيفت '+esc(pick)+'</h3>'+
-          '<div class="note" style="margin:0 0 10px">الشيفت بيتفتح باسم الكاشير اللي واقف. اكتب يوزر وباسورد الكاشير.</div>'+
-          '<label>يوزر الكاشير</label><input id="shU" dir="ltr" autocapitalize="none" autocomplete="off">'+
-          '<label>باسورد الكاشير</label><input id="shP" type="password" dir="ltr" autocomplete="off">'+
+          '<div class="note" style="margin:0 0 10px">الشيفت بيتفتح باسم الكاشير اللي واقف.</div>'+
           '<div id="shE" class="err hide"></div>'+
           '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="shOk" type="button" style="margin:0">افتح الشيفت</button><button class="btn sec" id="shX" type="button" style="margin:0">رجوع</button></div></div>';
         document.body.appendChild(m);
@@ -2767,10 +2764,10 @@ function viewShift(){
         m.querySelector('#shOk').onclick=function(){
           var btn=this,e=m.querySelector('#shE'),u=(m.querySelector('#shU').value||'').trim(),pw=m.querySelector('#shP').value||'';
           e.classList.add('hide');
-          if(!u||!pw){e.textContent='اكتب يوزر وباسورد الكاشير';e.classList.remove('hide');return}
+          if(false){e.textContent='';return}
           btn.disabled=true;btn.textContent='بيفتح...';
-          api('/rest/v1/rpc/pos_shift_open_as',{method:'POST',body:{p_username:u,p_password:pw,p_shift_name:pick,p_opening_cash:cash}})
-            .then(function(){close();closedClear();dayClear();try{saleClear();cart=[];}catch(x){}S.shiftState=undefined;S.tab='sale';setTab('sale');render()})
+          api('/rest/v1/rpc/pos_open_shift',{method:'POST',body:{p_branch:S.prof.branch_id,p_shift_name:pick}})
+            .then(function(){close();closedClear();dayClear();try{saleClear();cart=[];}catch(x){}S.shiftState=undefined;S.branchShift=null;S.tab='sale';S.noGate=0;render()})
             .catch(function(er){var m=String((er&&er.message)||er||'');if(m.indexOf('مفتوح')>-1){try{close()}catch(x){};toastMsg('فيه وردية مفتوحة — بنقلك للكاشير');backToSale();return}btn.disabled=false;btn.textContent='افتح الشيفت';e.textContent=arErr(er);e.classList.remove('hide')});
         };
       };
