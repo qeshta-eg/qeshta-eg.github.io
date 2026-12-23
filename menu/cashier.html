@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4531">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4532">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2624,9 +2624,17 @@ function viewShift(){
         var b=$('bClose');if(b){b.disabled=true;b.textContent='...'}
         api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:s.shift_id,p_closing_cash:v===''?null:parseFloat(v),p_notes:nt||null,p_pin:pin||null}})
           .then(function(r){
-            try{printJob('shift',null,S.prof.branch_id,printerIp(),rcCanvas(shiftReportRows(s,r,v===''?null:parseFloat(v),nt)),false,function(){})}catch(e){}
+            var cnt=(v===''?null:parseFloat(v));
             try{closedClear();dayClear()}catch(e){}
             toastMsg('الوردية اتقفلت');
+            var sid0=s.shift_id;
+            var q1=api('/rest/v1/orders?shift_id=eq.'+sid0+'&select=order_no,created_at,total,payment_method,status&order=created_at&limit=1000').catch(function(){return []});
+            var q2=api('/rest/v1/order_refunds?shift_id=eq.'+sid0+'&select=order_id,amount,created_at,method&order=created_at&limit=1000').catch(function(){return []});
+            Promise.all([q1,q2]).then(function(dd){
+              var rows;
+              try{rows=shiftReportFull(s,r,cnt,nt,dd[0]||[],dd[1]||[])}catch(e){rows=shiftReportRows(s,r,cnt,nt)}
+              try{printJob('shift',null,S.prof.branch_id,printerIp(),rcCanvas(rows),false,function(){})}catch(e){}
+            }).catch(function(){try{printJob('shift',null,S.prof.branch_id,printerIp(),rcCanvas(shiftReportRows(s,r,cnt,nt)),false,function(){})}catch(e){}});
             try{viewShift()}catch(e){try{render()}catch(x){}}
             var isMgr=(S.prof.role==='owner'||S.prof.role==='admin');
             if(!isMgr)return;
@@ -2750,6 +2758,62 @@ function shiftReportRows(s,r,counted,notes){
     rows.push({t:'lr',a:'الكاش المعدود',l:nf(counted)+' ج.م'});
     rows.push({t:'lr',a:'الفرق',l:(diff>0?'+':'')+nf(diff)+' ج.م',b:1});
   }
+  if(notes)rows.push({t:'c',a:'ملاحظات: '+notes,sz:20});
+  rows.push({t:'hr'},{t:'c',a:'توقيع المدير: ____________',sz:20});
+  return rows;
+}
+function hhmm(ts){try{var d=new Date(ts);if(isNaN(d.getTime()))return '';var h=d.getHours(),m=d.getMinutes();return ((h%12)||12)+':'+(m<10?'0':'')+m+(h<12?' ص':' م')}catch(e){return ''}}
+function payAr(m){return (typeof PAY_AR!=='undefined'&&PAY_AR[m])||m||''}
+function shiftReportFull(s,r,counted,notes,ords,refs){
+  var br=S.prof.branches?S.prof.branches.name_ar:'';
+  var os=(ords||[]).slice();
+  var live=os.filter(function(o){return String(o.status||'')!=='canceled'});
+  var canc=os.filter(function(o){return String(o.status||'')==='canceled'});
+  var rs=(refs||[]).slice();
+  var sum=function(a,f){return a.reduce(function(x,y){return x+Number((f?f(y):y.total)||0)},0)};
+  var sales=sum(live);
+  var cash=sum(live.filter(function(o){return String(o.payment_method||'')==='cash'}));
+  var refTot=rs.reduce(function(x,y){return x+Number(y.amount||0)},0);
+  var cancTot=sum(canc);
+  var exp=Number(s.opening_cash||0)+cash-refTot;
+  var map={};(os||[]).forEach(function(o){});
+  var rows=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:br,sz:26},
+    {t:'c',a:'تقرير قفل الوردية '+s.shift_name,sz:26,b:1},{t:'hr'},
+    {t:'lr',a:'المصدر',l:'فرع',sz:22},
+    {t:'lr',a:'الكاشير',l:S.prof.full_name||S.prof.username,sz:22},
+    {t:'lr',a:'وقت الفتح',l:tm(s.opened_at),sz:22},
+    {t:'lr',a:'وقت القفل',l:tm((r&&r.closed_at)||s.closed_at||new Date().toISOString()),sz:22},{t:'hr'},
+    {t:'c',a:'الملخص',sz:24,b:1},
+    {t:'lr',a:'عدد الطلبات',l:String(live.length),sz:22},
+    {t:'lr',a:'إجمالي المبيعات',l:nf(sales)+' ج.م',sz:26,b:1},
+    {t:'lr',a:'كاش',l:nf(cash)+' ج.م',sz:22},
+    {t:'lr',a:'مرتجع',l:nf(refTot)+' ج.م',sz:22},
+    {t:'lr',a:'المتبقي في الدرج',l:nf(exp)+' ج.م',sz:26,b:1}];
+  if(counted!=null&&!isNaN(counted)){
+    var diff=Number(counted)-exp;
+    rows.push({t:'lr',a:'الكاش المعدود',l:nf(counted)+' ج.م',sz:22});
+    rows.push({t:'lr',a:'الفرق',l:(diff>0?'+':'')+nf(diff)+' ج.م',sz:24,b:1});
+  }
+  rows.push({t:'hr'},{t:'c',a:'مرتجع',sz:24,b:1});
+  rows.push({t:'lr',a:'عدد البونات المرتجعة',l:String(rs.length),sz:22});
+  rows.push({t:'lr',a:'إجمالي المرتجع',l:nf(refTot)+' ج.م',sz:22,b:1});
+  var byId={};os.forEach(function(o){byId[o.id]=o});
+  rs.forEach(function(x){
+    var o=byId[x.order_id]||{};
+    rows.push({t:'lr',a:'بون '+(o.order_no||'—')+' · '+hhmm(x.created_at||o.created_at),l:nf(x.amount)+' ج.م',sz:20});
+  });
+  rows.push({t:'hr'},{t:'c',a:'ملغي',sz:24,b:1});
+  rows.push({t:'lr',a:'عدد البونات الملغية',l:String(canc.length),sz:22});
+  rows.push({t:'lr',a:'إجمالي الملغي',l:nf(cancTot)+' ج.م',sz:22,b:1});
+  canc.forEach(function(o){
+    rows.push({t:'lr',a:'بون '+(o.order_no||'—')+' · '+hhmm(o.created_at),l:nf(o.total)+' ج.م',sz:20});
+  });
+  rows.push({t:'hr'},{t:'c',a:'تفصيل الطلبات',sz:24,b:1});
+  os.forEach(function(o){
+    var st=String(o.status||'')==='canceled'?' (ملغي)':'';
+    rows.push({t:'lr',a:(o.order_no||'')+' · '+hhmm(o.created_at)+' · '+payAr(o.payment_method)+st,l:nf(o.total),sz:20});
+  });
+  rows.push({t:'lr',a:'إجمالي التفصيل',l:nf(sales)+' ج.م',sz:24,b:1});
   if(notes)rows.push({t:'c',a:'ملاحظات: '+notes,sz:20});
   rows.push({t:'hr'},{t:'c',a:'توقيع المدير: ____________',sz:20});
   return rows;
