@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4555">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4556">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -663,11 +663,13 @@ function saleGate(){
   api('/rest/v1/shifts?branch_id=eq.'+S.prof.branch_id+'&status=eq.open&select=id,cashier_id,opened_at').then(function(r){
     var list=r||[], mine=String(S.prof.id||'');
     var open=(String(S.prof.role||'')==='callcenter')?list[0]:list.filter(function(x){return String(x.cashier_id)===mine})[0];
+    if(!open&&list.length){open=list[0];S.branchShift=open.id}
     if(!open){
       var a=document.querySelector('.actrow');if(a&&a.parentNode)a.parentNode.removeChild(a);
       var bd=$('body');if(bd)bd.innerHTML='';
       viewShift();return;
     }
+    S.branchShift=open.id;
     viewSale();
   }).catch(function(){viewSale()});
 }
@@ -1814,7 +1816,7 @@ function drawCart(){
     b.disabled=true;b.textContent='جاري الحفظ...';
     var t2=cartTot(),md2=manDisc(t2);
     var snap=cart.map(function(l){return {it:l.it,qty:l.qty,pct:itemPct(l.it),line:lineOf(l),note:l.note||'',flavor:l.flavor||''}});
-    api('/rest/v1/rpc/create_order',{method:'POST',body:{p_items:cart.map(function(l){return {item_id:l.it.id,qty:l.qty,note:l.note||null,flavor:l.flavor||null}}),p_payment:SF.pay,p_notes:SF.note||null,p_manual_discount:md2,p_manager_user:SF.mgr?SF.mgr.u:null,p_manager_pass:SF.mgr?SF.mgr.p:null,p_order_type:'pickup'}})
+    api('/rest/v1/rpc/create_order',{method:'POST',body:{p_items:cart.map(function(l){return {item_id:l.it.id,qty:l.qty,note:l.note||null,flavor:l.flavor||null}}),p_payment:SF.pay,p_notes:SF.note||null,p_manual_discount:md2,p_manager_user:SF.mgr?SF.mgr.u:null,p_manager_pass:SF.mgr?SF.mgr.p:null,p_order_type:'pickup',p_shift_id:(S.branchShift||null)}})
       .then(function(o){
         cart=[];SF.note='';SF.disc=null;SF.mgr=null;saleClear();drawCart();render();bridgeQueued(o,snap);setTimeout(function(){try{printKitchen(o,snap)}catch(e){}},1200);
         var n=document.createElement('div');n.className='msg';n.textContent='تم. رقم النداء م'+(o.call_no||'')+' | فاتورة '+o.order_no+' | '+money(o.total);
@@ -2769,6 +2771,7 @@ function viewShift(){
     }
     var hide=true;
     var XB='<button type="button" aria-label="إغلاق" class="shx" style="position:absolute;top:8px;left:8px;min-width:46px;min-height:46px;border:1.5px solid #e2e8e7;background:#fff;border-radius:12px;font-size:28px;line-height:1;font-weight:700;color:#0b4a4f;padding:0;cursor:pointer;z-index:2">\u00d7</button>';
+    var mineSh=(String(s.cashier_id||'')===String(S.prof.id||''));
     var h='<div class="card" style="max-width:640px;margin:0 auto;position:relative">'+XB+'<h2 style="margin-top:0;padding-left:56px">الشيفت ال'+esc(s.shift_name)+' <span class="pill o">مفتوح</span></h2>'+
       '<div class="note">اتفتح: '+esc(tm(s.opened_at))+'</div>'+
       '<div class="note">فتحها: '+esc(s.cashier||S.prof.full_name||S.prof.username||'')+'</div>'+
@@ -2781,9 +2784,9 @@ function viewShift(){
       '<div class="note">مش لازم تكتب رقم. لو سيبته فاضي، الشيفت يتقفل عادي والتقرير بيطلع بالكاش المتوقع من غير فرق.</div>'+
       '<label for="cn">ملاحظات (اختياري)</label><input id="cn" type="text">'+
       '<div id="serr" class="err hide"></div>'+
-      '<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">٢. قفل الوردية</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>'+
+      (mineSh||isMgr()?'<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">٢. قفل الوردية</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>':'<div style="display:flex;gap:10px;margin-top:8px"><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع للكاشير</button></div>')+
       '<div class="note" style="margin-top:10px;background:#f1f7f6;border:1px solid #d8e6e4;padding:10px;border-radius:10px">الوردية دي مفتوحة على '+esc(s.cashier||S.prof.full_name||S.prof.username||'')+'. إغلاق الوردية وإغلاق العهدة ونهاية اليوم بيتعملوا بباسورد مدير الفرع.</div>'+
-      '<button class="btn sec" id="bHand" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">١. إغلاق العهدة (عدّ الكاش)</button>'+'<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">٣. إغلاق اليوم — تقرير اليوم الكامل</button>'+'<div id="dayBox" style="margin-top:10px"></div><div id="othShifts"></div></div>';
+      (mineSh||isMgr()?'<button class="btn sec" id="bHand" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">١. إغلاق العهدة (عدّ الكاش)</button>'+'<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">٣. إغلاق اليوم — تقرير اليوم الكامل</button>':'<div class="note">الوردية دي مفتوحة على '+esc(s.cashier||'')+'. انت بتشتغل عليها عادي. قفلها بيتعمل بباسورد مدير الفرع.</div>')+'<div id="dayBox" style="margin-top:10px"></div><div id="othShifts"></div></div>';
     body(h);
     refSum('&shift_id=eq.'+s.id).then(function(ref){
       var e=$('refKpi'),x2=$('expKpi');
