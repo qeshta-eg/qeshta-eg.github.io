@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4551">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4552">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -953,7 +953,7 @@ function orderRow(o){
   var typ=typAr(o.order_type);
   var h='<div class="hrow" data-od="'+esc(o.id)+'" data-odk="'+esc(o.kind||'')+'" style="padding:10px 2px;border-top:1px solid #eee;cursor:pointer">'
    +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">'
-   +'<div style="font-weight:800">'+(paid?'فاتورة #':'طلب #')+esc(String(o.no||'—'))+' · '+typ+(o.call?' · نداء '+esc(String(o.call)):'')+(o.channel==='callcenter'?' · كول سنتر':'')+'</div>'
+   +'<div style="font-weight:800">'+(paid?'فاتورة #':'طلب #')+esc(String(o.no||'—'))+' · '+typ+(o.call?' · نداء م'+esc(String(o.call)):'')+(o.channel==='callcenter'?' · كول سنتر':'')+'</div>'
    +'<div style="text-align:left"><div style="font-weight:800;color:'+stc+'">'+st+'</div>'+(isCC?'<div style="font-size:11px;color:#8a6a8a">كول سنتر · '+esc(((S.prof&&S.prof.branches&&S.prof.branches.name_ar)||'—'))+'</div>':'')+'</div></div>'
    +(o.txt?'<div style="font-size:13px;color:#444;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(o.txt)+'</div>':'')
    +'<div style="font-size:12px;color:#8a6a8a;margin-top:2px">'+esc(tm)+' · '+money(o.total||0)+(paid&&o.pay?' · '+(PAY_AR[o.pay]||o.pay):'')+((!paid&&o.status==='cancelled'&&o.reason)?' · السبب: '+esc(o.reason):'')+'</div>'
@@ -3106,14 +3106,14 @@ function shiftReportFull(s,r,counted,notes,ords,refs,chk){
   var byId={};os.forEach(function(o){byId[o.id]=o});
   st.refs.forEach(function(x){
     var o=byId[x.order_id]||{};
-    rows.push({t:'lr',a:'نداء '+((o.call_no||o.order_no)||'—')+' · '+hhmm(x.created_at||o.created_at),l:nf(x.amount)+' ج.م',sz:20});
+    rows.push({t:'lr',a:'نداء م'+((o.call_no||o.order_no)||'—')+' · '+hhmm(x.created_at||o.created_at),l:nf(x.amount)+' ج.م',sz:20});
   });
   rows.push({t:'hr'},{t:'c',a:'ملغي',sz:24,b:1});
   rows.push({t:'lr',a:'عدد النداءات',l:String(st.canceled_count),sz:22});
   rows.push({t:'lr',a:'إجمالي الملغي',l:nf(st.canceled_total)+' ج.م',sz:22,b:1});
   rows.push({t:'c',a:'(مش داخل في الصافي)',sz:18});
   st.canc.forEach(function(o){
-    rows.push({t:'lr',a:'نداء '+((o.call_no||o.order_no)||'—')+' · '+hhmm(o.created_at),l:nf(o.total)+' ج.م',sz:20});
+    rows.push({t:'lr',a:'نداء م'+((o.call_no||o.order_no)||'—')+' · '+hhmm(o.created_at),l:nf(o.total)+' ج.م',sz:20});
   });
   rows.push({t:'hr'},{t:'c',a:'تفصيل الطلبات',sz:24,b:1});
   os.forEach(function(o){
