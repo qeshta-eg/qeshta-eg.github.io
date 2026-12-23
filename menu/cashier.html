@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4536">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4537">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2587,12 +2587,14 @@ function viewShift(){
     }).catch(function(){});
     if(document.querySelector('.shx'))document.querySelector('.shx').onclick=function(){setTab('sale');render()};
     if($('bBack'))$('bBack').onclick=function(){setTab('sale');render()};
-    api('/rest/v1/pos_day_closes?branch_id=eq.'+(S.prof.branch_id||'')+'&day=eq.'+cairoDay(new Date())+'&select=day,closed_at,total_sales,refunds').then(function(dc){
-      var bx=$('dayBox');if(!bx)return;
-      var rr=(dc&&dc[0])||null;if(!rr)return;
-      bx.innerHTML='<div class="note"><b>اليوم مقفول</b> — صافي '+money(rr.total_sales||0)+' · مرتجع '+money(rr.refunds||0)+'</div><button class="btn sec" id="bReopenS" type="button">إعادة فتح اليوم</button>';
-      if($('bReopenS'))$('bReopenS').onclick=function(){reopenDay(this)};
-    }).catch(function(){});
+    if(!$('bDay')){
+      api('/rest/v1/pos_day_closes?branch_id=eq.'+(S.prof.branch_id||'')+'&day=eq.'+cairoDay(new Date())+'&select=day').then(function(dc){
+        var bx=$('dayBox');if(!bx)return;
+        var rr=(dc&&dc[0])||null;if(!rr)return;
+        bx.innerHTML='<div class="note"><b>اليوم مقفول</b></div><button class="btn sec" id="bReopenS" type="button">إعادة فتح اليوم</button>';
+        if($('bReopenS'))$('bReopenS').onclick=function(){reopenDay(this)};
+      }).catch(function(){});
+    }
     if($('bHand'))$('bHand').onclick=function(){
       refSum('&shift_id=eq.'+s.id).then(function(ref){
         var exp=Number(s.opening_cash||0)+Number(s.cash_sales||0)-Number(ref||0);
@@ -2679,36 +2681,49 @@ function daySave(o){try{localStorage.setItem(DAYSK,JSON.stringify(o))}catch(e){}
 function dayLoad(){try{var d=JSON.parse(localStorage.getItem(DAYSK)||'null');if(!d||!d.day)return null;
   if(d.saved&&(Date.now()-new Date(d.saved).getTime())>18*3600*1000)return null;return d}catch(e){return null}}
 function dayClear(){try{localStorage.removeItem(DAYSK)}catch(e){}}
-function dayRows(d,extra){
+function dayRows(d,extra,shifts){
   var gross=Number(d.gross_sales!=null?d.gross_sales:(Number(d.total_sales||0)+Number(d.refunds||0)));
   var refs=Number(d.refunds||0)+Number(extra||0);
   var rows=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:d.branch_name||'',sz:26,b:1},
     {t:'c',a:'تقرير اليوم الكامل',sz:26,b:1},{t:'hr'},
     {t:'lr',a:'اليوم',l:String(d.day||'')},
-    {t:'lr',a:'نهاية اليوم',l:String(d.closed_at||'')},
-    {t:'lr',a:'عدد الطلبات',l:nf(d.orders_count)+' طلب'},
-    {t:'lr',a:'عدد الشيفتات',l:nf(d.shifts)+' شيفت'},{t:'hr'}];
-  var all=(d.shift_rows||[]);
-  var sr=all.filter(function(r){return Number(r.orders||0)>0});
-  var zero=all.length-sr.length;
-  if(sr.length)rows.push({t:'c',a:'تفصيل الورديات',sz:24,b:1});
-  sr.forEach(function(r){
-    rows.push({t:'lr',a:(r.name||'')+' · '+(r.cashier||''),l:nf(r.total)+' ج.م ('+nf(r.orders)+' طلب)'});
-  });
-  if(zero>0)rows.push({t:'lr',a:'ورديات من غير طلبات',l:nf(zero)+' شيفت'});
-  rows.push({t:'hr'},
-    {t:'lr',a:'إجمالي المبيعات (قبل المرتجع)',l:nf(gross)+' ج.م',b:1},
-    {t:'lr',a:'المرتجعات',l:nf(refs)+' ج.م'},
-    {t:'lr',a:'صافي اليوم',l:nf(d.total_sales)+' ج.م',b:1},
-    {t:'lr',a:'كاش',l:nf(d.cash_sales)+' ج.م'},
-    {t:'lr',a:'إنستاباي',l:nf(d.card_sales)+' ج.م'},
-    {t:'lr',a:'محفظة',l:nf(d.wallet_sales)+' ج.م'},
-    {t:'lr',a:'الخصومات',l:nf(d.discounts)+' ج.م'},
-    {t:'hr'},{t:'c',a:'توقيع المدير: ____________',sz:20});
+    {t:'lr',a:'نهاية اليوم',l:tm(d.closed_at||new Date().toISOString())},
+    {t:'lr',a:'عدد الطلبات',l:String(Number(d.orders_count||0))},
+    {t:'lr',a:'عدد الشيفتات',l:String(Number(d.shifts||0))}];
+  var sh=(shifts||[]).slice().sort(function(a,b){return String(a.opened_at||'')<String(b.opened_at||'')?-1:1});
+  if(sh.length){
+    sh.forEach(function(r){
+      rows.push({t:'hr'});
+      rows.push({t:'c',a:'شفت '+shiftNameOf(r),sz:24,b:1});
+      rows.push({t:'lr',a:'الفتح',l:tm(r.opened_at),sz:22});
+      rows.push({t:'lr',a:'القفل',l:(r.closed_at?tm(r.closed_at):'—'),sz:22});
+      rows.push({t:'lr',a:'الكاشير',l:r.cashier||'',sz:22});
+      rows.push({t:'lr',a:'عدد الطلبات',l:String(Number(r.orders_count||0)),sz:22});
+      rows.push({t:'lr',a:'الإجمالي',l:nf(r.gross_sales)+' ج.م',sz:22});
+      rows.push({t:'lr',a:'مرتجع',l:String(Number(r.refunds_count||0))+' — '+nf(r.refunds)+' ج.م',sz:22});
+      rows.push({t:'lr',a:'ملغي',l:String(Number(r.canceled_count||0))+' — '+nf(r.canceled_total)+' ج.م',sz:22});
+      rows.push({t:'lr',a:'الصافي',l:nf(r.total_sales)+' ج.م',sz:24,b:1});
+      rows.push({t:'lr',a:'المتبقي في الدرج',l:nf(r.expected_cash)+' ج.م',sz:22});
+    });
+  }
+  rows.push({t:'hr'},{t:'c',a:'إجمالي اليوم',sz:26,b:1});
+  rows.push({t:'lr',a:'إجمالي المبيعات (قبل المرتجع)',l:nf(gross)+' ج.م',b:1});
+  rows.push({t:'lr',a:'المرتجعات',l:nf(refs)+' ج.م'});
+  rows.push({t:'lr',a:'صافي اليوم',l:nf(d.total_sales)+' ج.م',b:1});
+  rows.push({t:'lr',a:'كاش',l:nf(d.cash_sales)+' ج.م'});
+  rows.push({t:'lr',a:'إنستاباي',l:nf(d.card_sales)+' ج.م'});
+  rows.push({t:'lr',a:'محفظة',l:nf(d.wallet_sales)+' ج.م'});
+  rows.push({t:'hr'},{t:'c',a:'توقيع المدير: ____________',sz:20});
   return rows;
 }
 function printDayReport(d,extra){
-  var cv=rcCanvas(dayRows(d,extra)),ip=printerIp();
+  var bid=(S.prof&&S.prof.branch_id)||'';
+  api('/rest/v1/shift_summary?branch_id=eq.'+bid+'&order=opened_at&select=shift_id,shift_name,opened_at,closed_at,cashier,orders_count,gross_sales,refunds,refunds_count,total_sales,cash_sales,canceled_count,canceled_total,expected_cash').then(function(sh){
+    doPrintDayReport(d,extra,sh||[]);
+  }).catch(function(){doPrintDayReport(d,extra,[])});
+}
+function doPrintDayReport(d,extra,shifts){
+  var cv=rcCanvas(dayRows(d,extra,shifts)),ip=printerIp();
   if((1)){
     printJob('day',null,S.prof.branch_id,ip,cv,false,function(st){
       if(st.state==='printed')toastMsg('تقرير اليوم اتطبع');
