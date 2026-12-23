@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4565">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4566">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -657,6 +657,18 @@ function start(){
 }
 function isMgr(){return S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')}
 
+function cutFilter(list,branch){
+  var cut=S.cuts&&S.cuts[branch];
+  if(!cut)return list||[];
+  var t=new Date(cut).getTime();
+  return (list||[]).filter(function(o){return new Date(o.created_at||0).getTime()>t});
+}
+function loadCuts(){
+  return api('/rest/v1/rpc/pos_clear_cuts',{method:'POST',body:{}}).then(function(rows){
+    var m={};(rows||[]).forEach(function(c){if(c&&c.branch_id)m[c.branch_id]=c.cleared_through});
+    S.cuts=m;return m;
+  }).catch(function(){return S.cuts||{}});
+}
 function openShiftFor(){
   var b=(S.prof&&S.prof.branch_id)||'';
   if(!b)return Promise.resolve(null);
@@ -669,6 +681,7 @@ function openShiftFor(){
 function saleGate(){
   if(S.noGate){viewSale();return}
   if(!S.prof||!S.prof.branch_id){viewSale();return}
+  loadCuts().catch(function(){});
   openShiftFor().then(function(open){
     if(!open){
       var a=document.querySelector('.actrow');if(a&&a.parentNode)a.parentNode.removeChild(a);
@@ -1809,7 +1822,8 @@ function drawCart(){
   var md=manDisc(t);
   h+='<div class="sum"><div>المجموع <b>'+money(t.sub)+'</b></div>'+(t.disc>0?'<div>خصم العروض <b>'+money(t.disc)+'</b></div>':'')+(md>0?'<div>خصم مدير <button class="mini" id="dDel" type="button">مسح</button> <b>'+money(md)+'</b></div>':'')+(SF.note?'<div>ملاحظة: '+esc(SF.note)+'</div>':'')+'<div class="gt">الإجمالي <b>'+money(t.tot-md)+'</b></div></div>';
   h+='<div class="seg pay"><button data-pay="cash" class="'+(SF.pay==='cash'?'on':'')+'">Cash</button><button data-pay="card" class="'+(SF.pay==='card'?'on':'')+'">إنستاباي</button><button data-pay="wallet" class="'+(SF.pay==='wallet'?'on':'')+'">محفظة</button></div>';
-  h+='<div id="serr" class="err hide"></div><button class="btn" id="bPay">ادفع وطبع الفاتورة</button><button class="btn sec" id="bClr">إلغاء</button>';
+  var noShift=!S.branchShift;
+  h+='<div id="serr" class="err hide"></div>'+(noShift?'<div class="note" style="background:#fff3cd;border:1px solid #ffe08a;padding:8px 10px;border-radius:10px;margin:0 0 8px;font-weight:800">افتح شيفت الأول عشان تقدر تبيع.</div>':'')+'<button class="btn" id="bPay"'+(noShift?' disabled style="opacity:.5"':'')+'>ادفع وطبع الفاتورة</button><button class="btn sec" id="bClr">إلغاء</button>';
   el.innerHTML=h;
   var q=function(a,f){Array.prototype.forEach.call(el.querySelectorAll('['+a+']'),function(b){b.onclick=function(){f(+b.getAttribute(a),b)}})};
   Array.prototype.forEach.call(el.querySelectorAll('[data-typ]'),function(b){b.onclick=function(){SF.type=b.getAttribute('data-typ');saleSave();drawCart()}});
@@ -2879,7 +2893,9 @@ function viewShift(){
             var q2=q1.then(function(os){var ids=(os||[]).map(function(o){return o.id}).filter(Boolean);if(!ids.length)return [];var out=[],chain=Promise.resolve();for(var i=0;i<ids.length;i+=100){(function(chunk){chain=chain.then(function(){return api('/rest/v1/order_refunds?order_id=in.('+chunk.join(',')+')&select=order_id,amount,created_at,method&limit=1000').catch(function(){return []}).then(function(r){out=out.concat(r||[])})})})(ids.slice(i,i+100))}return chain.then(function(){return out})}).catch(function(){return []});
             var q3=api('/rest/v1/shift_summary?shift_id=eq.'+sid0+'&select=total_sales,orders_count,gross_sales,refunds&limit=1').catch(function(){return []});
             Promise.all([q1,q2,q3]).then(function(dd){
-              var ords=dd[0]||[],refs=dd[1]||[],sv=(dd[2]&&dd[2][0])||null,rows,chk=null;
+              var ords=cutFilter(dd[0],S.prof.branch_id),refs=dd[1]||[],sv=(dd[2]&&dd[2][0])||null,rows,chk=null;
+              var keep={};ords.forEach(function(o){if(o.id)keep[o.id]=1});
+              refs=refs.filter(function(r){return keep[r.order_id]});
               try{
                 var stt=shiftStats(s,ords,refs);
                 var svT=Number((sv&&sv.total_sales)||0),svN=Number((sv&&sv.orders_count)||0);
@@ -2989,8 +3005,11 @@ function printDayReport(d,extra){
       build(dd[0]||[],dd[1]||[],dd[2]||[]);
     }).catch(function(){doPrintDayReport(d,extra,[],{orders_count:Number(d.orders_count||0),gross:Number(d.total_sales||0)+Number(d.refunds||0),refunds_count:0,refunds_total:Number(d.refunds||0),net:Number(d.total_sales||0),cash:Number(d.cash_sales||0),canceled_count:0,canceled_total:0})});
   }
+  loadCuts().catch(function(){});
   api('/rest/v1/rpc/pos_day_data',{method:'POST',body:{p_branch:bid,p_day:day}}).then(function(r){
-    var o=(r&&r.orders)||[],f=(r&&r.refunds)||[],sh=(r&&r.shifts)||[];
+    var o=cutFilter((r&&r.orders)||[],bid),f=(r&&r.refunds)||[],sh=(r&&r.shifts)||[];
+    var keepIds={};o.forEach(function(x){if(x.id)keepIds[x.id]=1});
+    f=f.filter(function(x){return keepIds[x.order_id]});
     if(!o.length&&!f.length){legacy();return}
     build(o,f,sh);
   }).catch(legacy);
