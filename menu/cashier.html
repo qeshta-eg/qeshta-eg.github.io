@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4549">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4550">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2760,10 +2760,10 @@ function viewShift(){
       };
       return;
     }
-    var hide=hideCloseNumbers();
+    var hide=true;
     var XB='<button type="button" aria-label="إغلاق" class="shx" style="position:absolute;top:8px;left:8px;min-width:46px;min-height:46px;border:1.5px solid #e2e8e7;background:#fff;border-radius:12px;font-size:28px;line-height:1;font-weight:700;color:#0b4a4f;padding:0;cursor:pointer;z-index:2">\u00d7</button>';
     var h='<div class="card" style="max-width:640px;margin:0 auto;position:relative">'+XB+'<h2 style="margin-top:0;padding-left:56px">الشيفت ال'+esc(s.shift_name)+' <span class="pill o">مفتوح</span></h2>'+
-      '<div class="note">اتفتح: '+esc(tm(s.opened_at))+' | كاش البداية: '+esc(money(s.opening_cash))+'</div>'+
+      '<div class="note">اتفتح: '+esc(tm(s.opened_at))+'</div>'+
       '<div class="note">فتحها: '+esc(s.cashier||S.prof.full_name||S.prof.username||'')+'</div>'+
       (hide?'':'<div class="grid"><div class="kpi"><small>الطلبات</small><b>'+nf(s.orders_count)+'</b></div>'+
       '<div class="kpi"><small>إجمالي المبيعات</small><b>'+money(s.total_sales)+'</b></div>'+
@@ -3080,9 +3080,9 @@ function shiftReportFull(s,r,counted,notes,ords,refs,chk){
     {t:'c',a:'الملخص',sz:24,b:1},
     {t:'lr',a:'عدد الطلبات (غير الملغي)',l:String(st.orders_count),sz:22},
     {t:'lr',a:'إجمالي المبيعات',l:nf(st.gross)+' ج.م',sz:24,b:1},
-    {t:'c',a:'= مجموع الطلبات غير الملغية',sz:18},
+    {t:'c',a:'= مجموع الطلبات',sz:18},
     {t:'lr',a:'مرتجع',l:String(st.refunds_count)+' — '+nf(st.refunds_total)+' ج.م',sz:22},
-    {t:'c',a:'= مجموع المرتجعات المسجلة',sz:18},
+    {t:'c',a:'= مجموع المرتجعات',sz:18},
     {t:'lr',a:'صافي المبيعات',l:nf(st.net)+' ج.م',sz:26,b:1},
     {t:'c',a:'= الإجمالي − المرتجع',sz:18},
     {t:'lr',a:'كاش',l:nf(st.cash)+' ج.م',sz:22},
