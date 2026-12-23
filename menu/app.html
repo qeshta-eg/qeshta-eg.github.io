@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-22.2783">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.2784">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -288,7 +288,7 @@ label,.note{font-weight:400!important;font-size:12.5px!important;line-height:1.6
 #smCards>div{width:100%}
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-22.2783";(function(){var KEY="qsh.app.gate";function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD)return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v)return;hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
+<body><script>var QSH_APP_BUILD="2026-12-23.2784";(function(){var KEY="qsh.app.gate";function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD)return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v)return;hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
 <script>(function(){var el=document.getElementById('qsLaunch');if(!el)return;var done=false;function hide(){if(done)return;done=true;el.classList.add('qsL-out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},420)}setTimeout(hide,1050);addEventListener('pagehide',hide);document.addEventListener('visibilitychange',function(){if(document.hidden)hide()})})();</script>
 
@@ -3704,6 +3704,7 @@ function viewOrders(){
         '<button class="mini" id="oDayReset" type="button">كل الأيام</button>'+
         '<button class="mini" id="oRefresh">تحديث</button>'+
         '<button class="mini" id="oExp">تصدير Excel</button>'+
+        '<button class="mini" id="oClr" type="button" style="border-color:#c0392b;color:#c0392b">تصفير الطلبات</button>'+
       '</div>';
       if(!pageRows.length)h+='<div class="msg">مفيش طلبات في الفلتر ده.</div>';
       else{
@@ -3737,6 +3738,39 @@ function viewOrders(){
       if($('oBr'))$('oBr').onchange=function(){OQ.branch=this.value;OQ.page=0;applyBranchBrand(OQ.branch);viewOrders()};
       if($('oDayReset'))$('oDayReset').onclick=function(){OQ.day='';OQ.page=0;viewOrders()};
       if($('oDay'))$('oDay').onchange=function(){OQ.day=this.value;OQ.page=0;viewOrders()};
+      if($('oClr'))$('oClr').onclick=function(){
+        var old=$('clrBox');if(old&&old.parentNode)old.parentNode.removeChild(old);
+        if(!OQ.branch){alert('اختار الفرع الأول من القائمة — التصفير بيتم لفرع واحد بس.');return}
+        var bn='';try{(brs||[]).forEach(function(b){if(b.id===OQ.branch)bn=b.name_ar})}catch(e){}
+        api('/rest/v1/rpc/pos_clear_preview',{method:'POST',body:{p_branch:OQ.branch}}).then(function(r){
+          var p=r||{};
+          var d=document.createElement('div');d.id='clrBox';d.className='card';
+          d.style.cssText='margin:10px 0;padding:12px;border:2px solid #c0392b';
+          d.innerHTML='<b>تصفير شاشة الطلبات — '+esc(bn||'')+'</b>'+
+            '<div class="note" style="margin:6px 0">هيتشال من الشاشة '+nf(p.orders||0)+' طلب بإجمالي '+money(p.total||0)+' جنيه'+
+            (p.open_shift?' · الشيفت المفتوح مش هيتأثر':'')+'</div>'+
+            '<div class="note" style="margin:0 0 8px">التقارير والأرقام التاريخية بتفضل زي ما هي، ونسخة احتياطية بتتاخد تلقائي قبل التنفيذ.</div>'+
+            '<input id="clrPin" type="password" placeholder="باسورد المدير" style="margin-inline-end:8px">'+
+            '<button class="mini" id="clrGo" type="button">نفّذ التصفير</button> '+
+            '<button class="mini" id="clrNo" type="button">إلغاء</button>'+
+            '<div id="clrMsg" class="note" style="margin-top:8px"></div>';
+          var host=document.querySelector('.ofilter');
+          if(host&&host.parentNode)host.parentNode.insertBefore(d,host.nextSibling);
+          if($('clrNo'))$('clrNo').onclick=function(){if(d.parentNode)d.parentNode.removeChild(d)};
+          if($('clrGo'))$('clrGo').onclick=function(){
+            var self=this,pin=($('clrPin').value||'').trim();
+            if(!pin){$('clrMsg').textContent='اكتب باسورد المدير';return}
+            self.disabled=true;self.textContent='بيصفّر...';
+            api('/rest/v1/rpc/pos_clear_screen',{method:'POST',body:{p_branch:OQ.branch,p_pin:pin}}).then(function(r){
+              var x=r||{};
+              $('clrMsg').innerHTML='<b style="color:#0a7a3d">اتصفّر \u2713</b> — '+nf(x.orders||0)+' طلب بإجمالي '+money(x.total||0);
+              setTimeout(function(){viewOrders()},900);
+            }).catch(function(e){
+              $('clrMsg').textContent=arErr(e);self.disabled=false;self.textContent='نفّذ التصفير';
+            });
+          };
+        }).catch(function(e){alert(arErr(e))});
+      };
       if($('oRefresh'))$('oRefresh').onclick=function(){viewOrders()};
       if($('oPrev'))$('oPrev').onclick=function(){OQ.page--;viewOrders()};
       if($('oNext'))$('oNext').onclick=function(){OQ.page++;viewOrders()};
