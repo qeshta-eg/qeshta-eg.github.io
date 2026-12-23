@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.2797">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.2798">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -3922,38 +3922,68 @@ function viewOrders(){
           var refMap={};
           (refunds||[]).forEach(function(r){if(!r||!r.order_id)return;refMap[r.order_id]=(refMap[r.order_id]||0)+Number(r.amount||0)});
           list.forEach(function(o){if(isRef(o)&&!refMap[o.id])refMap[o.id]=Number(o.total||0)});
-          var refN=0,refTot=0;
-          Object.keys(refMap).forEach(function(k){if(Number(refMap[k]||0)>0){refN++;refTot+=Number(refMap[k]||0)}});
-          var oRows=[],sGross=0,cN=0,cTot=0;
-          if(S.scope&&!S.scope.owner&&S.scope.cleared_through)oRows.push(['تنبيه: الأرقام بعد التصفير — طلبات قبل '+new Date(S.scope.cleared_through).toLocaleString('ar-EG',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' مش داخلة في الملف']);
-          var xWhen=function(iso){try{var d=new Date(iso);if(isNaN(d.getTime()))return '';var p2=function(n){return (n<10?'0':'')+n};var h=d.getHours();return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+' '+(((h%12)||12))+':'+p2(d.getMinutes())+(h<12?' ص':' م')}catch(e){return ''}};
-          var xl=list.slice().sort(function(a,b){var A=String(a.created_at||''),B2=String(b.created_at||'');return A<B2?1:(A>B2?-1:0)});
-          oRows.push(['رقم الطلب','التاريخ والوقت','الفرع','المصدر','الحالة','الإجمالي','المرتجع']);
-          xl.forEach(function(o){
-            var rf=Number(refMap[o.id]||0);
-            if(isCanc(o)){cN++;cTot+=Number(o.total||0)}
-            else{sGross+=Number(o.total||0)}
-            oRows.push([String(o.order_no||''),xWhen(o.created_at),bn(o),srcAr(o),ordStatusAr(o.status),Number(Number(o.total||0).toFixed(2)),Number(rf.toFixed(2))]);
+          var p2=function(n){return (n<10?'0':'')+n};
+          var xWhen=function(iso){try{var d=new Date(iso);if(isNaN(d.getTime()))return '';var h=d.getHours();return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+' '+(((h%12)||12))+':'+p2(d.getMinutes())+(h<12?' ص':' م')}catch(e){return ''}};
+          var xDay=function(iso){try{var d=new Date(iso);if(isNaN(d.getTime()))return '';return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()}catch(e){return ''}};
+          var brOrder={};(brs||[]).forEach(function(b,i3){brOrder[b.id]=i3});
+          var xl=list.slice().sort(function(a,b){
+            var A=xDay(a.created_at),B2=xDay(b.created_at);
+            if(A!==B2)return A<B2?1:-1;
+            var ai=(brOrder[a.branch_id]===undefined?999:brOrder[a.branch_id]);
+            var bi=(brOrder[b.branch_id]===undefined?999:brOrder[b.branch_id]);
+            if(ai!==bi)return ai-bi;
+            var ca=String(a.created_at||''),cb=String(b.created_at||'');
+            return ca<cb?1:(ca>cb?-1:0);
           });
-          oRows.push(['إجمالي الطلبات اللي تمت','','','','',Number(sGross.toFixed(2)),'']);
-          oRows.push(['إجمالي المرتجع: '+refN+' بون','','','','','',Number(refTot.toFixed(2))]);
-          oRows.push(['إجمالي الملغي: '+cN+' بون','','','','',Number(cTot.toFixed(2)),'']);
-          oRows.push(['صافي المبيعات','','','','',Number((sGross-refTot).toFixed(2)),'']);
-          var byId={};list.forEach(function(o){byId[o.id]=o});
+          var groups=[],gidx={};
+          xl.forEach(function(o){
+            var k=xDay(o.created_at)+'|'+(o.branch_id||'');
+            if(!gidx[k]){gidx[k]={day:xDay(o.created_at),branch:bn(o)||'—',orders:[]};groups.push(gidx[k])}
+            gidx[k].orders.push(o);
+          });
+          var noteRow=(S.scope&&!S.scope.owner&&S.scope.cleared_through)?['تنبيه: الأرقام بعد التصفير — طلبات قبل '+xWhen(S.scope.cleared_through)+' مش داخلة في الملف']:null;
+          var oRows=[],gGross=0,gRefN=0,gRefTot=0,gC=0,gCTot=0;
+          if(noteRow)oRows.push(noteRow);
+          oRows.push(['رقم الطلب','التاريخ والوقت','الفرع','المصدر','الحالة','الإجمالي','المرتجع']);
+          groups.forEach(function(g){
+            oRows.push([g.day+' — '+g.branch]);
+            var sGross=0,sRef=0,sC=0;
+            g.orders.forEach(function(o){
+              var rf=Number(refMap[o.id]||0);
+              if(isCanc(o)){gC++;gCTot+=Number(o.total||0);sC++}
+              else{sGross+=Number(o.total||0);gGross+=Number(o.total||0)}
+              sRef+=rf;
+              if(rf>0){gRefN++;gRefTot+=rf}
+              oRows.push([String(o.order_no||''),xWhen(o.created_at),bn(o),srcAr(o),ordStatusAr(o.status),Number(Number(o.total||0).toFixed(2)),Number(rf.toFixed(2))]);
+            });
+            oRows.push(['إجمالي '+g.orders.length+' طلب'+(sC?' (منهم '+sC+' ملغي)':''),'','','','',Number(sGross.toFixed(2)),Number(sRef.toFixed(2))]);
+          });
+          oRows.push(['إجمالي الطلبات اللي تمت','','','','',Number(gGross.toFixed(2)),'']);
+          oRows.push(['إجمالي المرتجع: '+gRefN+' بون','','','','','',Number(gRefTot.toFixed(2))]);
+          oRows.push(['إجمالي الملغي: '+gC+' بون','','','','',Number(gCTot.toFixed(2)),'']);
+          oRows.push(['صافي المبيعات','','','','',Number((gGross-gRefTot).toFixed(2)),'']);
+          var iByOrder={};
+          items.forEach(function(it){if(!it||!it.order_id)return;(iByOrder[it.order_id]=iByOrder[it.order_id]||[]).push(it)});
           var iRows=[],iTot=0,iPQty=0,iKQty=0,cITot=0,cIN=0,rITot=0,rIN=0;
+          if(noteRow)iRows.push(noteRow);
           iRows.push(['رقم الطلب','التاريخ والوقت','الفرع','المصدر','الحالة','القسم','الصنف','الفليفر','الحجم','قطع','كيلو','سعر الوحدة','الإجمالي']);
-          var xrank={};xl.forEach(function(o,i2){xrank[o.id]=i2});
-          items.slice().sort(function(a,b){return (xrank[a.order_id]===undefined?9e9:xrank[a.order_id])-(xrank[b.order_id]===undefined?9e9:xrank[b.order_id])}).forEach(function(it){
-            var o=byId[it.order_id];if(!o)return;
-            var nm=String(it.name_ar||'');
-            var size='';var mm=nm.split('—');if(mm.length>1){size=mm[mm.length-1].trim();nm=mm.slice(0,mm.length-1).join('—').trim()}
-            var grp=gmap[imap[it.item_id]]||'';
-            var q=Number(it.qty||0),lt=Number(it.line_total||0);
-            var isK=String(it.unit||'')==='kilo';
-            var pq=isK?0:q,kq=isK?q:0;
-            if(isCanc(o)){cITot+=lt;cIN++}else{iPQty+=pq;iKQty+=kq;iTot+=lt}
-            if(!isCanc(o)&&isRef(o)){rITot+=lt;rIN++}
-            iRows.push([String(o.order_no||''),xWhen(o.created_at),bn(o),srcAr(o),ordStatusAr(o.status),grp,nm,it.flavor||'',size,pq,kq,Number(Number(it.unit_price||0).toFixed(2)),Number(lt.toFixed(2))]);
+          groups.forEach(function(g){
+            iRows.push([g.day+' — '+g.branch]);
+            var sP=0,sK=0,sTot=0,sC=0;
+            g.orders.forEach(function(o){
+              (iByOrder[o.id]||[]).forEach(function(it){
+                var nm=String(it.name_ar||'');
+                var size='';var mm=nm.split('—');if(mm.length>1){size=mm[mm.length-1].trim();nm=mm.slice(0,mm.length-1).join('—').trim()}
+                var grp=gmap[imap[it.item_id]]||'';
+                var q=Number(it.qty||0),lt=Number(it.line_total||0);
+                var isK=String(it.unit||'')==='kilo';
+                var pq=isK?0:q,kq=isK?q:0;
+                if(isCanc(o)){cITot+=lt;cIN++;sC++}else{iPQty+=pq;iKQty+=kq;iTot+=lt;sP+=pq;sK+=kq;sTot+=lt}
+                if(!isCanc(o)&&isRef(o)){rITot+=lt;rIN++}
+                iRows.push([String(o.order_no||''),xWhen(o.created_at),bn(o),srcAr(o),ordStatusAr(o.status),grp,nm,it.flavor||'',size,pq,kq,Number(Number(it.unit_price||0).toFixed(2)),Number(lt.toFixed(2))]);
+              });
+            });
+            iRows.push(['إجمالي '+g.orders.length+' طلب'+(sC?' (منهم '+sC+' ملغي)':''),'','','','','','','',Number(sP.toFixed(2)),Number(sK.toFixed(2)),'',Number(sTot.toFixed(2))]);
           });
           iRows.push(['إجمالي المبيعات قبل المرتجع','','','','','','','','',Number(iPQty.toFixed(2)),Number(iKQty.toFixed(2)),'',Number(iTot.toFixed(2))]);
           iRows.push(['مرتجع: '+rIN+' سطر','','','','','','','','','','','',Number(rITot.toFixed(2))]);
