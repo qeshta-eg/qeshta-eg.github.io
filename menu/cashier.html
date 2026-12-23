@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4533">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4534">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2768,7 +2768,7 @@ function shiftNameOf(s){try{var d=new Date(s.opened_at);if(isNaN(d.getTime()))re
 function shiftReportFull(s,r,counted,notes,ords,refs){
   var br=S.prof.branches?S.prof.branches.name_ar:'';
   var os=(ords||[]).slice();
-  var done=os.filter(function(o){return String(o.status||'')==='completed'});
+  var done=os.filter(function(o){return String(o.status||'')!=='canceled'});
   var canc=os.filter(function(o){return String(o.status||'')==='canceled'});
   var rs=(refs||[]).slice();
   var sum=function(a){return a.reduce(function(x,y){return x+Number(y.total||0)},0)};
