@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4535">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4536">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2629,14 +2629,16 @@ function viewShift(){
             toastMsg('الوردية اتقفلت');
             var sid0=s.shift_id;
             var q1=api('/rest/v1/orders?shift_id=eq.'+sid0+'&select=order_no,created_at,total,payment_method,status&order=created_at&limit=1000').catch(function(){return []});
-            var q2=api('/rest/v1/order_refunds?shift_id=eq.'+sid0+'&select=order_id,amount,created_at,method&order=created_at&limit=1000').catch(function(){return []});
-            Promise.all([q1,q2]).then(function(dd){
-              var ords=dd[0]||[],refs=dd[1]||[],rows,chk=null;
+            var q2=api('/rest/v1/order_refunds?shift_id=eq.'+sid0+'&select=order_id,amount,created_at,method&limit=1000').catch(function(){return []});
+            var q3=api('/rest/v1/shift_summary?shift_id=eq.'+sid0+'&select=total_sales,orders_count,gross_sales,refunds&limit=1').catch(function(){return []});
+            Promise.all([q1,q2,q3]).then(function(dd){
+              var ords=dd[0]||[],refs=dd[1]||[],sv=(dd[2]&&dd[2][0])||null,rows,chk=null;
               try{
                 var stt=shiftStats(s,ords,refs);
-                var svT=Number((r&&r.total_sales)||0),svN=Number((r&&r.orders_count)||0);
+                var svT=Number((sv&&sv.total_sales)||0),svN=Number((sv&&sv.orders_count)||0);
+                if(!sv){chk=null}else{
                 var df=Math.round(Math.abs(stt.net-svT)*100)/100;
-                chk={ok:(df<1),diff:df,server_total:svT,server_orders:svN};
+                chk={ok:(df<1),diff:df,server_total:svT,server_orders:svN};}
                 var snap={branch_id:S.prof.branch_id,shift_id:sid0,orders_count:stt.orders_count,gross:stt.gross,
                   refunds_count:stt.refunds_count,refunds_total:stt.refunds_total,net:stt.net,cash:stt.cash,
                   canceled_count:stt.canceled_count,canceled_total:stt.canceled_total,opening_cash:stt.opening_cash,
@@ -2782,6 +2784,8 @@ function shiftStats(s,ords,refs){
   var live=os.filter(function(o){return String(o.status||'')!=='canceled'});
   var canc=os.filter(function(o){return String(o.status||'')==='canceled'});
   var rs=(refs||[]).slice();
+  var have={};rs.forEach(function(x){if(x&&x.order_id)have[x.order_id]=1});
+  os.forEach(function(o){if(String(o.status||'')==='refunded'&&!have[o.id])rs.push({order_id:o.id,amount:Number(o.total||0),created_at:o.created_at,derived:1})});
   var sum=function(a){return a.reduce(function(x,y){return x+Number(y.total||0)},0)};
   var gross=sum(live);
   var refTot=rs.reduce(function(x,y){return x+Number(y.amount||0)},0);
