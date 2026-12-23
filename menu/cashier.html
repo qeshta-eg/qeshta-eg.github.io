@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4563">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4564">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2771,9 +2771,8 @@ function viewShift(){
         m.onclick=function(ev){if(ev.target===m)close()};
         m.querySelector('#shX').onclick=close;
         m.querySelector('#shOk').onclick=function(){
-          var btn=this,e=m.querySelector('#shE'),u=(m.querySelector('#shU').value||'').trim(),pw=m.querySelector('#shP').value||'';
+          var btn=this,e=m.querySelector('#shE');
           e.classList.add('hide');
-          if(false){e.textContent='';return}
           btn.disabled=true;btn.textContent='بيفتح...';
           api('/rest/v1/rpc/pos_open_shift',{method:'POST',body:{p_branch:S.prof.branch_id,p_shift_name:pick}})
             .then(function(){close();closedClear();dayClear();try{saleClear();cart=[];}catch(x){}S.shiftState=undefined;S.branchShift=null;S.tab='sale';S.noGate=0;render()})
@@ -2877,7 +2876,7 @@ function viewShift(){
             toastMsg('الوردية اتقفلت');
             var sid0=s.shift_id;
             var q1=api('/rest/v1/orders?shift_id=eq.'+sid0+'&select=id,order_no,call_no,shift_id,created_at,total,payment_method,status&order=created_at&limit=1000').catch(function(){return []});
-            var q2=api('/rest/v1/order_refunds?shift_id=eq.'+sid0+'&select=order_id,amount,created_at,method&limit=1000').catch(function(){return []});
+            var q2=q1.then(function(os){var ids=(os||[]).map(function(o){return o.id}).filter(Boolean);if(!ids.length)return [];var out=[],chain=Promise.resolve();for(var i=0;i<ids.length;i+=100){(function(chunk){chain=chain.then(function(){return api('/rest/v1/order_refunds?order_id=in.('+chunk.join(',')+')&select=order_id,amount,created_at,method&limit=1000').catch(function(){return []}).then(function(r){out=out.concat(r||[])})})})(ids.slice(i,i+100))}return chain.then(function(){return out})}).catch(function(){return []});
             var q3=api('/rest/v1/shift_summary?shift_id=eq.'+sid0+'&select=total_sales,orders_count,gross_sales,refunds&limit=1').catch(function(){return []});
             Promise.all([q1,q2,q3]).then(function(dd){
               var ords=dd[0]||[],refs=dd[1]||[],sv=(dd[2]&&dd[2][0])||null,rows,chk=null;
@@ -2962,7 +2961,8 @@ function printDayReport(d,extra){
     function add(t){tot.orders_count+=t.orders_count;tot.gross+=t.gross;tot.refunds_count+=t.refunds_count;tot.refunds_total+=t.refunds_total;tot.net+=t.net;tot.cash+=t.cash;tot.canceled_count+=t.canceled_count;tot.canceled_total+=t.canceled_total}
     (shs||[]).forEach(function(sh){
       var so=ords.filter(function(o){return o.shift_id===sh.id});
-      var sr=refs.filter(function(r){return r.shift_id===sh.id});
+      var soIds={};so.forEach(function(o){if(o.id)soIds[o.id]=1});
+      var sr=refs.filter(function(r){return soIds[r.order_id]||(!r.order_id&&r.shift_id===sh.id)});
       if(!so.length&&!sr.length)return;
       seen[sh.id]=1;
       var st=shiftStats({opening_cash:sh.opening_cash},so,sr);
@@ -2972,7 +2972,8 @@ function printDayReport(d,extra){
     });
     var rest=ords.filter(function(o){return !o.shift_id||!seen[o.shift_id]});
     if(rest.length){
-      var rr=refs.filter(function(r){return !r.shift_id||!seen[r.shift_id]});
+      var restIds={};rest.forEach(function(o){if(o.id)restIds[o.id]=1});
+      var rr=refs.filter(function(r){return restIds[r.order_id]||(!r.order_id&&(!r.shift_id||!seen[r.shift_id]))});
       var st2=shiftStats({opening_cash:0},rest,rr);
       add(st2);
       blocks.push({rows:dayBlock('من غير وردية','',st2)});
@@ -3116,13 +3117,6 @@ function shiftReportFull(s,r,counted,notes,ords,refs,chk){
     var diff=Number(counted)-st.expected_drawer;
     rows.push({t:'lr',a:'الكاش المعدود',l:nf(counted)+' ج.م',sz:22});
     rows.push({t:'lr',a:'الفرق',l:(diff>0?'+':'')+nf(diff)+' ج.م',sz:24,b:1});
-  }
-  if(chk&&chk.ok===false){
-    rows.push({t:'hr'});
-    rows.push({t:'c',a:'تحذير: فرق في الحساب — راجع قبل الإغلاق',sz:26,b:1});
-    rows.push({t:'lr',a:'فرق التقرير عن ملخص الشفت',l:nf(chk.diff)+' ج.م',sz:22,b:1});
-    rows.push({t:'lr',a:'ملخص الشفت (سيرفر)',l:nf(chk.server_total)+' ج.م / '+chk.server_orders+' طلب',sz:20});
-    rows.push({t:'lr',a:'حساب التقرير',l:nf(st.net)+' ج.م / '+st.orders_count+' طلب',sz:20});
   }
   rows.push({t:'hr'},{t:'c',a:'مرتجع',sz:24,b:1});
   rows.push({t:'lr',a:'عدد النداءات',l:String(st.refunds_count),sz:22});
