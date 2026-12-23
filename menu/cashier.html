@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4558">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4559">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2771,7 +2771,7 @@ function viewShift(){
           btn.disabled=true;btn.textContent='بيفتح...';
           api('/rest/v1/rpc/pos_shift_open_as',{method:'POST',body:{p_username:u,p_password:pw,p_shift_name:pick,p_opening_cash:cash}})
             .then(function(){close();closedClear();dayClear();try{saleClear();cart=[];}catch(x){}S.shiftState=undefined;S.tab='sale';setTab('sale');render()})
-            .catch(function(er){btn.disabled=false;btn.textContent='افتح الشيفت';e.textContent=arErr(er);e.classList.remove('hide')});
+            .catch(function(er){var m=String((er&&er.message)||er||'');if(m.indexOf('مفتوح')>-1){try{close()}catch(x){};toastMsg('فيه وردية مفتوحة — بنقلك للكاشير');backToSale();return}btn.disabled=false;btn.textContent='افتح الشيفت';e.textContent=arErr(er);e.classList.remove('hide')});
         };
       };
       return;
