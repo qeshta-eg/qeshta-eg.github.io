@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4539">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4540">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -657,6 +657,19 @@ function start(){
 }
 function isMgr(){return S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')}
 
+function saleGate(){
+  if(!S.prof||!S.prof.branch_id){viewSale();return}
+  api('/rest/v1/shifts?branch_id=eq.'+S.prof.branch_id+'&status=eq.open&select=id,cashier_id,opened_at').then(function(r){
+    var list=r||[], mine=String(S.prof.id||'');
+    var open=(String(S.prof.role||'')==='callcenter')?list[0]:list.filter(function(x){return String(x.cashier_id)===mine})[0];
+    if(!open){
+      var a=document.querySelector('.actrow');if(a&&a.parentNode)a.parentNode.removeChild(a);
+      var bd=$('body');if(bd)bd.innerHTML='';
+      viewShift();return;
+    }
+    viewSale();
+  }).catch(function(){viewSale()});
+}
 function render(){
   var p=S.prof,h='';
   try{document.body.classList.remove('sale-lock');var _m=document.getElementById('main');if(_m)_m.classList.remove('sale-lock')}catch(e){}
@@ -675,8 +688,8 @@ function render(){
   if($('aNote'))$('aNote').onclick=openNote;
   if($('aDisc'))$('aDisc').onclick=openDisc;
   if($('aDraw'))$('aDraw').onclick=openDrawer;
-  if(S.tab==='sale')viewSale();
-  else if(S.tab==='call'){S.tab='sale';viewSale();}
+  if(S.tab==='sale')saleGate();
+  else if(S.tab==='call'){S.tab='sale';saleGate();}
   else if(S.tab==='held')viewHeld();
   else if(S.tab==='tables')viewTables();
   else if(S.tab==='settings')viewSettings();
