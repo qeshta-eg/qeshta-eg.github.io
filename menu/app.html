@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.2806">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.2808">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1518,6 +1518,8 @@ function rejLine(o){
   if(!src&&!rs)return '';
   return (src||'الرفض')+(rs?(' — '+rs):'');
 }
+function ccStAr(st){st=String(st||'').toLowerCase();if(st==='new'||st==='pending')return 'منتظر قبول';if(st==='preparing')return 'جاري التجهيز';if(st==='ready')return 'تم السند على طيار';if(st==='completed'||st==='delivered')return 'تم التسليم';if(st==='canceled'||st==='cancelled')return 'ملغي';if(st==='refunded')return 'مرتجع';return st||'—'}
+function ccStColor(st){st=String(st||'').toLowerCase();if(st==='new'||st==='pending')return '#e8a33d';if(st==='preparing')return '#0e7c7b';if(st==='ready')return '#1e8449';if(st==='completed'||st==='delivered')return '#0a7a3d';if(st==='canceled'||st==='cancelled')return '#c0392b';if(st==='refunded')return '#8e44ad';return '#666'}
 function ccCancelOrder(o){
   modal('<h3 style="margin:0 0 10px">إلغاء الطلب '+esc(o.order_no||'')+'</h3>'+
     '<div class="note" style="margin:0 0 8px">الطلب هيتلغي نهائيًا وينتقل لعمود «مرفوضة».</div>'+
@@ -1655,8 +1657,8 @@ function viewCall(){
       }
       return true;
     });
-    var cols=[['draft','مسودة',[]],['pending','معلقة',['new']],['work','نشط',['preparing','ready']],['rej','مرفوضة',['canceled']],['done','مغلقة',['completed','delivered']]];
-    var h='<div id="ccGrid" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px">';
+    var cols=[['draft','مسودة',[]],['pending','منتظر قبول',['new']],['work','جاري التجهيز',['preparing','ready']],['rej','ملغي / مرتجع',['canceled','cancelled','refunded']],['done','تم التسليم',['completed','delivered']]];
+    var h='<div id="ccGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">';
     cols.forEach(function(c){
       var list=(c[0]==='draft')?[]:rows.filter(function(o){return c[2].indexOf(String(o.status||'').toLowerCase())>-1});
       var dlist=(c[0]==='draft')?draftsLoad():[];
@@ -1682,7 +1684,9 @@ function viewCall(){
             '<div class="note" dir="ltr" style="margin:4px 0 0;text-align:right">'+esc(o.customer_phone||'')+'</div>'+
             (rejLine(o)?'<div class="note" style="margin:4px 0 0;color:#c0392b">'+esc(rejLine(o))+'</div>':'')+
             '<div class="note" style="margin:2px 0 0">'+esc(tm(o.created_at))+'</div>'+
-            ((['new','preparing','ready'].indexOf(String(o.status||'').toLowerCase())>-1)?'<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="mini" data-ccclose="'+o.id+'" style="border-color:#1e8449;color:#1e8449">تم التسليم</button><button class="mini" data-cccancel="'+o.id+'" style="border-color:#c0392b;color:#c0392b">إلغاء</button></div>':'')+'</div>';
+            '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+
+            ((['new','preparing','ready'].indexOf(String(o.status||'').toLowerCase())>-1)?('<button class="mini" data-ccedit="'+o.id+'" style="border-color:#0e7c7b;color:#0e7c7b">تعديل</button><button class="mini" data-cccancel="'+o.id+'" style="border-color:#c0392b;color:#c0392b">إلغاء</button>'):'')+
+            '<button class="mini" type="button" disabled style="background:'+ccStColor(o.status)+';border-color:'+ccStColor(o.status)+';color:#fff;opacity:1;cursor:default;font-weight:800">'+ccStAr(o.status)+'</button></div>'+'</div>';
         });
       }
       h+='</div>';
@@ -1691,6 +1695,7 @@ function viewCall(){
     h+='<div class="note" style="margin:10px 0 0">طلبات مركز الاتصال بس (channel = callcenter) في نافذة الشيفت '+b0.d0+' → '+b0.d1+' (11ص→3ص).</div>';
     host.innerHTML=h;
     Array.prototype.forEach.call(host.querySelectorAll('[data-cc]'),function(x){x.onclick=function(){orderDetail(x.getAttribute('data-cc'))}});
+    Array.prototype.forEach.call(host.querySelectorAll('[data-ccedit]'),function(b){b.onclick=function(ev){ev.stopPropagation();orderDetail(b.getAttribute('data-ccedit'))}});
     Array.prototype.forEach.call(host.querySelectorAll('[data-cccancel]'),function(b){b.onclick=function(ev){
       ev.stopPropagation();
       var id=b.getAttribute('data-cccancel');
@@ -1704,6 +1709,16 @@ function viewCall(){
       b.disabled=true;b.textContent='...';
       api('/rest/v1/rpc/pos_cc_close',{method:'POST',body:{p_order:id}}).then(function(){toast('اتقفل الطلب — اتسلّم');viewCall()}).catch(function(e){b.disabled=false;b.textContent='تم التسليم';toast(arErr(e))});
     }});
+    try{clearInterval(window.__ccT)}catch(e){}
+    window.__ccT=setInterval(function(){
+      try{
+        if(S.tab!=='call'){clearInterval(window.__ccT);return}
+        if(document.hidden)return;
+        var mm=document.getElementById('mdl');
+        if(mm&&!mm.classList.contains('hide'))return;
+        viewCall();
+      }catch(e){}
+    },20000);
     Array.prototype.forEach.call(host.querySelectorAll('[data-draft]'),function(x){x.onclick=function(){
       var id=x.getAttribute('data-draft'),ds=draftsLoad(),d=ds.filter(function(z){return z.id===id})[0];
       if(!d)return;
