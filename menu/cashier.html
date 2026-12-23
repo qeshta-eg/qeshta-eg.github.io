@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4556">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4557">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2796,7 +2796,7 @@ function viewShift(){
     api('/rest/v1/shift_summary?branch_id=eq.'+(S.prof.branch_id||'')+'&status=eq.open&select=*').then(function(all){
       var box=$('othShifts'); if(!box) return;
       var mine=String(S.prof.id||'');
-      var others=(all||[]).filter(function(x){return String(x.cashier_id)!==mine});
+      var others=(all||[]).filter(function(x){return String(x.cashier_id)!==mine&&String(x.shift_id)!==String(s.id)});
       if(!others.length) return;
       var isMgr=(S.prof.role==='owner'||S.prof.role==='admin');
       var hh='<div class="card" style="margin-top:12px"><h2 style="margin-top:0;font-size:16px">ورديات مفتوحة تانية في الفرع</h2>';
