@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4542">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4543">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -1371,7 +1371,7 @@ function drawSale(){
   var vis=plan.length?items.slice(page.off,page.off+page.take):items;
   var navPrev=(page&&page.prev)?'<button type="button" class="it nav" data-pg="prev">\u0627\u0644\u0633\u0627\u0628\u0642</button>':'';
   var navNext=(page&&page.next)?'<button type="button" class="it nav" data-pg="next">\u0627\u0644\u062a\u0627\u0644\u064a</button>':'';
-  h+='<div class="items">'+navPrev+(!SF.q&&!SF.grp?'<div class="note">اختار قسم فرعي عشان تشوف أصنافه.</div>':items.length?vis.map(function(i){var p=itemPct(i);return '<button class="it" data-i="'+i.id+'">'+(i.image_url?'<img src="'+esc(i.image_url)+'" style="width:100%;height:52px;object-fit:cover;border-radius:8px;margin-bottom:4px">':'')+'<span>'+esc(i.name_ar)+'</span><b>'+money(priceOf(i))+(i.unit==='kilo'?' / كيلو':'')+'</b>'+(p?'<em>خصم '+nf(p)+'%</em>':'')+'</button>'}).join(''):'<div class="note">مفيش أصناف.</div>')+navNext+'</div>';
+  h+='<div class="items">'+navPrev+(!SF.q&&!SF.grp?'<div class="note">اختار قسم فرعي عشان تشوف أصنافه.</div>':items.length?vis.map(function(i){var p=itemPct(i);return '<button class="it'+(i.image_url?' hasimg':'')+'" data-i="'+i.id+'">'+(i.image_url?'<img src="'+esc(i.image_url)+'" loading="lazy">':'')+'<span>'+esc(i.name_ar)+'</span><b>'+money(priceOf(i))+(i.unit==='kilo'?' / كيلو':'')+'</b>'+(p?'<em>خصم '+nf(p)+'%</em>':'')+'</button>'}).join(''):'<div class="note">مفيش أصناف.</div>')+navNext+'</div>';
   h+='</div>';
   h+='<div class="cr"><div id="cartL"></div></div></div>'+heldBar();
   body(h);
@@ -3995,6 +3995,17 @@ setTimeout(function(){QSH.check()},1500);
 .items .it span{font-size:10.5px!important;line-height:1.15!important;text-align:center!important;max-height:2.6em!important;overflow:hidden!important}
 .items .it b{font-size:10.5px!important;text-align:center!important;white-space:nowrap!important}
 .items .it img{height:32px!important;width:100%!important;object-fit:cover!important;margin-bottom:2px!important}
+
+.items{align-items:stretch!important;grid-template-columns:repeat(auto-fill,minmax(128px,148px))!important;justify-content:start!important;align-content:start!important}
+.items .it{width:100%!important;max-width:148px!important}
+.items .it.hasimg{aspect-ratio:auto!important;max-height:none!important;height:auto!important;min-height:0!important;padding:0!important;overflow:hidden!important;justify-content:flex-start!important;align-items:stretch!important;gap:0!important;border-radius:14px!important}
+.items .it.hasimg img{width:100%!important;height:auto!important;aspect-ratio:1/1!important;object-fit:cover!important;object-position:center!important;display:block!important;margin:0!important;border-radius:13px 13px 0 0!important;background:#f1faf9!important}
+.items .it.hasimg span{width:100%!important;padding:4px 5px 0!important;font-size:12px!important;line-height:1.15!important;text-align:center!important;max-height:2.4em!important;overflow:hidden!important}
+.items .it.hasimg b{width:100%!important;padding:1px 5px 6px!important;font-size:11.5px!important;text-align:center!important;white-space:nowrap!important}
+@media (min-width:900px){
+ .items .it.hasimg span{font-size:13.5px!important}
+ .items .it.hasimg b{font-size:12.5px!important}
+}
 </style>
 </body>
 </html>
