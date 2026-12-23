@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4554">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4555">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -658,6 +658,7 @@ function start(){
 function isMgr(){return S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')}
 
 function saleGate(){
+  if(S.noGate){viewSale();return}
   if(!S.prof||!S.prof.branch_id){viewSale();return}
   api('/rest/v1/shifts?branch_id=eq.'+S.prof.branch_id+'&status=eq.open&select=id,cashier_id,opened_at').then(function(r){
     var list=r||[], mine=String(S.prof.id||'');
@@ -2670,6 +2671,12 @@ function posDayClose(btn,notes){
       });
   }});
 }
+function backToSale(){
+  try{closeModal()}catch(e){}
+  try{S.tab='sale';S.noGate=1}catch(e){}
+  try{viewSale()}catch(e){try{render()}catch(x){}}
+  setTimeout(function(){S.noGate=0},1500);
+}
 function viewShift(){
   if(!S.prof.branch_id){body('<div class="err">الكاشير ده مش مربوط بفرع. كلم المدير.</div>');return}
   api('/rest/v1/shift_summary?branch_id=eq.'+((S.prof&&S.prof.branch_id)||'')+'&status=eq.open&select=*').then(function(r){
@@ -2690,7 +2697,7 @@ function viewShift(){
           '<button class="btn sec" id="bBackS" type="button" style="margin-top:8px">رجوع للمنيو</button></div>';
         body(h2);
         $('bNewS').onclick=function(){closedClear();viewShift()};
-        $('bBackS').onclick=function(){setTab('sale');render()};
+        $('bBackS').onclick=function(){backToSale()};
         $('bPrintR2').onclick=function(){printShiftReport(cl,cl.counted,cl.notes)};
         return;
       }
@@ -2704,7 +2711,7 @@ function viewShift(){
         '<button class="btn sec" id="bDay0" type="button" style="margin-top:14px;border-color:#0b4a4f;color:#0b4a4f">إغلاق اليوم — تقرير اليوم الكامل</button>'+
         '<div class="note" style="margin-top:8px">مفيش وردية مفتوحة عندك. لو اليوم خلص، اقفل الفرع من هنا واطبع تقرير اليوم.</div></div>';
       body(h);
-      if($('bBack0'))$('bBack0').onclick=function(){setTab('sale');render()};
+      if($('bBack0'))$('bBack0').onclick=function(){backToSale()};
       if($('bDay0'))$('bDay0').onclick=function(){posDayClose(this,null)};
       api('/rest/v1/shift_summary?branch_id=eq.'+(S.prof.branch_id||'')+'&status=eq.open&select=*').then(function(all){
         var box=$('othNote'); if(!box) return;
@@ -2808,7 +2815,8 @@ function viewShift(){
       });
     }).catch(function(){});
     if(document.querySelector('.shx'))document.querySelector('.shx').onclick=function(){setTab('sale');render()};
-    if($('bBack'))$('bBack').onclick=function(){setTab('sale');render()};
+    if($('bBack'))$('bBack').onclick=function(e){if(e&&e.preventDefault)e.preventDefault();backToSale()};
+    Array.prototype.forEach.call(document.querySelectorAll('#body .shx'),function(b){b.onclick=function(e){if(e&&e.preventDefault)e.preventDefault();backToSale()}});
     if(!$('bDay')){
       api('/rest/v1/pos_day_closes?branch_id=eq.'+(S.prof.branch_id||'')+'&day=eq.'+cairoDay(new Date())+'&select=day').then(function(dc){
         var bx=$('dayBox');if(!bx)return;
@@ -3001,7 +3009,7 @@ function showDayReport(d){
     '<button class="btn sec" id="bBackD" type="button" style="margin-top:8px">رجوع للمنيو</button></div>';
   body(h);
   if(document.querySelector('.shx'))document.querySelector('.shx').onclick=function(){dayClear();setTab('sale');render()};
-  if($('bBackD'))$('bBackD').onclick=function(){dayClear();setTab('sale');render()};
+  if($('bBackD'))$('bBackD').onclick=function(){dayClear();backToSale()};
   if($('bPrintD'))$('bPrintD').onclick=function(){printDayReport(d,d.__pref||0)};
   var ip=printerIp();
   function doPrint(part){
