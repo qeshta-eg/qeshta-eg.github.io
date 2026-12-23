@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4534">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4535">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2631,8 +2631,20 @@ function viewShift(){
             var q1=api('/rest/v1/orders?shift_id=eq.'+sid0+'&select=order_no,created_at,total,payment_method,status&order=created_at&limit=1000').catch(function(){return []});
             var q2=api('/rest/v1/order_refunds?shift_id=eq.'+sid0+'&select=order_id,amount,created_at,method&order=created_at&limit=1000').catch(function(){return []});
             Promise.all([q1,q2]).then(function(dd){
-              var rows;
-              try{rows=shiftReportFull(s,r,cnt,nt,dd[0]||[],dd[1]||[])}catch(e){rows=shiftReportRows(s,r,cnt,nt)}
+              var ords=dd[0]||[],refs=dd[1]||[],rows,chk=null;
+              try{
+                var stt=shiftStats(s,ords,refs);
+                var svT=Number((r&&r.total_sales)||0),svN=Number((r&&r.orders_count)||0);
+                var df=Math.round(Math.abs(stt.net-svT)*100)/100;
+                chk={ok:(df<1),diff:df,server_total:svT,server_orders:svN};
+                var snap={branch_id:S.prof.branch_id,shift_id:sid0,orders_count:stt.orders_count,gross:stt.gross,
+                  refunds_count:stt.refunds_count,refunds_total:stt.refunds_total,net:stt.net,cash:stt.cash,
+                  canceled_count:stt.canceled_count,canceled_total:stt.canceled_total,opening_cash:stt.opening_cash,
+                  expected_drawer:stt.expected_drawer,counted:cnt,counted_diff:(cnt==null?null:Math.round((cnt-stt.expected_drawer)*100)/100),
+                  server_total:svT,server_orders:svN,diff:df,ok:(df<1)};
+                api('/rest/v1/rpc/pos_shift_closure_save',{method:'POST',body:{p_shift:sid0,p_snapshot:snap}}).catch(function(){});
+                rows=shiftReportFull(s,r,cnt,nt,ords,refs,chk);
+              }catch(e){rows=shiftReportRows(s,r,cnt,nt)}
               try{printJob('shift',null,S.prof.branch_id,printerIp(),rcCanvas(rows),false,function(){})}catch(e){}
             }).catch(function(){try{printJob('shift',null,S.prof.branch_id,printerIp(),rcCanvas(shiftReportRows(s,r,cnt,nt)),false,function(){})}catch(e){}});
             try{viewShift()}catch(e){try{render()}catch(x){}}
@@ -2765,19 +2777,24 @@ function shiftReportRows(s,r,counted,notes){
 function hhmm(ts){try{var d=new Date(ts);if(isNaN(d.getTime()))return '';var h=d.getHours(),m=d.getMinutes();return ((h%12)||12)+':'+(m<10?'0':'')+m+(h<12?' ص':' م')}catch(e){return ''}}
 function payAr(m){return (typeof PAY_AR!=='undefined'&&PAY_AR[m])||m||''}
 function shiftNameOf(s){try{var d=new Date(s.opened_at);if(isNaN(d.getTime()))return String(s.shift_name||'');return d.getHours()>=15?'مسائي':'صباحي'}catch(e){return String(s.shift_name||'')}}
-function shiftReportFull(s,r,counted,notes,ords,refs){
-  var br=S.prof.branches?S.prof.branches.name_ar:'';
+function shiftStats(s,ords,refs){
   var os=(ords||[]).slice();
-  var done=os.filter(function(o){return String(o.status||'')!=='canceled'});
+  var live=os.filter(function(o){return String(o.status||'')!=='canceled'});
   var canc=os.filter(function(o){return String(o.status||'')==='canceled'});
   var rs=(refs||[]).slice();
   var sum=function(a){return a.reduce(function(x,y){return x+Number(y.total||0)},0)};
+  var gross=sum(live);
   var refTot=rs.reduce(function(x,y){return x+Number(y.amount||0)},0);
-  var sales=sum(done);
-  var net=sales-refTot;
-  var cash=sum(done.filter(function(o){return String(o.payment_method||'')==='cash'}));
-  var cancTot=sum(canc);
-  var exp=Number(s.opening_cash||0)+cash-refTot;
+  var cash=sum(live.filter(function(o){return String(o.payment_method||'')==='cash'}));
+  return {orders_count:live.length,gross:gross,refunds_count:rs.length,refunds_total:refTot,
+    net:gross-refTot,cash:cash,canceled_count:canc.length,canceled_total:sum(canc),
+    opening_cash:Number(s.opening_cash||0),expected_drawer:Number(s.opening_cash||0)+cash-refTot,
+    live:live,canc:canc,refs:rs};
+}
+function shiftReportFull(s,r,counted,notes,ords,refs,chk){
+  var br=S.prof.branches?S.prof.branches.name_ar:'';
+  var st=shiftStats(s,ords,refs);
+  var os=(ords||[]).slice();
   var rows=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:br,sz:26},
     {t:'c',a:'تقرير قفل الوردية '+shiftNameOf(s),sz:26,b:1},{t:'hr'},
     {t:'lr',a:'المصدر',l:'فرع',sz:22},
@@ -2785,38 +2802,50 @@ function shiftReportFull(s,r,counted,notes,ords,refs){
     {t:'lr',a:'وقت الفتح',l:tm(s.opened_at),sz:22},
     {t:'lr',a:'وقت القفل',l:tm((r&&r.closed_at)||s.closed_at||new Date().toISOString()),sz:22},{t:'hr'},
     {t:'c',a:'الملخص',sz:24,b:1},
-    {t:'lr',a:'عدد الطلبات',l:String(done.length),sz:22},
-    {t:'lr',a:'إجمالي المبيعات (قبل المرتجع)',l:nf(sales)+' ج.م',sz:24,b:1},
-    {t:'lr',a:'مرتجع',l:String(rs.length)+' — '+nf(refTot)+' ج.م',sz:22},
-    {t:'lr',a:'صافي المبيعات',l:nf(net)+' ج.م',sz:26,b:1},
-    {t:'lr',a:'كاش',l:nf(cash)+' ج.م',sz:22},
-    {t:'lr',a:'المتبقي في الدرج',l:nf(exp)+' ج.م',sz:26,b:1}];
+    {t:'lr',a:'عدد الطلبات (غير الملغي)',l:String(st.orders_count),sz:22},
+    {t:'lr',a:'إجمالي المبيعات',l:nf(st.gross)+' ج.م',sz:24,b:1},
+    {t:'c',a:'= مجموع الطلبات غير الملغية',sz:18},
+    {t:'lr',a:'مرتجع',l:String(st.refunds_count)+' — '+nf(st.refunds_total)+' ج.م',sz:22},
+    {t:'c',a:'= مجموع المرتجعات المسجلة',sz:18},
+    {t:'lr',a:'صافي المبيعات',l:nf(st.net)+' ج.م',sz:26,b:1},
+    {t:'c',a:'= الإجمالي − المرتجع',sz:18},
+    {t:'lr',a:'كاش',l:nf(st.cash)+' ج.م',sz:22},
+    {t:'lr',a:'المتبقي في الدرج',l:nf(st.expected_drawer)+' ج.م',sz:26,b:1},
+    {t:'c',a:'= كاش البداية + كاش − المرتجع',sz:18}];
   if(counted!=null&&!isNaN(counted)){
-    var diff=Number(counted)-exp;
+    var diff=Number(counted)-st.expected_drawer;
     rows.push({t:'lr',a:'الكاش المعدود',l:nf(counted)+' ج.م',sz:22});
     rows.push({t:'lr',a:'الفرق',l:(diff>0?'+':'')+nf(diff)+' ج.م',sz:24,b:1});
   }
+  if(chk&&chk.ok===false){
+    rows.push({t:'hr'});
+    rows.push({t:'c',a:'تحذير: فرق في الحساب — راجع قبل الإغلاق',sz:26,b:1});
+    rows.push({t:'lr',a:'فرق التقرير عن ملخص الشفت',l:nf(chk.diff)+' ج.م',sz:22,b:1});
+    rows.push({t:'lr',a:'ملخص الشفت (سيرفر)',l:nf(chk.server_total)+' ج.م / '+chk.server_orders+' طلب',sz:20});
+    rows.push({t:'lr',a:'حساب التقرير',l:nf(st.net)+' ج.م / '+st.orders_count+' طلب',sz:20});
+  }
   rows.push({t:'hr'},{t:'c',a:'مرتجع',sz:24,b:1});
-  rows.push({t:'lr',a:'عدد البونات',l:String(rs.length),sz:22});
-  rows.push({t:'lr',a:'إجمالي المرتجع',l:nf(refTot)+' ج.م',sz:22,b:1});
+  rows.push({t:'lr',a:'عدد البونات',l:String(st.refunds_count),sz:22});
+  rows.push({t:'lr',a:'إجمالي المرتجع',l:nf(st.refunds_total)+' ج.م',sz:22,b:1});
   var byId={};os.forEach(function(o){byId[o.id]=o});
-  rs.forEach(function(x){
+  st.refs.forEach(function(x){
     var o=byId[x.order_id]||{};
     rows.push({t:'lr',a:'بون '+(o.order_no||'—')+' · '+hhmm(x.created_at||o.created_at),l:nf(x.amount)+' ج.م',sz:20});
   });
   rows.push({t:'hr'},{t:'c',a:'ملغي',sz:24,b:1});
-  rows.push({t:'lr',a:'عدد البونات',l:String(canc.length),sz:22});
-  rows.push({t:'lr',a:'إجمالي الملغي',l:nf(cancTot)+' ج.م',sz:22,b:1});
-  canc.forEach(function(o){
+  rows.push({t:'lr',a:'عدد البونات',l:String(st.canceled_count),sz:22});
+  rows.push({t:'lr',a:'إجمالي الملغي',l:nf(st.canceled_total)+' ج.م',sz:22,b:1});
+  rows.push({t:'c',a:'(مش داخل في الصافي)',sz:18});
+  st.canc.forEach(function(o){
     rows.push({t:'lr',a:'بون '+(o.order_no||'—')+' · '+hhmm(o.created_at),l:nf(o.total)+' ج.م',sz:20});
   });
   rows.push({t:'hr'},{t:'c',a:'تفصيل الطلبات',sz:24,b:1});
   os.forEach(function(o){
-    var st=String(o.status||'');
-    var tag=(st==='canceled'?' (ملغي)':(st==='refunded'?' (مرتجع)':(st==='completed'?'':' ('+st+')')));
+    var stt=String(o.status||'');
+    var tag=(stt==='canceled'?' (ملغي)':(stt==='refunded'?' (مرتجع)':(stt==='completed'?'':' ('+stt+')')));
     rows.push({t:'lr',a:(o.order_no||'')+' · '+hhmm(o.created_at)+' · '+payAr(o.payment_method)+tag,l:nf(o.total),sz:20});
   });
-  rows.push({t:'lr',a:'إجمالي المبيعات',l:nf(sales)+' ج.م',sz:24,b:1});
+  rows.push({t:'lr',a:'إجمالي المبيعات',l:nf(st.gross)+' ج.م',sz:24,b:1});
   if(notes)rows.push({t:'c',a:'ملاحظات: '+notes,sz:20});
   rows.push({t:'hr'},{t:'c',a:'توقيع المدير: ____________',sz:20});
   return rows;
