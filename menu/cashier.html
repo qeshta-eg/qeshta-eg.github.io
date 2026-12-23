@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4546">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4547">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -955,7 +955,8 @@ function orderRow(o){
    +'<div style="font-weight:800">'+(paid?'فاتورة #':'طلب #')+esc(String(o.no||'—'))+' · '+typ+(o.call?' · نداء '+esc(String(o.call)):'')+(o.channel==='callcenter'?' · كول سنتر':'')+'</div>'
    +'<div style="font-weight:800;color:'+stc+'">'+st+'</div></div>'
    +(o.txt?'<div style="font-size:13px;color:#444;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(o.txt)+'</div>':'')
-   +'<div style="font-size:12px;color:#8a6a8a;margin-top:2px">'+esc(tm)+' · '+money(o.total||0)+(paid&&o.pay?' · '+(PAY_AR[o.pay]||o.pay):'')+((!paid&&o.status==='cancelled'&&o.reason)?' · السبب: '+esc(o.reason):'')+'</div>';
+   +'<div style="font-size:12px;color:#8a6a8a;margin-top:2px">'+esc(tm)+' · '+money(o.total||0)+(paid&&o.pay?' · '+(PAY_AR[o.pay]||o.pay):'')+((!paid&&o.status==='cancelled'&&o.reason)?' · السبب: '+esc(o.reason):'')+'</div>'
+   +((o.driver_name&&!canc)?'<div style="font-size:12px;color:#0e7c7b;font-weight:800;margin-top:2px">مع الطيار: '+esc(o.driver_name)+(o.driver_phone?(' · '+esc(o.driver_phone)):'')+'</div>':'');
   if(o.ref&&Number(o.ref.amt)>0){
     var rt='';try{rt=new Date(o.ref.at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}catch(e){}
     h+='<div style="margin-top:6px;font-weight:800;color:#c0392b;font-size:13px">مرتجع '+money(o.ref.amt)+' ج.م'+(rt?' · '+esc(rt):'')+(o.ref.by?' · '+esc(o.ref.by):'')+'</div>';
@@ -1020,6 +1021,44 @@ function orderDetails(id,kind){
       '<div style="margin-top:10px;font-size:19px">الإجمالي: <b>'+money(o.total||0)+'</b></div>';
     modalBox(html);
   }).catch(function(e){toastMsg(arErr(e))});
+}
+function ccAcceptAsk(id){
+  var br=(S.prof&&S.prof.branch_id)||null;
+  modalBox('<h3 style="margin:0 0 8px">قبول الطلب وتحويله لطيار</h3>'+
+    '<div class="note" style="margin:0 0 8px">اختار الطيار اللي هياخد الطلب. لو مش موجود في القائمة ضيفه من هنا.</div>'+
+    '<label>الطيار</label><select id="ccaDrv"><option value="">— بيحمل...</option></select>'+
+    '<div style="display:flex;gap:6px;margin:8px 0 10px;flex-wrap:wrap"><input id="ccaNm" placeholder="اسم طيار جديد" style="flex:1;min-width:120px"><input id="ccaPh" placeholder="موبايل" dir="ltr" style="flex:1;min-width:110px"><button class="btnp" id="ccaAdd" type="button">إضافة</button></div>'+
+    '<div id="ccaErr" class="err hide"></div>'+
+    '<button class="btn" id="ccaOk" type="button">قبول الطلب</button>');
+  function loadDrv(){
+    api('/rest/v1/rpc/pos_drivers_list',{method:'POST',body:{p_branch:br}}).then(function(list){
+      var sel=document.getElementById('ccaDrv');if(!sel)return;
+      var rows=list||[];
+      sel.innerHTML=rows.length?('<option value="">— اختار الطيار —</option>'+rows.map(function(d){return '<option value="'+esc(d.id)+'">'+esc(d.name)+(d.phone?(' · '+esc(d.phone)):'')+'</option>'}).join('')):'<option value="">مفيش طيارين مسجلين — ضيف واحد تحت</option>';
+    }).catch(function(){});
+  }
+  loadDrv();
+  var addBtn=document.getElementById('ccaAdd');
+  if(addBtn)addBtn.onclick=function(){
+    var nm=(document.getElementById('ccaNm').value||'').trim(), ph=(document.getElementById('ccaPh').value||'').trim();
+    var e2=document.getElementById('ccaErr'); e2.classList.add('hide');
+    if(!nm){e2.textContent='اكتب اسم الطيار';e2.classList.remove('hide');return}
+    var b=this;b.disabled=true;b.textContent='...';
+    api('/rest/v1/rpc/pos_driver_add',{method:'POST',body:{p_branch:br,p_name:nm,p_phone:ph||null}}).then(function(){
+      document.getElementById('ccaNm').value='';document.getElementById('ccaPh').value='';
+      b.disabled=false;b.textContent='إضافة';loadDrv();
+    }).catch(function(er){b.disabled=false;b.textContent='إضافة';e2.textContent=arErr(er);e2.classList.remove('hide')});
+  };
+  var ok=document.getElementById('ccaOk');
+  if(ok)ok.onclick=function(){
+    var sel=document.getElementById('ccaDrv');
+    var drv=(sel&&sel.value)||null;
+    var e2=document.getElementById('ccaErr');
+    var b=this;b.disabled=true;b.textContent='بيقبل...';
+    api('/rest/v1/rpc/pos_cc_flow',{method:'POST',body:{p_order:id,p_action:'accept',p_driver:drv}})
+      .then(function(r){toastMsg('اتقبل الطلب'+((r&&r.driver)?(' — مع الطيار '+r.driver):''));viewHeld()})
+      .catch(function(er){b.disabled=false;b.textContent='قبول الطلب';e2.textContent=arErr(er);e2.classList.remove('hide')});
+  };
 }
 function ccCancelAsk(id){
   modalBox('<h3 style="margin:0 0 8px">إلغاء الطلب</h3>'+
@@ -1123,7 +1162,7 @@ function viewHeld(){
     else if(tab==='cancelled')list=held.filter(function(o){return o.status==='cancelled'}).concat(dbCan);
     else if(tab==='call'){
       if(ccRaw&&ccRaw.length!=null){
-        list=(ccRaw||[]).map(function(o){return {kind:'db',id:o.id,no:o.order_no,call:o.call_no,at:o.created_at,total:o.total,pay:o.payment_method,status:o.status,order_type:o.order_type,channel:o.channel,txt:(o.customer_name||o.customer_phone)?('العميل: '+(o.customer_name||'—')+(o.customer_phone?' · '+o.customer_phone:'')):''}});
+        list=(ccRaw||[]).map(function(o){return {kind:'db',id:o.id,no:o.order_no,call:o.call_no,at:o.created_at,total:o.total,pay:o.payment_method,status:o.status,order_type:o.order_type,channel:o.channel,driver_name:o.driver_name,driver_phone:o.driver_phone,txt:(o.customer_name||o.customer_phone)?('العميل: '+(o.customer_name||'—')+(o.customer_phone?' · '+o.customer_phone:'')):''}});
       }else{
         list=paid.concat(dbAct).concat(dbCan).filter(function(o){return o.channel==='callcenter'});
       }
@@ -1159,13 +1198,7 @@ function viewHeld(){
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-od]'),function(r){r.onclick=function(e){if(e.target&&e.target.tagName==='BUTTON')return;orderDetails(r.getAttribute('data-od'),r.getAttribute('data-odk'))}});
     Array.prototype.forEach.call(document.querySelectorAll('[data-ccaccept]'),function(b){
-      b.onclick=function(e){e.stopPropagation();
-        var id=b.getAttribute('data-ccaccept'),lbl=b.textContent;
-        b.disabled=true;b.textContent='...';
-        api('/rest/v1/rpc/pos_cc_flow',{method:'POST',body:{p_order:id,p_action:'accept'}})
-          .then(function(){toastMsg('اتقبل الطلب — بقى نشط');viewHeld()})
-          .catch(function(er){b.disabled=false;b.textContent=lbl;alert(arErr(er))});
-      };
+      b.onclick=function(e){e.stopPropagation();ccAcceptAsk(b.getAttribute('data-ccaccept'))};
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-cccancel]'),function(b){
       b.onclick=function(e){e.stopPropagation();ccCancelAsk(b.getAttribute('data-cccancel'))};
