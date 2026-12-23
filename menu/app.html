@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.2809">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2810">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -4021,7 +4021,7 @@ function viewOrders(){
             '<div class="note" style="margin:0 0 8px">التقارير والأرقام التاريخية بتفضل زي ما هي، ونسخة احتياطية بتتاخد تلقائي قبل التنفيذ.</div>'+
             '<input id="clrPin" type="password" placeholder="كود التصفير أو باسورد المدير" style="margin-inline-end:8px">'+
             '<button class="mini" id="clrCode" type="button">كود تصفير</button> '+
-            '<button class="mini" id="clrGo" type="button">نفّذ التصفير</button> '+
+            '<button class="mini" id="clrGo" type="button">نفّذ التصفير</button> '+'<button class="mini" id="clrArch" type="button" style="border-color:#7a1f1f;color:#7a1f1f">امسح الأرشيف نهائياً</button> '+
             '<button class="mini" id="clrNo" type="button">إلغاء</button>'+
             '<div id="clrMsg" class="note" style="margin-top:8px"></div>';
           var host=document.querySelector('.ofilter');
@@ -4035,6 +4035,20 @@ function viewOrders(){
               if($('clrMsg'))$('clrMsg').innerHTML='<b style="color:#0a7a3d">كود التصفير: '+esc(c)+'</b> — صالح 10 دقايق وبيتحرق بعد أول استخدام.';
               self.disabled=false;self.textContent='كود جديد';
             }).catch(function(e){self.disabled=false;self.textContent='كود تصفير';if($('clrMsg'))$('clrMsg').textContent=arErr(e)});
+          };
+          if($('clrArch'))$('clrArch').onclick=function(){
+            var self=this,pin=($('clrPin').value||'').trim();
+            if(!pin){$('clrMsg').textContent='اكتب كود التصفير أو باسورد المدير';return}
+            if(!confirm('هيتمسح الأرشيف نهائياً — كل الأوردرات اللي قبل وقت التصفير هتتشال من الداتابيز ومش هترجع. متأكد؟'))return;
+            self.disabled=true;self.textContent='بيمسح...';
+            var isCode=/^[0-9]{6}$/.test(pin);
+            var body=isCode?{p_branch:OQ.branch,p_code:pin}:{p_branch:OQ.branch,p_pin:pin};
+            api('/rest/v1/rpc/pos_archive_purge',{method:'POST',body:body}).then(function(r){
+              var x=r||{};
+              $('clrMsg').innerHTML='<b style="color:#0a7a3d">الأرشيف اتمسح \u2713</b> — '+nf(x.deleted||0)+' أوردر';
+              try{loadScope()}catch(e){}
+              setTimeout(function(){viewOrders()},900);
+            }).catch(function(e){$('clrMsg').textContent=arErr(e);self.disabled=false;self.textContent='امسح الأرشيف نهائياً'});
           };
           if($('clrGo'))$('clrGo').onclick=function(){
             var self=this,pin=($('clrPin').value||'').trim();
