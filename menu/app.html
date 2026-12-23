@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.2787">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.2788">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -288,7 +288,7 @@ label,.note{font-weight:400!important;font-size:12.5px!important;line-height:1.6
 #smCards>div{width:100%}
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-23.2787";(function(){var KEY="qsh.app.gate";function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD)return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v)return;hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
+<body><script>var QSH_APP_BUILD="2026-12-23.2788";(function(){var KEY="qsh.app.gate";function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD)return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v)return;hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
 <script>(function(){var el=document.getElementById('qsLaunch');if(!el)return;var done=false;function hide(){if(done)return;done=true;el.classList.add('qsL-out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},420)}setTimeout(hide,1050);addEventListener('pagehide',hide);document.addEventListener('visibilitychange',function(){if(document.hidden)hide()})})();</script>
 
@@ -3863,16 +3863,19 @@ function viewOrders(){
         }).then(function(){
           return api('/rest/v1/items?select=id,group_id&limit=5000').then(function(is){(is||[]).forEach(function(x){imap[x.id]=x.group_id})}).catch(function(){});
         }).then(function(){
-          var oRows=[],sTot=0,sDisc=0,sNet=0;
+          var isCanc=function(o){return /cancel/i.test(String((o&&o.status)||''))};
+          var oRows=[],sTot=0,sDisc=0,sNet=0,cN=0,cTot=0;
           oRows.push(['رقم الطلب','الوقت','الفرع','المصدر','العميل','الموبايل','الحالة','طريقة الدفع','قبل الخصم','الخصم','الإجمالي']);
           list.forEach(function(o){
             var sub=Number(o.total||0)+Number(o.discount_total||0);
-            sTot+=sub;sDisc+=Number(o.discount_total||0);sNet+=Number(o.total||0);
+            if(isCanc(o)){cN++;cTot+=Number(o.total||0)}
+            else{sTot+=sub;sDisc+=Number(o.discount_total||0);sNet+=Number(o.total||0)}
             oRows.push([String(o.order_no||''),String(o.created_at||''),bn(o),srcAr(o),o.customer_name||'',o.customer_phone||'',ordStatusAr(o.status),(PAY_AR[o.payment_method]||o.payment_method||''),Number(sub.toFixed(2)),Number(Number(o.discount_total||0).toFixed(2)),Number(Number(o.total||0).toFixed(2))]);
           });
-          oRows.push(['الإجمالي','','','','','','','',Number(sTot.toFixed(2)),Number(sDisc.toFixed(2)),Number(sNet.toFixed(2))]);
+          oRows.push(['الإجمالي (بدون الملغي)','','','','','','','',Number(sTot.toFixed(2)),Number(sDisc.toFixed(2)),Number(sNet.toFixed(2))]);
+          oRows.push(['ملغي: '+cN+' طلب','','','','','','','','',Number(cTot.toFixed(2))]);
           var byId={};list.forEach(function(o){byId[o.id]=o});
-          var iRows=[],iTot=0,iQty=0;
+          var iRows=[],iTot=0,iQty=0,cIQty=0,cITot=0,cIN=0;
           iRows.push(['رقم الطلب','الفرع','المصدر','القسم','الصنف','الفليفر','الحجم','الكمية','سعر الوحدة','الإجمالي']);
           items.forEach(function(it){
             var o=byId[it.order_id];if(!o)return;
@@ -3880,10 +3883,11 @@ function viewOrders(){
             var size='';var mm=nm.split('—');if(mm.length>1){size=mm[mm.length-1].trim();nm=mm.slice(0,mm.length-1).join('—').trim()}
             var grp=gmap[imap[it.item_id]]||'';
             var q=Number(it.qty||0),lt=Number(it.line_total||0);
-            iQty+=q;iTot+=lt;
+            if(isCanc(o)){cIQty+=q;cITot+=lt;cIN++}else{iQty+=q;iTot+=lt}
             iRows.push([String(o.order_no||''),bn(o),srcAr(o),grp,nm,it.flavor||'',size,q,Number(Number(it.unit_price||0).toFixed(2)),Number(lt.toFixed(2))]);
           });
-          iRows.push(['الإجمالي','','','','','','',Number(iQty.toFixed(2)),'',Number(iTot.toFixed(2))]);
+          iRows.push(['الإجمالي (بدون الملغي)','','','','','','',Number(iQty.toFixed(2)),'',Number(iTot.toFixed(2))]);
+          iRows.push(['ملغي: '+cIN+' سطر','','','','','','',Number(cIQty.toFixed(2)),'',Number(cITot.toFixed(2))]);
           var brName='كل-الفروع';if(OQ.branch){(brs||[]).forEach(function(b){if(b.id===OQ.branch)brName=b.name_ar})}
           var fname='qeshta-orders-'+brName+'-'+(OQ.day||'كل-التواريخ')+'.xlsx';
           var blob=xlsxBlob([{name:'الطلبات',rows:oRows},{name:'الأصناف',rows:iRows}]);
