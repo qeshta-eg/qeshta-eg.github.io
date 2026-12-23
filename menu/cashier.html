@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4544">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4545">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -802,7 +802,23 @@ function heldTotal(o){
   (o.lines||[]).forEach(function(l){var m=its.filter(function(i){return i.id===l.id})[0];if(m)t+=priceOf(m)*(Number(l.qty)||0)});
   return t;
 }
-var ORD_N=null;
+var ORD_N=null;var CC_SEEN=null;
+function ccBeep(){
+  try{
+    var A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+    var ctx=window.__ac||(window.__ac=new A());
+    if(ctx.state==='suspended'){try{ctx.resume()}catch(e){}}
+    var t=ctx.currentTime;
+    [0,0.24].forEach(function(d){
+      var o=ctx.createOscillator(),g=ctx.createGain();
+      o.type='sine';o.frequency.value=880;
+      g.gain.setValueAtTime(0.0001,t+d);
+      g.gain.exponentialRampToValueAtTime(0.15,t+d+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.16);
+      o.connect(g);g.connect(ctx.destination);o.start(t+d);o.stop(t+d+0.18);
+    });
+  }catch(e){}
+}
 function ordBadgePaint(){
   var b=document.querySelector('[data-bn="held"]');if(!b)return;
   b.innerHTML='<i>\u2630</i>الطلبات'+((typeof ORD_N==='number'&&ORD_N>0)?' <b>('+ORD_N+')</b>':'');
@@ -815,9 +831,11 @@ function ordBadgeLoad(){
     var sh=(sr&&sr[0])||null;
     var qq=sh?(q+'&shift_id=eq.'+sh.id):null;
     return Promise.all([qq?api(qq).catch(function(){return []}):Promise.resolve([]),ccP]).then(function(rr){
-      var ids={};
+      var ids={},ccAct=0;
       (rr[0]||[]).forEach(function(r){if(r&&r.id)ids[r.id]=1});
-      (rr[1]||[]).forEach(function(o){if(o&&o.id&&(o.status==='new'||o.status==='preparing'||o.status==='ready'))ids[o.id]=1});
+      (rr[1]||[]).forEach(function(o){if(o&&o.id&&(o.status==='new'||o.status==='preparing'||o.status==='ready')){ids[o.id]=1;ccAct++}});
+      if(typeof CC_SEEN==='number'&&ccAct>CC_SEEN){ccBeep();try{toastMsg('أوردر جديد من مركز الاتصال')}catch(e){}}
+      CC_SEEN=ccAct;
       ORD_N=Object.keys(ids).length;ordBadgePaint();
     });
   }).catch(function(){});
@@ -993,6 +1011,19 @@ function orderDetails(id,kind){
     modalBox(html);
   }).catch(function(e){toastMsg(arErr(e))});
 }
+function heldAutoRefresh(){
+  try{clearTimeout(window.__haf)}catch(e){}
+  window.__haf=setTimeout(function(){
+    try{
+      if(S.tab!=='held')return;
+      var m=document.getElementById('mdl');
+      if(m&&!m.classList.contains('hide')){heldAutoRefresh();return}
+      var y=window.scrollY||0;
+      viewHeld();
+      setTimeout(function(){try{window.scrollTo(0,y)}catch(e){}},700);
+    }catch(e){}
+  },20000);
+}
 function viewHeld(){
   var tab=S.heldTab||null;
   if(!tab){try{tab=localStorage.getItem('qeshta.held.tab')||'all'}catch(e){tab='all'}}
@@ -1011,7 +1042,7 @@ function viewHeld(){
     +'<button data-ht="refund" class="'+(tab==='refund'?'on':'')+'">مرتجع</button>'
     +'<button data-ht="call" class="'+(tab==='call'?'on':'')+'">مركز اتصال</button></div>';
   out+='<div id="ordBody"><div class="note">بيحمّل...</div></div>'+heldBar();
-  body(out);bindHeldBar();
+  body(out);bindHeldBar();heldAutoRefresh();
   Array.prototype.forEach.call(document.querySelectorAll('[data-ht]'),function(b){
     b.onclick=function(){S.heldTab=b.getAttribute('data-ht');try{localStorage.setItem('qeshta.held.tab',S.heldTab)}catch(e){};viewHeld()};
   });
@@ -1300,6 +1331,7 @@ function initSync(){
   syncVersion().then(function(v){S.ver=v});
   if(S.syncT)clearInterval(S.syncT);
   S.syncT=setInterval(checkSync,30000);
+  if(!window.__ordPoll){window.__ordPoll=setInterval(function(){try{if(!document.hidden&&S.prof)ordBadgeLoad()}catch(e){}},20000)}
   document.addEventListener('visibilitychange',function(){if(!document.hidden)checkSync()});
 }
 function checkSync(){
