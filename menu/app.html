@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.2805">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.2806">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -795,6 +795,7 @@ function rcCanvas(rows){
   });
   return cv;
 }
+function rasterPng(cv){var u=cv.toDataURL('image/png');return u.slice(u.indexOf(',')+1)}
 function rasterB64(cv){
   var w=cv.width,h=cv.height,d=cv.getContext('2d').getImageData(0,0,w,h).data,bw=w>>3,out=new Uint8Array(bw*h);
   for(var y=0;y<h;y++)for(var x=0;x<w;x++){var i=(y*w+x)*4;if((d[i]*0.3+d[i+1]*0.59+d[i+2]*0.11)<150)out[y*bw+(x>>3)]|=0x80>>(x&7)}
@@ -840,7 +841,7 @@ function printMsg(st){
 function printJob(kind,orderId,branchId,printerIp,cv,drawer,onStatus){
   var st={state:'sending'};
   onStatus(st);
-  return api('/rest/v1/rpc/pos_print_job',{method:'POST',body:{p_kind:kind,p_order_id:orderId||null,p_branch_id:branchId||null,p_printer_ip:printerIp||null,p_width:cv.width,p_height:cv.height,p_raster_b64:rasterB64(cv),p_drawer:!!drawer}})
+  return api('/rest/v1/rpc/pos_print_job',{method:'POST',body:{p_kind:kind,p_order_id:orderId||null,p_branch_id:branchId||null,p_printer_ip:printerIp||null,p_width:cv.width,p_height:cv.height,p_raster_b64:rasterPng(cv),p_drawer:!!drawer}})
     .then(function(jid){
       if(typeof jid!=='string'||jid.length<10)throw new Error('السيرفر مرجعش رقم طلب الطباعة');
       st.state='pending';onStatus(st);
