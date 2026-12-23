@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4540">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4541">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2724,15 +2724,10 @@ function dayRows(d,extra,blocks,dayTot){
 function printDayReport(d,extra){
   var bid=(S.prof&&S.prof.branch_id)||'';
   var day=d.day||cairoDay(new Date());
-  var s0=encodeURIComponent(day+'T00:00:00+02:00'),s1=encodeURIComponent(day+'T23:59:59+02:00');
-  var q1=api('/rest/v1/orders?branch_id=eq.'+bid+'&created_at=gte.'+s0+'&created_at=lte.'+s1+'&select=id,order_no,shift_id,status,total,payment_method&limit=2000').catch(function(){return []});
-  var q2=api('/rest/v1/order_refunds?branch_id=eq.'+bid+'&created_at=gte.'+s0+'&created_at=lte.'+s1+'&select=order_id,amount,shift_id&limit=2000').catch(function(){return []});
-  var q3=api('/rest/v1/shifts?branch_id=eq.'+bid+'&select=id,shift_name,opened_at,closed_at,opening_cash,profiles(full_name)&order=opened_at&limit=200').catch(function(){return []});
-  Promise.all([q1,q2,q3]).then(function(dd){
-    var ords=dd[0]||[],refs=dd[1]||[],shs=dd[2]||[];
+  function build(ords,refs,shs){
     var blocks=[],seen={},tot={orders_count:0,gross:0,refunds_count:0,refunds_total:0,net:0,cash:0,canceled_count:0,canceled_total:0};
     function add(t){tot.orders_count+=t.orders_count;tot.gross+=t.gross;tot.refunds_count+=t.refunds_count;tot.refunds_total+=t.refunds_total;tot.net+=t.net;tot.cash+=t.cash;tot.canceled_count+=t.canceled_count;tot.canceled_total+=t.canceled_total}
-    shs.forEach(function(sh){
+    (shs||[]).forEach(function(sh){
       var so=ords.filter(function(o){return o.shift_id===sh.id});
       var sr=refs.filter(function(r){return r.shift_id===sh.id});
       if(!so.length&&!sr.length)return;
@@ -2740,7 +2735,7 @@ function printDayReport(d,extra){
       var st=shiftStats({opening_cash:sh.opening_cash},so,sr);
       add(st);
       var ttl='شفت '+shiftNameOf(sh)+' · '+dayWhen(sh.opened_at,sh.closed_at);
-      blocks.push({rows:dayBlock(ttl,((sh.profiles&&sh.profiles.full_name)||''),st)});
+      blocks.push({rows:dayBlock(ttl,((sh.profiles&&sh.profiles.full_name)||sh.cashier||''),st)});
     });
     var rest=ords.filter(function(o){return !o.shift_id||!seen[o.shift_id]});
     if(rest.length){
@@ -2750,7 +2745,21 @@ function printDayReport(d,extra){
       blocks.push({rows:dayBlock('من غير وردية','',st2)});
     }
     doPrintDayReport(d,extra,blocks,tot);
-  }).catch(function(){doPrintDayReport(d,extra,[],{orders_count:Number(d.orders_count||0),gross:Number(d.total_sales||0)+Number(d.refunds||0),refunds_count:0,refunds_total:Number(d.refunds||0),net:Number(d.total_sales||0),cash:Number(d.cash_sales||0),canceled_count:0,canceled_total:0})});
+  }
+  function legacy(){
+    var s0=encodeURIComponent(day+'T00:00:00+02:00'),s1=encodeURIComponent(day+'T23:59:59+02:00');
+    var q1=api('/rest/v1/orders?branch_id=eq.'+bid+'&created_at=gte.'+s0+'&created_at=lte.'+s1+'&select=id,order_no,shift_id,status,total,payment_method&limit=2000').catch(function(){return []});
+    var q2=api('/rest/v1/order_refunds?branch_id=eq.'+bid+'&created_at=gte.'+s0+'&created_at=lte.'+s1+'&select=order_id,amount,shift_id&limit=2000').catch(function(){return []});
+    var q3=api('/rest/v1/shifts?branch_id=eq.'+bid+'&select=id,shift_name,opened_at,closed_at,opening_cash,profiles(full_name)&order=opened_at&limit=200').catch(function(){return []});
+    Promise.all([q1,q2,q3]).then(function(dd){
+      build(dd[0]||[],dd[1]||[],dd[2]||[]);
+    }).catch(function(){doPrintDayReport(d,extra,[],{orders_count:Number(d.orders_count||0),gross:Number(d.total_sales||0)+Number(d.refunds||0),refunds_count:0,refunds_total:Number(d.refunds||0),net:Number(d.total_sales||0),cash:Number(d.cash_sales||0),canceled_count:0,canceled_total:0})});
+  }
+  api('/rest/v1/rpc/pos_day_data',{method:'POST',body:{p_branch:bid,p_day:day}}).then(function(r){
+    var o=(r&&r.orders)||[],f=(r&&r.refunds)||[],sh=(r&&r.shifts)||[];
+    if(!o.length&&!f.length){legacy();return}
+    build(o,f,sh);
+  }).catch(legacy);
 }
 function doPrintDayReport(d,extra,blocks,dayTot){
   var cv=rcCanvas(dayRows(d,extra,blocks,dayTot)),ip=printerIp();
