@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4530">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4531">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2433,7 +2433,7 @@ function posDayClose(btn,notes){
   askPin({title:'تقفيل الفرع',what:'تقفل الفرع وتطبع تقرير اليوم',sub:'باسورد مدير الفرع مطلوب عشان اليوم يتقفل ويتطبع تقريره.',ok:'اقفل الفرع',onOk:function(pin){
     var b=btn;var old=b?b.textContent:'';if(b){b.disabled=true;b.textContent='بيقفل...'}
     api('/rest/v1/rpc/pos_day_close',{method:'POST',body:{p_pin:pin,p_notes:notes||null}})
-      .then(function(d){showDayReport(d)})
+      .then(function(d){try{printDayReport(d,0)}catch(e){};toastMsg('اليوم اتقفل والتقرير اتطبع');try{viewShift()}catch(e){};})
       .catch(function(e){
         if(b){b.disabled=false;b.textContent=old||'إغلاق اليوم — تقرير اليوم الكامل'}
         var m=arErr(e);
@@ -2453,7 +2453,7 @@ function viewShift(){
   api('/rest/v1/shift_summary?branch_id=eq.'+((S.prof&&S.prof.branch_id)||'')+'&status=eq.open&select=*').then(function(r){
     var s=r&&r[0];
     if(!s){
-      var cl=closedLoad();
+      var cl=null;
       if(cl){
         var h2='<div class="card" style="max-width:640px;margin:0 auto"><h2 style="margin-top:0">الشيفت ال'+esc(cl.shift_name)+' <span class="pill" style="background:#e8f5ee;color:#0a7a3d">اتقفل</span></h2>'+
           '<div class="note">الفرع: '+esc(S.prof.branches?S.prof.branches.name_ar:'')+' · الكاشير: '+esc(cl.cashier||'')+'</div>'+
@@ -2624,14 +2624,17 @@ function viewShift(){
         var b=$('bClose');if(b){b.disabled=true;b.textContent='...'}
         api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:s.shift_id,p_closing_cash:v===''?null:parseFloat(v),p_notes:nt||null,p_pin:pin||null}})
           .then(function(r){
-            showShiftReport(s,r,v===''?null:parseFloat(v),nt,hide);
+            try{printJob('shift',null,S.prof.branch_id,printerIp(),rcCanvas(shiftReportRows(s,r,v===''?null:parseFloat(v),nt)),false,function(){})}catch(e){}
+            try{closedClear();dayClear()}catch(e){}
+            toastMsg('الوردية اتقفلت');
+            try{viewShift()}catch(e){try{render()}catch(x){}}
             var isMgr=(S.prof.role==='owner'||S.prof.role==='admin');
             if(!isMgr)return;
             api('/rest/v1/shifts?branch_id=eq.'+(S.prof&&S.prof.branch_id||'')+'&status=eq.open&select=id').then(function(rs){
               if((rs||[]).length)return;
               toastMsg('دي آخر وردية في اليوم — بيقفل اليوم ويعمل تقريره');
               api('/rest/v1/rpc/pos_day_close',{method:'POST',body:{p_pin:pin||null,p_notes:nt||null}})
-                .then(function(d){setTimeout(function(){try{showDayReport(d)}catch(e){}},4000)})
+                .then(function(d){setTimeout(function(){try{printDayReport(d,0);toastMsg('تقرير اليوم اتطبع')}catch(e){}},1500)})
                 .catch(function(e){toastMsg('الوردية اتقفلت، بس إغلاق اليوم ماحصلش: '+arErr(e))});
             }).catch(function(){});
           })
@@ -2735,7 +2738,7 @@ function shiftReportRows(s,r,counted,notes){
   var rows=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:br,sz:26,b:1},
     {t:'c',a:'تقرير قفل الوردية '+s.shift_name,sz:26,b:1},{t:'hr'},
     {t:'lr',a:'بداية الشيفت',l:tm(s.opened_at)},
-    {t:'lr',a:'نهاية الشيفت',l:new Date().toLocaleString('ar-EG')},
+    {t:'lr',a:'نهاية الشيفت',l:tm((r&&r.closed_at)||s.closed_at||new Date().toISOString())},
     {t:'lr',a:'الكاشير',l:S.prof.full_name||S.prof.username},{t:'hr'},
     {t:'lr',a:'عدد الطلبات',l:nf(s.orders_count)},
     {t:'lr',a:'إجمالي المبيعات',l:nf(s.total_sales)+' ج.م'},
