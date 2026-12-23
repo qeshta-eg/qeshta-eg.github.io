@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4548">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4549">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -954,7 +954,7 @@ function orderRow(o){
   var h='<div class="hrow" data-od="'+esc(o.id)+'" data-odk="'+esc(o.kind||'')+'" style="padding:10px 2px;border-top:1px solid #eee;cursor:pointer">'
    +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">'
    +'<div style="font-weight:800">'+(paid?'فاتورة #':'طلب #')+esc(String(o.no||'—'))+' · '+typ+(o.call?' · نداء '+esc(String(o.call)):'')+(o.channel==='callcenter'?' · كول سنتر':'')+'</div>'
-   +'<div style="font-weight:800;color:'+stc+'">'+st+'</div></div>'
+   +'<div style="text-align:left"><div style="font-weight:800;color:'+stc+'">'+st+'</div>'+(isCC?'<div style="font-size:11px;color:#8a6a8a">كول سنتر · '+esc(((S.prof&&S.prof.branches&&S.prof.branches.name_ar)||'—'))+'</div>':'')+'</div></div>'
    +(o.txt?'<div style="font-size:13px;color:#444;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(o.txt)+'</div>':'')
    +'<div style="font-size:12px;color:#8a6a8a;margin-top:2px">'+esc(tm)+' · '+money(o.total||0)+(paid&&o.pay?' · '+(PAY_AR[o.pay]||o.pay):'')+((!paid&&o.status==='cancelled'&&o.reason)?' · السبب: '+esc(o.reason):'')+'</div>'
    +((o.driver_name&&!canc)?'<div style="font-size:12px;color:#0e7c7b;font-weight:800;margin-top:2px">مع الطيار: '+esc(o.driver_name)+(o.driver_phone?(' · '+esc(o.driver_phone)):'')+'</div>':'');
@@ -1025,6 +1025,71 @@ function orderDetails(id,kind){
       '<div style="margin-top:10px;font-size:19px">الإجمالي: <b>'+money(o.total||0)+'</b></div>';
     modalBox(html);
   }).catch(function(e){toastMsg(arErr(e))});
+}
+function ccHandoverAsk(id,row){
+  var br=(S.prof&&S.prof.branch_id)||null;
+  modalBox('<h3 style="margin:0 0 8px">سند للطيار</h3>'+
+    '<div class="note" style="margin:0 0 8px">اختار الطيار اللي هياخد الأوردر — هيتطبع سند طيار باسمه.</div>'+
+    '<label>الطيار</label><select id="ccaDrv"><option value="">— بيحمل...</option></select>'+
+    '<div style="display:flex;gap:6px;margin:8px 0 10px;flex-wrap:wrap"><input id="ccaNm" placeholder="اسم طيار جديد" style="flex:1;min-width:120px"><input id="ccaPh" placeholder="موبايل" dir="ltr" style="flex:1;min-width:110px"><button class="btnp" id="ccaAdd" type="button">إضافة</button></div>'+
+    '<div id="ccaErr" class="err hide"></div>'+
+    '<button class="btn" id="ccaOk" type="button">تأكيد السند للطيار</button>');
+  loadDrvList(br);
+  bindDriverAdd(br);
+  var ok=document.getElementById('ccaOk');
+  if(ok)ok.onclick=function(){
+    var sel=document.getElementById('ccaDrv');
+    var drv=(sel&&sel.value)||null;
+    var e2=document.getElementById('ccaErr');
+    if(!drv){e2.textContent='اختار الطيار';e2.classList.remove('hide');return}
+    var b=this;b.disabled=true;b.textContent='بيسند...';
+    api('/rest/v1/rpc/pos_cc_flow',{method:'POST',body:{p_order:id,p_action:'handover',p_driver:drv}})
+      .then(function(r){
+        toastMsg('تم السند على طيار'+(r&&r.driver?(' — '+r.driver):''));
+        try{printHandoverSlip(row,drv)}catch(e){}
+        viewHeld();
+      })
+      .catch(function(er){b.disabled=false;b.textContent='تأكيد السند للطيار';e2.textContent=arErr(er);e2.classList.remove('hide')});
+  };
+}
+function loadDrvList(br){
+  api('/rest/v1/rpc/pos_drivers_list',{method:'POST',body:{p_branch:br}}).then(function(list){
+    var sel=document.getElementById('ccaDrv');if(!sel)return;
+    var rows=list||[];
+    sel.innerHTML=rows.length?('<option value="">— اختار الطيار —</option>'+rows.map(function(d){return '<option value="'+esc(d.id)+'">'+esc(d.name)+(d.phone?(' · '+esc(d.phone)):'')+'</option>'}).join('')):'<option value="">مفيش طيارين مسجلين — ضيف واحد تحت</option>';
+  }).catch(function(){});
+}
+function bindDriverAdd(br){
+  var addBtn=document.getElementById('ccaAdd');
+  if(!addBtn)return;
+  addBtn.onclick=function(){
+    var nm=(document.getElementById('ccaNm').value||'').trim(), ph=(document.getElementById('ccaPh').value||'').trim();
+    var e2=document.getElementById('ccaErr'); e2.classList.add('hide');
+    if(!nm){e2.textContent='اكتب اسم الطيار';e2.classList.remove('hide');return}
+    var b=this;b.disabled=true;b.textContent='...';
+    api('/rest/v1/rpc/pos_driver_add',{method:'POST',body:{p_branch:br,p_name:nm,p_phone:ph||null}}).then(function(){
+      document.getElementById('ccaNm').value='';document.getElementById('ccaPh').value='';
+      b.disabled=false;b.textContent='إضافة';loadDrvList(br);
+    }).catch(function(er){b.disabled=false;b.textContent='إضافة';e2.textContent=arErr(er);e2.classList.remove('hide')});
+  };
+}
+function printHandoverSlip(row,drvId){
+  var br=(S.prof&&S.prof.branches&&S.prof.branches.name_ar)||'';
+  var dn='',dp='';
+  var sel=document.getElementById('ccaDrv');
+  if(sel&&sel.selectedIndex>=0){var txt=sel.options[sel.selectedIndex].textContent||'';var parts=txt.split(' · ');dn=parts[0]||'';dp=parts[1]||''}
+  var when=new Date().toLocaleString('ar-EG');
+  var rows=[{t:'c',a:'قشطة',sz:44,b:1},{t:'c',a:br,sz:24},{t:'hr'},
+    {t:'c',a:'سند طيار',sz:44,b:1},{t:'hr'},
+    {t:'lr',a:'الطيار',l:dn||'—',sz:28,b:1}];
+  if(dp)rows.push({t:'lr',a:'موبايل',l:dp,sz:24});
+  if(row&&row.no)rows.push({t:'lr',a:'رقم الطلب',l:String(row.no),sz:28,b:1});
+  if(row&&row.call)rows.push({t:'lr',a:'نداء',l:String(row.call),sz:24});
+  if(row&&row.txt)rows.push({t:'c',a:String(row.txt).replace('العميل: ','العميل: '),sz:22});
+  if(row&&row.total!=null)rows.push({t:'lr',a:'الإجمالي',l:money(row.total)+' ج.م',sz:24});
+  rows.push({t:'c',a:when,sz:20},{t:'hr'},{t:'c',a:'الأوردر مع الطيار — مش مع الفرع',sz:22,b:1});
+  var ip=(S.prof&&S.prof.branches&&S.prof.branches.printer_ip)||null;
+  printJob('handover',row?row.id:null,S.prof.branch_id,ip,rcCanvas(rows),false,function(){});
 }
 function ccAcceptAsk(id){
   var br=(S.prof&&S.prof.branch_id)||null;
@@ -1206,11 +1271,9 @@ function viewHeld(){
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-cchand]'),function(b){
       b.onclick=function(e){e.stopPropagation();
-        var id=b.getAttribute('data-cchand'),lbl=b.textContent;
-        b.disabled=true;b.textContent='...';
-        api('/rest/v1/rpc/pos_cc_flow',{method:'POST',body:{p_order:id,p_action:'handover'}})
-          .then(function(){toastMsg('اتعمل سند للطيار — الأوردر مع الطيار');viewHeld()})
-          .catch(function(er){b.disabled=false;b.textContent=lbl;alert(arErr(er))});
+        var id=b.getAttribute('data-cchand');
+        var oo=(list||[]).filter(function(x){return x.id===id})[0]||null;
+        ccHandoverAsk(id,oo);
       };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-ccdeliver]'),function(b){
