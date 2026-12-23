@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4527">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.4528">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -647,10 +647,10 @@ function start(){
     $('whoName').textContent=p.full_name||p.username;
     $('whoRole').textContent=(ROLE_AR[p.role]||p.role)+(brName?' '+brName:'');
     if(brName&&p.role!=='owner'&&p.role!=='admin'){var hb=$('hdrBrand');if(hb)hb.textContent=brName}
-    S.tab=(p.role==='owner'||p.role==='admin')?'home':(p.role==='cashier'?'sale':(p.role==='callcenter'?'call':'shift'));
+    S.tab=(p.role==='owner'||p.role==='admin')?'home':'sale';
     var ht=hashTab();
     if(!ht){try{ht=localStorage.getItem('qeshta.tab')||''}catch(e){}}
-    if(ht&&((p.role==='owner'||p.role==='admin')?['home','reports','shifts','orders','customers','call','menu','offers','visits','social','drivers','bset','attend','attendadm','users','branches','account'].indexOf(ht)>-1:['sale','shift','call','held','tables','settings'].indexOf(ht)>-1))S.tab=ht;
+    if(ht&&((p.role==='owner'||p.role==='admin')?['home','reports','shifts','orders','customers','menu','offers','visits','social','drivers','bset','attend','attendadm','users','branches','account'].indexOf(ht)>-1:['sale','shift','held','tables','settings'].indexOf(ht)>-1))S.tab=ht;
     applyBranchLook(p.branch_id);
     loadPerms();loadShowInv();loadCloseFlag();initSync();show(true);render();afterRefreshToast();
   });
@@ -660,10 +660,11 @@ function isMgr(){return S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')}
 function render(){
   var p=S.prof,h='';
   try{document.body.classList.remove('sale-lock');var _m=document.getElementById('main');if(_m)_m.classList.remove('sale-lock')}catch(e){}
-  if(isMgr()){if(['home','reports','shifts','orders','customers','call','menu','offers','visits','social','drivers','bset','attend','attendadm','users','branches','account'].indexOf(S.tab)<0)S.tab='home';viewManager();scrollRestore();return}
+  if(S.tab==='call')S.tab='sale';
+  if(isMgr()){if(['home','reports','shifts','orders','customers','menu','offers','visits','social','drivers','bset','attend','attendadm','users','branches','account'].indexOf(S.tab)<0)S.tab='home';viewManager();scrollRestore();return}
   var tabs=[];
   /* cashier: no top tabs — the bottom bar is the navigation */
-  if(p.role==='callcenter'){tabs.push(['call','الكول سنتر']);tabs.push(['shift','الشيفت'])}
+  if(p.role==='callcenter'){tabs.push(['sale','الكاشير']);tabs.push(['shift','الشيفت'])}
   if(isMgr()){tabs.push(['reports','التقارير']);}
   if(p.role==='owner')tabs.push(['users','المستخدمين']);
   if(tabs.length>1){h+='<div class="tabs">'+tabs.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div>'}
@@ -675,7 +676,7 @@ function render(){
   if($('aDisc'))$('aDisc').onclick=openDisc;
   if($('aDraw'))$('aDraw').onclick=openDrawer;
   if(S.tab==='sale')viewSale();
-  else if(S.tab==='call')viewCall();
+  else if(S.tab==='call'){S.tab='sale';viewSale();}
   else if(S.tab==='held')viewHeld();
   else if(S.tab==='tables')viewTables();
   else if(S.tab==='settings')viewSettings();
@@ -2181,7 +2182,8 @@ function loadCallPrices(){
   }).catch(function(){CF.prices={}});
 }
 function callPrice(it){return CF.prices[it.id]!=null?CF.prices[it.id]:Number(it.price)}
-function viewCall(){
+function viewCall(){setTab('sale');try{render()}catch(e){};return;}
+function viewCallOld(){
   Promise.all([
     api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order'),
     loadMenu()
@@ -2899,7 +2901,7 @@ function editUser(u,br,PERMS,pOf,roleFor,boxes,readBoxes){
 /* ---------- owner shell ---------- */
 var SHORT={home:'الرئيسية',orders:'الطلبات',call:'الاتصال',customers:'العملاء',reports:'التقارير',shifts:'الشيفتات',menu:'المنتجات',offers:'العروض',users:'المستخدمين',branches:'الفروع',attend:'الحضور',account:'حسابي',visits:'زيارات',social:'فيسبوك',appmenu:'المنيو',puzzle:'بازل',notif:'الإشعارات',attendadm:'انصراف',bset:'الحجز',cart:'السلة',drivers:'الطيارين',ratings:'التقييم',branchdata:'الفروع'};
 var APP='https://qeshta-eg.github.io/orders/', ATT='https://qeshta-eg.github.io/attendance/admin.html';
-var NAV=[['الطلبات',[['orders','كل الطلبات']]],['مركز الاتصال',[['call','الكول سنتر']]],['العملاء',[['customers','العملاء']]],['التقارير',[['home','الرئيسية'],['reports','إيراد الفروع اليومي'],['shifts','تقرير الشيفتات'],['visits','زيارات التطبيق'],['social','ضغطات فيسبوك وتيك توك']]],['قائمة المنتجات',[['menu','الأصناف والأقسام'],['appmenu','منيو التطبيق',APP+'#menu']]],['التسويق',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],['الحضور',[['attend','الحضور'],['attendadm','الحضور والانصراف']]],['إدارة',[['users','المستخدمين'],['branches','الفروع والطابعات'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['account','حسابي']]]];
+var NAV=[['الطلبات',[['orders','كل الطلبات']]],['العملاء',[['customers','العملاء']]],['التقارير',[['home','الرئيسية'],['reports','إيراد الفروع اليومي'],['shifts','تقرير الشيفتات'],['visits','زيارات التطبيق'],['social','ضغطات فيسبوك وتيك توك']]],['قائمة المنتجات',[['menu','الأصناف والأقسام'],['appmenu','منيو التطبيق',APP+'#menu']]],['التسويق',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],['الحضور',[['attend','الحضور'],['attendadm','الحضور والانصراف']]],['إدارة',[['users','المستخدمين'],['branches','الفروع والطابعات'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['account','حسابي']]]];
 function cairoDay(d){return new Date(d.getTime()+2*3600e3).toISOString().slice(0,10)}
 function viewManager(){
   var tabs=NAV.map(function(g){
