@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.2794">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-23.2795">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -494,7 +494,7 @@ function start(){
     if(!ht){try{ht=localStorage.getItem('qeshta.tab')||''}catch(e){}}
     if(ht){var mgr0=(p.role==='owner'||p.role==='admin');
       if(mgr0?(ht==='account'||!!TABPERM[ht]):(['sale','shift','call'].indexOf(ht)>-1))S.tab=ht}
-    Promise.all([loadPerms(),loadCloseFlag()]).then(function(){try{ccLoadGroups()}catch(e){};initSync();show(true);render();afterRefreshToast()}).catch(function(){show(true);render();afterRefreshToast()});
+    Promise.all([loadPerms(),loadCloseFlag(),loadScope()]).then(function(){try{ccLoadGroups()}catch(e){};initSync();show(true);render();afterRefreshToast()}).catch(function(){show(true);render();afterRefreshToast()});
   });
 }
 function isMgr(){return S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')}
@@ -526,7 +526,13 @@ function render(){
   else $('body').innerHTML='<div class="msg">الحساب ده مفيهوش شاشات لسه.</div>';
   scrollRestore();
 }
-function body(h){var b=$('body');if(b)b.innerHTML=h}
+function scopeNote(){try{if(S.scope&&!S.scope.owner&&S.scope.cleared_through){return '<div class="note" style="background:#fff7ed;border:1px solid #fed7aa;padding:8px 10px;border-radius:10px;margin:0 0 8px">الأرقام هنا بعد التصفير — طلبات الفرع قبل '+esc(new Date(S.scope.cleared_through).toLocaleString('ar-EG',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))+' مش ظاهرة. الأرشيف الكامل عند الأونر بس.</div>'}}catch(e){}return ''}
+function loadScope(){
+  var b=(S.prof&&S.prof.branch_id)||null;
+  if(!b){S.scope=null;return Promise.resolve(null)}
+  return api('/rest/v1/rpc/pos_my_scope',{method:'POST',body:{p_branch:b}}).then(function(r){S.scope=r||null;return S.scope}).catch(function(){S.scope=null;return null});
+}
+function body(h){var b=$('body');if(b)b.innerHTML=scopeNote()+h}
 function fail(e){body('<div class="err">'+esc(arErr(e))+'</div>')}
 
 /* ---------- sale (cashier) ---------- */
@@ -3877,6 +3883,7 @@ function viewOrders(){
             p.then(function(r){
               var x=r||{};
               $('clrMsg').innerHTML='<b style="color:#0a7a3d">اتصفّر \u2713</b> — '+nf(x.orders||0)+' طلب بإجمالي '+money(x.total||0);
+              try{loadScope()}catch(e){}
               setTimeout(function(){viewOrders()},900);
             }).catch(function(e){
               $('clrMsg').textContent=arErr(e);self.disabled=false;self.textContent='نفّذ التصفير';
@@ -3918,6 +3925,7 @@ function viewOrders(){
           var refN=0,refTot=0;
           Object.keys(refMap).forEach(function(k){if(Number(refMap[k]||0)>0){refN++;refTot+=Number(refMap[k]||0)}});
           var oRows=[],sGross=0,cN=0,cTot=0;
+          if(S.scope&&!S.scope.owner&&S.scope.cleared_through)oRows.push(['تنبيه: الأرقام بعد التصفير — طلبات قبل '+new Date(S.scope.cleared_through).toLocaleString('ar-EG',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' مش داخلة في الملف']);
           oRows.push(['رقم الطلب','التاريخ','الفرع','المصدر','الحالة','الإجمالي','المرتجع']);
           list.forEach(function(o){
             var rf=Number(refMap[o.id]||0);
