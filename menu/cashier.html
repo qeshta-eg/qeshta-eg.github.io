@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-24.4582';
+var QSH_BUILD='2026-12-24.4583';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -428,6 +428,8 @@ label,.note{font-weight:400!important;line-height:1.6!important}
 }
 .tiles button span,.items .it span,.it.hasimg span{font-size:13px!important}
 .itcard b{font-size:15px!important}
+.items .it{padding-bottom:7px!important}
+.items .it span{text-overflow:clip!important}
 </style>
 </head>
 <body>
@@ -4390,12 +4392,13 @@ setTimeout(function(){QSH.check()},1500);
   var t=null;
   function fit(){
     try{
-      var sp=document.querySelectorAll('.tiles button span,.items .it span,.it.hasimg span,.itcard b');
-      for(var i=0;i<sp.length;i++){
-        var el=sp[i]; if(!el||!el.offsetParent)continue;
+      var tiles=document.querySelectorAll('.items .it,.tiles button');
+      for(var i=0;i<tiles.length;i++){
+        var btn=tiles[i]; if(!btn||!btn.offsetParent)continue;
+        var el=btn.querySelector('span'); if(!el)continue;
         el.style.setProperty('font-size','13px','important');
         var fs=13,guard=0;
-        while(guard++<14 && el.scrollHeight>el.clientHeight+1 && fs>9.5){
+        while(guard++<16 && (btn.scrollHeight>btn.clientHeight+1 || el.scrollHeight>el.clientHeight+1) && fs>8.5){
           fs-=0.5; el.style.setProperty('font-size',fs+'px','important');
         }
       }
