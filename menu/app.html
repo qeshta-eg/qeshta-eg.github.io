@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2832">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2833">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -288,7 +288,7 @@ label,.note{font-weight:400!important;font-size:12.5px!important;line-height:1.6
 #smCards>div{width:100%}
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-24.2832";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-24.2833";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:10px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <button type=\"button\" id=\"qshNewBtn\" style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border:0;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px\">تحديث</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshForceUpdate(v)}}catch(e){}}function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD||!qshNewer(v,QSH_APP_BUILD))return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v){newVerBanner(v);return}hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
@@ -2830,7 +2830,7 @@ function drawDayClose(){
   h+='<div class="note">إقفال اليوم بيقفل يوم الفرع ويطبع تقرير اليوم الكامل على طابعة الفرع. لازم كل ورديات الفرع تكون مقفولة.</div>';
   h+='<div class="ofilter"><input type="date" id="dcDay" value="'+(DC.day||dcToday())+'" style="padding:8px;border:1.5px solid #d5e3e2;border-radius:10px;font-family:inherit">'+'<select id="dcBr">'+DC.brs.map(function(b){return '<option value="'+b.id+'"'+(DC.branch===b.id?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join('')+'</select>'+
      '<button class="mini" id="dcLoad">تحديث</button><button class="mini" id="dcPrint">اطبع التقرير</button><button class="mini" id="dcGo" style="background:#0b4a4f;border-color:#0b4a4f;color:#fff">إقفال اليوم وطبع التقرير</button></div>';
-  h+='<div id="dcBox"><div class="note">بيحمّل أرقام اليوم…</div></div>';
+  h+='<div id="dcState"></div><div id="dcBox"><div class="note">بيحمّل أرقام اليوم…</div></div>';
   body(h);
   if($('dcBr'))$('dcBr').onchange=function(){DC.branch=this.value;loadDayClose()};
   if($('dcDay'))$('dcDay').onchange=function(){DC.day=this.value;loadDayClose()};
@@ -2844,6 +2844,19 @@ function loadDayClose(){
   api('/rest/v1/rpc/pos_day_data',{method:'POST',body:{p_branch:b,p_day:(DC.day||dcToday())}}).then(function(r){
     var o=(r&&r.orders)||[],f=(r&&r.refunds)||[],sh=(r&&r.shifts)||[];
     DC.rows={orders:o,refunds:f,shifts:sh,day:(r&&r.day)||DC.day||dcToday()};if(r&&r.day){DC.day=r.day;var _di=document.getElementById('dcDay');if(_di)_di.value=r.day;}
+    api('/rest/v1/pos_day_closes?branch_id=eq.'+b+'&day=eq.'+((DC.rows&&DC.rows.day)||dcToday())+'&select=day,status,reopened_at').then(function(dr){
+      var box2=$('dcState'); if(!box2) return;
+      var x=(dr&&dr[0])||null;
+      if(!x){box2.innerHTML='';return}
+      var st=String(x.status||'closed');
+      if(st==='closed'){
+        box2.innerHTML='<div class="card" style="background:#fdecea;border:1px solid #f5c6c0;padding:12px;margin:0 0 12px"><b>اليوم ده مقفول</b><div class="note">اتقفل ومحفوظ بأرقامه. لو محتاج تفتحه تاني عشان ورديات جديدة، دوس الزرار.</div>'+(canDayClose()?'<button class="mini" id="dcReopen" style="margin-top:8px">فتح اليوم تاني</button>':'')+'</div>';
+        if($('dcReopen'))$('dcReopen').onclick=function(){if(!confirm('تفتح اليوم تاني؟ الأرقام المحفوظة هتفضل زي ما هي.'))return;var bb=this;bb.disabled=true;api('/rest/v1/rpc/pos_day_reopen',{method:'POST',body:{p_day:(DC.rows&&DC.rows.day)||null,p_branch:b}}).then(function(){toastMsg('اليوم اتفتح تاني');loadDayClose()}).catch(function(e){bb.disabled=false;toastMsg('مش هينفع: '+arErr(e))})};
+      } else {
+        box2.innerHTML='<div class="card" style="background:#fff7ed;border:1px solid #fed7aa;padding:12px;margin:0 0 12px"><b>اليوم ده كان مقفول واتفتح تاني</b><div class="note">الإقفال الجاي هيحدّث نفس الصف بنفس التاريخ.</div></div>';
+      }
+    }).catch(function(){});
+
     var box=$('dcBox');if(!box)return;
     var tot={n:0,gross:0,ref:0,canc:0,net:0,bym:{}};
     var h='';
