@@ -288,7 +288,7 @@ label,.note{font-weight:400!important;font-size:12.5px!important;line-height:1.6
 #smCards>div{width:100%}
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-24.2845";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-24.2846";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:10px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <button type=\"button\" id=\"qshNewBtn\" style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border:0;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px\">تحديث</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshForceUpdate(v)}}catch(e){}}function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD||!qshNewer(v,QSH_APP_BUILD))return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v){newVerBanner(v);return}hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
@@ -3470,14 +3470,14 @@ function dailyItemsRange(from,to,bid){
   var s0=new Date(from+'T00:00:00+02:00').getTime();
   var e0=new Date((to||from)+'T00:00:00+02:00').getTime()+864e5;
   var f=new Date(s0).toISOString(),t=new Date(e0).toISOString();
-  var u='/rest/v1/order_items?select=name_ar,unit,qty,line_total,orders!inner(branch_id,created_at)&orders.created_at=gte.'+f+'&orders.created_at=lt.'+t+'&limit=50000';
+  var u='/rest/v1/order_items?select=name_ar,unit,qty,line_total,item_id,items(name_ar,groups(name_ar)),orders!inner(branch_id,created_at)&orders.created_at=gte.'+f+'&orders.created_at=lt.'+t+'&limit=50000';
   if(bid)u+='&orders.branch_id=eq.'+bid;
   return api(u).then(function(rs){return rs||[]});
 }
 function dailyItems(day,bid){
   var s0=new Date(day+'T00:00:00+02:00').getTime();
   var f=new Date(s0).toISOString(),t=new Date(s0+864e5).toISOString();
-  var u='/rest/v1/order_items?select=name_ar,unit,qty,line_total,orders!inner(branch_id,created_at)&orders.created_at=gte.'+f+'&orders.created_at=lt.'+t+'&limit=20000';
+  var u='/rest/v1/order_items?select=name_ar,unit,qty,line_total,item_id,items(name_ar,groups(name_ar)),orders!inner(branch_id,created_at)&orders.created_at=gte.'+f+'&orders.created_at=lt.'+t+'&limit=20000';
   if(bid)u+='&orders.branch_id=eq.'+bid;
   return api(u).then(function(rs){return rs||[]});
 }
@@ -3563,6 +3563,7 @@ function viewDaily(){
     br.forEach(function(b){var x=by[b.name_ar]||{};T.o+=+x.orders_count||0;T.t+=+x.total_sales||0;T.c+=+x.cash_sales||0;T.k+=+x.card_sales||0;T.w+=+x.wallet_sales||0;T.d+=+x.discounts||0;
       h+='<tr><td>'+esc(b.name_ar)+'</td><td>'+nf(x.orders_count)+'</td><td><b>'+money(x.total_sales)+'</b></td><td>'+money(x.cash_sales)+'</td><td>'+money(x.card_sales)+'</td><td>'+money(x.wallet_sales)+'</td><td>'+money(x.discounts)+'</td></tr>'});
     h+='<tr class="tot"><td>الإجمالي</td><td>'+nf(T.o)+'</td><td>'+money(T.t)+'</td><td>'+money(T.c)+'</td><td>'+money(T.k)+'</td><td>'+money(T.w)+'</td><td>'+money(T.d)+'</td></tr></table></div>';
+    h+='<div class="note" style="margin:6px 0 0">«الإجمالي» = كاش + إنستاباي + محفظة. «الطلبات» = عدد الأوردرات. والتفصيل تحت بيقسّم نفس المبلغ على الأصناف (القسم — الصنف).</div>';
     h+='<h2 style="margin-top:22px">الأصناف المباعة في الفترة</h2><div class="note">لكل فرع: الصنف، الكمية، ومبلغه — مرتب من الأعلى مبيعاً.</div><div id="dIts" class="note">جاري التحميل...</div>';
     body(h);
     (function(){
@@ -3573,8 +3574,9 @@ function viewDaily(){
         (its||[]).forEach(function(x){
           var bn=nm[(x.orders&&x.orders.branch_id)||'']||'فرع غير معروف';
           per[bn]=per[bn]||{};
-          var k=(x.name_ar||'—')+'|'+(x.unit||'piece');
-          if(!per[bn][k])per[bn][k]={name:x.name_ar||'—',unit:x.unit||'piece',qty:0,amt:0};
+          var nmx=((x.items&&x.items.groups&&x.items.groups.name_ar)?x.items.groups.name_ar+' — ':'')+(x.name_ar||'—');
+          var k=nmx+'|'+(x.unit||'piece');
+          if(!per[bn][k])per[bn][k]={name:nmx,unit:x.unit||'piece',qty:0,amt:0};
           per[bn][k].qty+=Number(x.qty||0);per[bn][k].amt+=Number(x.line_total||0);
         });
         var order=br.map(function(b){return b.name_ar}).filter(function(n){return per[n]});
