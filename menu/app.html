@@ -288,7 +288,7 @@ label,.note{font-weight:400!important;font-size:12.5px!important;line-height:1.6
 #smCards>div{width:100%}
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-24.2843";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-24.2844";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:10px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <button type=\"button\" id=\"qshNewBtn\" style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border:0;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px\">تحديث</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshForceUpdate(v)}}catch(e){}}function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD||!qshNewer(v,QSH_APP_BUILD))return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v){newVerBanner(v);return}hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
@@ -4470,6 +4470,7 @@ function viewOrders(){
          if(OQ.tab==='cc'&&o.channel!=='callcenter')return false;
         if(OQ.branch&&o.branch_id!==OQ.branch)return false;
         if(OQ.day&&d!==OQ.day)return false;
+        if(OQ.pay){var pm=String(o.payment_method||'');if(OQ.pay==='__none'){if(pm)return false}else if(pm!==OQ.pay)return false}
         return true;
       }
       var list=rows.filter(function(o){return match(o,OQ.arch)});
@@ -4481,6 +4482,9 @@ function viewOrders(){
       h+='<div class="otabs">'+tabs.map(function(t){return '<button class="otab'+(OQ.tab===t[0]?' on':'')+'" data-ot="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>';
       h+='<div class="ofilter">'+
         '<select id="oBr"><option value="">كل الفروع</option>'+(brs||[]).map(function(b){return '<option value="'+b.id+'"'+(OQ.branch===b.id?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join('')+'</select>'+
+        '<select id="oPay"><option value="">كل الدفع</option>'+
+        ['cash','card','wallet','instapay','vodafone'].map(function(k){return '<option value="'+k+'"'+(OQ.pay===k?' selected':'')+'>'+PAY_AR[k]+'</option>'}).join('')+
+        '<option value="__none"'+(OQ.pay==='__none'?' selected':'')+'>غير محدد</option></select>'+
         '<input type="date" id="oDay" value="'+OQ.day+'">'+
         '<button class="mini" id="oDayReset" type="button">كل الأيام</button>'+
         (OQ.day?'':'<b class="note" style="color:#0e7c7b">كل الأيام — كل التواريخ</b>')+
@@ -4492,14 +4496,14 @@ function viewOrders(){
       if(isOwn&&OQ.arch)h+='<div class="note" style="background:#eef6ff;border:1px solid #b6d4fe;padding:8px 10px;border-radius:10px;margin:0 0 8px">بتشوف الأرشيف — كل الأوردرات اللي قبل التصفير ظاهرة. التقارير والإكسل زي ما هي.</div>';
       if(!pageRows.length)h+='<div class="msg">مفيش طلبات في الفلتر ده.</div>';
       else{
-        h+='<div class="scroll"><table class="otbl"><tr><th>الرقم المرجعي</th><th>الرقم</th><th>المصدر / الفرع</th><th>العميل</th><th>الكاشير</th><th>الحالة</th><th>التاريخ والوقت</th><th>المبلغ</th><th></th></tr>';
+        h+='<div class="scroll"><table class="otbl"><tr><th>الرقم المرجعي</th><th>الرقم</th><th>المصدر / الفرع</th><th>العميل</th><th>الكاشير</th><th>الحالة</th><th>التاريخ والوقت</th><th>المبلغ</th><th>الدفع</th><th></th></tr>';
         pageRows.forEach(function(o){
           var cust=(o.customer_name||'').trim();
           var cashNm=(o.cashier&&o.cashier.full_name)||'—';
           var ost=(o.status||'').toLowerCase();
           var act='';
           var refNote=refMap[o.id]?('<br><small style="color:#c0392b;font-weight:800">مرتجع '+money(refMap[o.id])+(refAt[o.id]?(' · '+tm(refAt[o.id])):'')+'</small>'):'';
-          h+='<tr data-orow="'+o.id+'" style="cursor:pointer"><td dir="ltr" style="text-align:right">'+esc(o.order_no)+'</td><td>'+esc(o.call_no||'—')+'</td><td>'+esc((String(o.channel||'').toLowerCase()==='callcenter'?'كول سنتر · ':'')+((o.branches&&o.branches.name_ar)||'—'))+'</td><td>'+esc(cust)+'</td><td>'+esc(cashNm)+'</td><td>'+esc(ordStatusAr(o.status))+'</td><td dir="ltr" style="text-align:right;white-space:nowrap">'+esc(oqWhen(o.created_at))+'</td><td><b>'+money(o.total)+'</b>'+refNote+'</td><td>'+act+' <button class="mini" data-o="'+o.id+'">تفاصيل</button></td></tr><tr id="od'+o.id+'" class="hide"><td colspan="9" class="dt"></td></tr>';
+          h+='<tr data-orow="'+o.id+'" style="cursor:pointer"><td dir="ltr" style="text-align:right">'+esc(o.order_no)+'</td><td>'+esc(o.call_no||'—')+'</td><td>'+esc((String(o.channel||'').toLowerCase()==='callcenter'?'كول سنتر · ':'')+((o.branches&&o.branches.name_ar)||'—'))+'</td><td>'+esc(cust)+'</td><td>'+esc(cashNm)+'</td><td>'+esc(ordStatusAr(o.status))+'</td><td dir="ltr" style="text-align:right;white-space:nowrap">'+esc(oqWhen(o.created_at))+'</td><td><b>'+money(o.total)+'</b>'+refNote+'</td><td>'+esc(PAY_AR[o.payment_method]||o.payment_method||'غير محدد')+'</td><td>'+act+' <button class="mini" data-o="'+o.id+'">تفاصيل</button></td></tr><tr id="od'+o.id+'" class="hide"><td colspan="10" class="dt"></td></tr>';
         });
         h+='</table></div>';
         h+='<div class="opager"><button class="mini" id="oPrev"'+(OQ.page===0?' disabled':'')+'>السابق</button><span class="note">صفحة '+(OQ.page+1)+' من '+pages+' · '+list.length+' طلب</span><button class="mini" id="oNext"'+(OQ.page>=pages-1?' disabled':'')+'>التالي</button></div>';
@@ -4524,6 +4528,7 @@ function viewOrders(){
       if($('oArch'))$('oArch').onclick=function(){OQ.arch=!OQ.arch;OQ.page=0;viewOrders()};
       if($('oDayReset'))$('oDayReset').onclick=function(){OQ.day='';OQ.page=0;viewOrders()};
       if($('oDay'))$('oDay').onchange=function(){OQ.day=this.value;OQ.page=0;viewOrders()};
+      if($('oPay'))$('oPay').onchange=function(){OQ.pay=this.value;OQ.page=0;viewOrders()};
       if($('oClr'))$('oClr').onclick=function(){
         var old=$('clrBox');if(old&&old.parentNode)old.parentNode.removeChild(old);
         if(!OQ.branch){alert('اختار الفرع الأول من القائمة — التصفير بيتم لفرع واحد بس.');return}
