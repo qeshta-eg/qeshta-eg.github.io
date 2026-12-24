@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-24.2852";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-24.2853";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:10px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <button type=\"button\" id=\"qshNewBtn\" style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border:0;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px\">تحديث</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshForceUpdate(v)}}catch(e){}}function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD||!qshNewer(v,QSH_APP_BUILD))return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v){newVerBanner(v);return}hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
@@ -2841,21 +2841,21 @@ function viewBranchStats(host){
     api('/rest/v1/orders?select=branch_id,created_at&order=created_at.desc&limit=300').catch(function(){return []}),
     api('/rest/v1/shifts?select=branch_id&status=eq.open&limit=500').catch(function(){return []}),
     api('/rest/v1/shifts?select=branch_id,closed_at&closed_at=not.is.null&order=closed_at.desc&limit=300').catch(function(){return []}),
-    api('/rest/v1/pos_bridge_status?select=branch_id,updated_at,ok').catch(function(){return []}),api('/rest/v1/print_jobs?select=branch_id,status,created_at&order=created_at.desc&limit=400').catch(function(){return []})
+    api('/rest/v1/pos_bridge_status?select=branch_id,updated_at,ok,hostname,local_ip').catch(function(){return []}),api('/rest/v1/print_jobs?select=branch_id,status,created_at&order=created_at.desc&limit=400').catch(function(){return []})
   ]).then(function(r){
     var brs=r[0]||[],act=r[1]||[],pact=r[2],lastO=r[3]||[],open=r[4]||[],closed=r[5]||[],brg=r[6]||[],pjs=r[7]||[];
-    var A={},P={},LO={},OP={},CL={},BG={};
+    var A={},P={},LO={},OP={},CL={},BG={},BH={};
     act.forEach(function(o){var k=o.branch_id||'';if(!A[k])A[k]={n:0,v:0};A[k].n++;A[k].v+=Number(o.total||0)});
     (pact||[]).forEach(function(o){var k=o.branch_id||'';if(!P[k])P[k]={n:0,v:0};P[k].n++;P[k].v+=Number(o.total||0)});
     lastO.forEach(function(o){var k=o.branch_id||'';if(!LO[k]&&o.created_at)LO[k]=o.created_at});
     open.forEach(function(x){var k=x.branch_id||'';OP[k]=(OP[k]||0)+1});
     closed.forEach(function(x){var k=x.branch_id||'';if(!CL[k]&&x.closed_at)CL[k]=x.closed_at});
-    brg.forEach(function(x){var k=x.branch_id||'';var t=new Date(qts(x.updated_at)||0).getTime();if(!isNaN(t)&&(!BG[k]||t>BG[k]))BG[k]=t});var PJ={},GT=0;pjs.forEach(function(x){var k=x.branch_id||'';if(!PJ[k])PJ[k]=x});Object.keys(BG).forEach(function(k){if(BG[k]>GT)GT=BG[k]});
-    var totN=0,totV=0,pN=0,pV=0,offline=0;
+    brg.forEach(function(x){var k=x.branch_id||'';var t=new Date(qts(x.updated_at)||0).getTime();if(!isNaN(t)&&(!BG[k]||t>BG[k])){BG[k]=t;BH[k]=String(x.hostname||x.local_ip||'').trim()}});var PJ={},GT=0;pjs.forEach(function(x){var k=x.branch_id||'';if(!PJ[k])PJ[k]=x});Object.keys(BG).forEach(function(k){if(BG[k]>GT)GT=BG[k]});
+    var totN=0,totV=0,pN=0,pV=0,offline=0,devSet={},devBranches=0;
     brs.forEach(function(b){
       var k=b.id,a0=A[k]||{n:0,v:0},p0=P[k]||{n:0,v:0};
       totN+=a0.n;totV+=a0.v;pN+=p0.n;pV+=p0.v;
-      var t=BG[k];var pj0=PJ[k];var pf0=pj0&&pj0.status==='printed'&&(Date.now()-new Date(qts(pj0.created_at)).getTime()<1800000);var dOK=(t&&(Date.now()-t)<=180000)||pf0;if(!dOK)offline++;
+      var t=BG[k];var pj0=PJ[k];var pf0=pj0&&pj0.status==='printed'&&(Date.now()-new Date(qts(pj0.created_at)).getTime()<1800000);var dOK=(t&&(Date.now()-t)<=180000)||pf0;if(!dOK)offline++;else{devBranches++;var hk=BH[k]||('br:'+k);devSet[hk]=1}
     });
     var cmpLine=function(cur,prev,fmt){
       if(!cb)return null;
@@ -2865,7 +2865,7 @@ function viewBranchStats(host){
       card('عدد الطلبات',nf(totN),cb?cmpLine(totN,pN,nf):'كل الفروع')+
       card('قيمة الطلبات',money(totV),cb?cmpLine(totV,pV,money):'بالجنيه')+
       card('الطاولات المشغولة','مش متتبَّع','مفيش متابعة طاولات عندنا لسه')+
-      card('أجهزة الكاشير المتصلة',nf(brs.length-offline),'من '+nf(brs.length)+' فرع')+
+      card('أجهزة الكاشير المتصلة',nf(Object.keys(devSet).length),(Object.keys(devSet).length<devBranches?('بيخدم '+nf(devBranches)+' فرع'):('من '+nf(brs.length)+' فرع')))+
       '</div>'+
       (!totN?('<div class="card" style="margin:0 0 12px"><div class="note">مفيش مبيعات في الفترة دي ('+esc(SUM.date||'')+').</div></div>'):'');
     h+='<div class="card" style="padding:14px"><b>إحصائيات الفروع</b><div class="scroll" style="margin-top:10px"><table class="rtbl"><tr><th>الفرع</th><th>الطلبات</th><th>قيمة الطلبات</th><th>الطاولات المشغولة</th><th>الجهاز</th><th>الطباعة</th><th>العهدات المفتوحة</th><th>آخر مراجعة</th><th>آخر طلب</th></tr>';
@@ -2876,7 +2876,7 @@ function viewBranchStats(host){
       var subV=cb?('<div class="note" style="margin:2px 0 0">← '+money(p0.v)+'</div>'):'';
       h+='<tr><td><b>'+esc(b.name_ar||'')+'</b></td><td>'+nf(a0.n)+subN+'</td><td>'+money(a0.v)+subV+'</td><td><span class="note">مش متتبَّع</span></td><td>'+devCell+'</td><td>'+prCell+'</td><td>'+nf(OP[k]||0)+'</td><td>'+esc(CL[k]?tm(CL[k]):'—')+'</td><td>'+esc(LO[k]?tm(LO[k]):'—')+'</td></tr>';
     });
-    h+='</table></div><div class="note" style="margin:8px 0 0">«الطاولات المشغولة» مش متتبَّعة عندنا. «الجهاز» متصل لو آخر إشارة من البريدج أقل من ٣ دقايق (نفس الكمبيوتر بيخدم أكتر من فرع). «الطباعة» آخر ورقة طلعت من الفرع. «آخر مراجعة» = آخر قفل شيفت.'+(cb?' السطر الصغير تحت الرقم = نفس الرقم في فترة المقارنة.':'')+'</div></div>';
+    h+='</table></div><div class="note" style="margin:8px 0 0">«الطاولات المشغولة» مش متتبَّعة عندنا. «الجهاز» متصل لو آخر إشارة من البريدج أقل من ٣ دقايق. عدد «أجهزة الكاشير المتصلة» بيعُدّ الكمبيوتر مرة واحدة مهما خدم أكتر من فرع (بنفس اسم الجهاز). «الطباعة» آخر ورقة طلعت من الفرع. «آخر مراجعة» = آخر قفل شيفت.'+(cb?' السطر الصغير تحت الرقم = نفس الرقم في فترة المقارنة.':'')+'</div></div>';
     host.innerHTML=h;
   }).catch(function(e){host.innerHTML='<div class="err">مش قادر أقرا بيانات الفروع دلوقتي، جرّب تحديث.</div>'});
 }
