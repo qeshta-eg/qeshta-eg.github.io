@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-24.4580';
+var QSH_BUILD='2026-12-24.4581';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -3936,8 +3936,8 @@ function viewOrders(){
       Array.prototype.forEach.call(document.querySelectorAll('[data-o]'),function(b){b.onclick=function(){
         var id=b.getAttribute('data-o'),row=$('od'+id);
         if(!row.classList.contains('hide')){row.classList.add('hide');return}
-        api('/rest/v1/order_items?order_id=eq.'+id+'&select=name_ar,unit,qty,unit_price,discount_percent,line_total').then(function(li){
-          row.firstChild.innerHTML=li.map(function(l){return esc(l.name_ar)+' | '+nf(l.qty)+(l.unit==='kilo'?' كجم':'')+' × '+nf(l.unit_price)+(Number(l.discount_percent)?' (خصم '+nf(l.discount_percent)+'%)':'')+' = '+money(l.line_total)}).join('<br>');
+        api('/rest/v1/order_items?order_id=eq.'+id+'&select=name_ar,unit,qty,unit_price,discount_percent,line_total,items(groups(name_ar))').then(function(li){
+          row.firstChild.innerHTML=li.map(function(l){return esc(((l.items&&l.items.groups&&l.items.groups.name_ar)?l.items.groups.name_ar+' — ':'')+(l.name_ar||''))+' | '+nf(l.qty)+(l.unit==='kilo'?' كجم':'')+' × '+nf(l.unit_price)+(Number(l.discount_percent)?' (خصم '+nf(l.discount_percent)+'%)':'')+' = '+money(l.line_total)}).join('<br>');
           row.classList.remove('hide')}).catch(fail)}});
     }).catch(fail);
   }).catch(fail);
