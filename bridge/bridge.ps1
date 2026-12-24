@@ -177,12 +177,12 @@ function Get-LocalIpInfo {
 }
 
 function Send-ToTcp {
-  param([string]$Ip, [int]$TcpPortNumber, [byte[]]$Bytes)
+  param([string]$Ip, [int]$TcpPortNumber, [byte[]]$Bytes, [int]$TimeoutMs = 10000)
   $client = $null
   try {
     $client = New-Object System.Net.Sockets.TcpClient
     $iar = $client.BeginConnect($Ip, $TcpPortNumber, $null, $null)
-    if (-not $iar.AsyncWaitHandle.WaitOne(10000)) { $client.Close(); return "connect timeout after 10s" }
+    if (-not $iar.AsyncWaitHandle.WaitOne($TimeoutMs)) { $client.Close(); return "connect timeout after " + [string][Math]::Round($TimeoutMs / 1000, 1) + "s" }
     $client.EndConnect($iar)
     $stream = $client.GetStream()
     $stream.Write($Bytes, 0, $Bytes.Length)
@@ -587,18 +587,42 @@ function Mark-Printed {
 }
 
 function Test-Tcp {
-  param([string]$Ip, [int]$Port)
+  param([string]$Ip, [int]$Port, [int]$TimeoutMs = 10000)
   $c = $null
   try {
     $c = New-Object System.Net.Sockets.TcpClient
     $iar = $c.BeginConnect($Ip, $Port, $null, $null)
-    if (-not $iar.AsyncWaitHandle.WaitOne(10000)) { $c.Close(); return "timeout after 10s" }
+    if (-not $iar.AsyncWaitHandle.WaitOne($TimeoutMs)) { $c.Close(); return "timeout after " + [string][Math]::Round($TimeoutMs / 1000, 1) + "s" }
     $c.EndConnect($iar)
     $c.Close()
     return ""
   } catch {
     if ($null -ne $c) { try { $c.Close() } catch {} }
     return $_.Exception.Message
+  }
+}
+
+function Keep-Alive {
+  param([switch]$Force)
+  if ($null -eq $script:KeepAt) { $script:KeepAt = [datetime]::MinValue }
+  if ($null -eq $script:PrinterAwake) { $script:PrinterAwake = $true }
+  $age = 99999.0
+  try { $age = ((Get-Date) - [datetime]$script:KeepAt).TotalSeconds } catch { $age = 99999.0 }
+  $gap = 45.0
+  if (-not $script:PrinterAwake) { $gap = 10.0 }
+  if (-not $Force -and $age -lt $gap) { return }
+  $script:KeepAt = Get-Date
+  $ip = First-PrinterIp
+  if ($ip -eq "") { return }
+  $probe = [byte[]](16, 4, 1)
+  $e = ""
+  try { $e = Send-ToTcp $ip 9100 $probe 2000 } catch { $e = $_.Exception.Message }
+  if ($e -eq "") {
+    if (-not $script:PrinterAwake) { Log-Line ("keep-alive: printer " + $ip + " answered again") }
+    $script:PrinterAwake = $true
+  } else {
+    if ($script:PrinterAwake) { Log-Line ("keep-alive: printer " + $ip + " did not answer (" + $e + ") - marked asleep, will retry every 10s") }
+    $script:PrinterAwake = $false
   }
 }
 
@@ -798,6 +822,16 @@ function Poll-Jobs {
         try { $ip = [string]$j.printer_ip } catch { $ip = "" }
         $ip = $ip.Trim()
         if ($ip -eq "") { try { $ip = [string]$script:BranchIp[[string]$br] } catch { $ip = "" } }
+        if ($ip -ne "" -and -not $script:PrinterAwake) {
+          try {
+            Log-Line ("JOB " + $kind + " (" + $jid + ") printer is marked asleep - waking it first")
+            for ($w = 0; $w -lt 4; $w++) {
+              Keep-Alive -Force
+              if ($script:PrinterAwake) { Log-Line ("JOB " + $kind + " (" + $jid + ") printer answered - sending now"); break }
+              Start-Sleep -Milliseconds 800
+            }
+          } catch { }
+        }
         $err = ""
         $via = "queue"
         if ($kind -eq "drawer") {
@@ -999,6 +1033,8 @@ $script:BranchIpAt = @{}
 $script:Printed = 0
 $script:LastBeat = Get-Date
 $script:ErrRepeat = 0
+$script:PrinterAwake = $true
+$script:KeepAt = [datetime]::MinValue
 $script:Headers = @{}
 $script:Cfg = Load-Config
 if ($script:Cfg) {
@@ -1024,6 +1060,7 @@ while ($true) {
       Poll-Jobs
       if ($script:JobBatch -gt 0) { $script:lastPoll = Get-Date }
       Poll-Orders
+      try { Keep-Alive } catch {}
       $hb = 0.0
       try { $hb = ((Get-Date) - $script:LastBeat).TotalSeconds } catch { $hb = 9999.0 }
       if ($hb -ge 120.0) {
@@ -1208,6 +1245,10 @@ while ($true) {
           if ($v -ne "") { $printerIps += $v }
         }
       }
+      $awakeTxt = "yes"
+      if (-not $script:PrinterAwake) { $awakeTxt = "NO - the printer is not answering on 9100" }
+      [void]$sb.AppendLine("printer awake: " + $awakeTxt)
+      [void]$sb.AppendLine("")
       [void]$sb.AppendLine("windows queues:")
       $qlist = Get-PrinterList
       if ($qlist.Count -eq 0) { [void]$sb.AppendLine("  (could not read the printer list)") }
