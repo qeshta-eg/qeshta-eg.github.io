@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2821">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2822">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -2948,7 +2948,8 @@ function drawStock(){
   var lows=STOCK_ROWS.filter(function(x){return x.low});
   var h='<h2 style="margin-top:0">المخزون</h2>';
   h+='<div class="note">اسم الصنف حر ومش مربوط بأصناف المنيو. الوحدة كيلو أو قطعة. «قرب يخلص» لما الكمية توصل لحد التنبيه أو أقل.</div>';
-  h+='<div style="display:flex;gap:8px;align-items:center;margin:0 0 12px"><button class="btn" id="sAdd" style="margin:0">+ إضافة صنف مخزون</button>'+
+  h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px"><button class="btn" id="sAdd" style="margin:0">+ إضافة صنف مخزون</button>'+
+     '<button class="btn sec" id="sPaste" style="margin:0">لصق قائمة</button>'+
      (lows.length?'<span class="pill" style="background:#fdecea;color:#b3261e;font-weight:800">قرب يخلص: '+lows.length+'</span>':'')+'</div>';
   if(!STOCK_ROWS.length){h+='<div class="msg">مفيش أصناف مخزون مسجلة لسه. اضغط «+ إضافة صنف مخزون».</div>'}
   else{
@@ -2965,7 +2966,67 @@ function drawStock(){
   }
   body(h);
   if($('sAdd'))$('sAdd').onclick=function(){stockForm(null)};
+  if($('sPaste'))$('sPaste').onclick=function(){stockPaste()};
   Array.prototype.forEach.call(document.querySelectorAll('[data-stk]'),function(b){b.onclick=function(){stockForm(b.getAttribute('data-stk'))}});
+}
+function stockParseLine(line,defUnit){
+  var s=String(line||'').replace(/[\u200e\u200f\u202a\u202b\u202c\u202d\u202e]/g,'').replace(/\u00a0/g,' ').trim();
+  if(!s)return null;
+  var unit=defUnit||'piece';
+  if(s.indexOf('\t')>=0){
+    var p=s.split('\t').map(function(x){return String(x).trim()}).filter(function(x){return x!==''});
+    if(p.length>=2){
+      var nm=p[0], qy=parseFloat(String(p[1]).replace(',','.')), un=unit;
+      if(p[2]){ var u3=String(p[2]).toLowerCase(); if(/كيلو|كجم|كج|kg/.test(u3))un='kilo'; else if(/قطع|حبة|حبه|piece|pcs/.test(u3))un='piece'; }
+      if(nm.length>=2&&isFinite(qy))return {name:nm,unit:un,qty:qy,min:0};
+    }
+  }
+  var mu=s.match(/(كيلو|كيلوجرام|كجم|كج|kg|قطعة|قطع|حبة|حبه|piece|pcs)\s*$/i);
+  if(mu){ var uu=mu[1].toLowerCase(); unit=(/كيلو|كيلوجرام|كجم|كج|kg/.test(uu))?'kilo':'piece'; s=s.slice(0,mu.index).trim(); }
+  var m=s.match(/(\d+(?:[.,]\d+)?)\s*$/);
+  if(!m)return null;
+  var qty=parseFloat(m[1].replace(',','.'));
+  s=s.slice(0,m.index).trim().replace(/[-–—:=|•·]+\s*$/,'').replace(/^[\s\-–—:=|•·]+/,'').trim();
+  if(s.length<2)return null;
+  return {name:s,unit:unit,qty:(isFinite(qty)?qty:0),min:0};
+}
+function stockPaste(){
+  var isOwn=S.prof&&(S.prof.role==='owner'||S.prof.role==='admin');
+  var h='<h2 style="margin-top:0">لصق قائمة مخزون</h2>'+
+    '<div class="note">كل سطر صنف واحد: <b>اسم الصنف - الكمية</b>، والوحدة اختياري (كيلو / قطعة). مثال: <span dir="ltr">صوص شوكولاتة - 3 كيلو</span>. الصنف الموجود بيتحدّث، والجديد بيتضاف.</div>'+
+    (isOwn?('<label>الفرع</label><select id="pB">'+STOCK_BRS.map(function(b){return '<option value="'+b.id+'">'+esc(b.name_ar)+'</option>'}).join('')+'</select>'):'')+
+    '<label>الوحدة الافتراضية (لو مش مكتوبة في السطر)</label><select id="pU"><option value="piece">قطعة</option><option value="kilo">كيلو</option></select>'+
+    '<label>القائمة</label><textarea id="pT" rows="10" dir="rtl" style="width:100%;font-family:inherit;font-size:15px;padding:10px;border:1px solid #ccc;border-radius:10px"></textarea>'+
+    '<div id="pErr" class="err hide"></div>'+
+    '<button class="btn" id="pPrev" style="margin-top:10px">معاينة</button>'+
+    '<div id="pOut" style="margin-top:12px"></div>';
+  modal(h);
+  $('pPrev').onclick=function(){
+    var def=$('pU').value, rows=[], bad=0;
+    String($('pT').value||'').split(/\r?\n/).forEach(function(l){
+      if(!String(l).trim())return;
+      var r=stockParseLine(l,def);
+      if(r)rows.push(r); else bad++;
+    });
+    var out=$('pOut');
+    if(!rows.length){ out.innerHTML='<div class="err">مفيش سطور مفهومة. الشكل لازم يكون: اسم الصنف - الكمية</div>'; return }
+    var hh='<div class="msg">'+rows.length+' صنف جاهز'+(bad?' · '+bad+' سطر اتجاهل':'')+'</div>';
+    hh+='<div class="scroll"><table><tr><th>الصنف</th><th>الوحدة</th><th>الكمية</th></tr>';
+    rows.forEach(function(r){hh+='<tr><td><b>'+esc(r.name)+'</b></td><td>'+esc(stockUnitAr(r.unit))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(r.qty))+'</td></tr>'});
+    hh+='</table></div><button class="btn" id="pSave" style="margin-top:12px">احفظ '+rows.length+' صنف</button>';
+    out.innerHTML=hh;
+    $('pSave').onclick=function(){
+      var btn=this; btn.disabled=true; btn.textContent='بيحفظ...';
+      var br=(isOwn&&$('pB'))?$('pB').value:null;
+      api('/rest/v1/rpc/pos_stock_import',{method:'POST',body:{p_branch:br,p_items:rows}})
+        .then(function(r){
+          closeModal();
+          UF.msg='اتحفظ '+((r&&r.new)||0)+' صنف جديد، و'+((r&&r.updated)||0)+' صنف اتحدّث';
+          loadStock();
+        })
+        .catch(function(e){btn.disabled=false;btn.textContent='احفظ';var x=$('pErr');x.textContent=arErr(e);x.classList.remove('hide')});
+    };
+  };
 }
 function stockForm(id){
   var it=null;STOCK_ROWS.forEach(function(x){if(id&&x.id===id)it=x});
