@@ -750,6 +750,7 @@ function Poll-Jobs {
   if ($null -eq $script:JobDone) { $script:JobDone = @{} }
   if ($null -eq $script:JobTries) { $script:JobTries = @{} }
   if ($null -eq $script:JobWait) { $script:JobWait = @{} }
+  $script:MaxJobTries = 1
   try { Add-Type -AssemblyName System.Drawing } catch {}
   $url = $script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_bridge_jobs'
   foreach ($br in @($script:Branches)) {
@@ -841,10 +842,16 @@ function Poll-Jobs {
             try { $qst = Queue-State $qres } catch { $qst = "" }
             $err = ""
             if ($qst -ne "" -and $ip -ne "") {
-              Log-Line ("JOB " + $kind + " (" + $jid + ") queue '" + $qres + "' is '" + $qst + "' - skipping the queue, LAN " + $ip)
+              Log-Line ("JOB " + $kind + " (" + $jid + ") queue '" + $qres + "' is '" + $qst + "' - trying LAN " + $ip + " first")
               $via = "LAN " + $ip + ":9100"
               $err = Send-ToTcp $ip 9100 $bytes
-              if ($err -ne "") { $err = "queue '" + $qres + "' " + $qst + " | LAN " + $ip + ": " + $err }
+              if ($err -ne "") {
+                $err = "queue '" + $qres + "' " + $qst + " | LAN " + $ip + ": " + $err
+                Log-Line ("JOB " + $kind + " (" + $jid + ") LAN failed too - trying the queue anyway")
+                $e4 = Send-ToQueueName $qres $bytes
+                if ($e4 -eq "") { $err = ""; $via = "queue " + $qres + " (state " + $qst + ")" }
+                else { $err = $err + " | queue: " + $e4 }
+              }
             }
             elseif ($qst -ne "" -and $ip -eq "") {
               $via = "queue " + $qres + " (state " + $qst + ")"
@@ -890,11 +897,11 @@ function Poll-Jobs {
           if ($script:JobTries.ContainsKey($jid)) { $n = [int]$script:JobTries[$jid] }
           $n = $n + 1
           $script:JobTries[$jid] = $n
-          if ($n -lt 3) {
+          if ($n -lt [int]$script:MaxJobTries) {
             $script:JobWait[$jid] = (Get-Date).AddSeconds(20)
-            Log-Line ("JOB " + $kind + " (" + $jid + ") print failed (try " + $n + " of 3), retrying in 20s: " + $err)
+            Log-Line ("JOB " + $kind + " (" + $jid + ") print failed (try " + $n + " of " + $script:MaxJobTries + "), retrying in 20s: " + $err)
           } else {
-            Log-Line ("JOB " + $kind + " (" + $jid + ") print failed after 3 tries: " + $err)
+            Log-Line ("JOB " + $kind + " (" + $jid + ") print failed after " + $n + " tries: " + $err)
             $script:JobDone[$jid] = $true
             if ($script:JobWait.ContainsKey($jid)) { $script:JobWait.Remove($jid) }
             try {
