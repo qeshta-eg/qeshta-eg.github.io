@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-24.4583';
+var QSH_BUILD='2026-12-24.4584';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -414,22 +414,12 @@ label,.note{font-weight:400!important;line-height:1.6!important}
 .nm{font-weight:600!important}
 </style>
 <style id="qshFit">
-.tiles button span,.items .it span,.it.hasimg span,.itcard b{
-  line-height:1.4!important;
-  max-height:3.1em!important;
-  padding:4px 5px 6px!important;
-  overflow:hidden!important;
-  display:-webkit-box!important;
-  -webkit-box-orient:vertical!important;
-  -webkit-line-clamp:2!important;
-  white-space:normal!important;
-  word-break:break-word!important;
-  text-align:center!important;
-}
-.tiles button span,.items .it span,.it.hasimg span{font-size:13px!important}
-.itcard b{font-size:15px!important}
-.items .it{padding-bottom:7px!important}
-.items .it span{text-overflow:clip!important}
+.items{align-items:start!important;grid-auto-rows:auto!important}
+.items .it{aspect-ratio:auto!important;height:auto!important;min-height:104px!important;max-height:none!important;overflow:visible!important;justify-content:flex-start!important;padding:6px 4px 8px!important}
+.items .it.hasimg{overflow:hidden!important;min-height:0!important;padding:0!important}
+.items .it span,.tiles button span,.it.hasimg span{display:block!important;-webkit-line-clamp:unset!important;-webkit-box-orient:initial!important;max-height:none!important;overflow:visible!important;line-height:1.35!important;padding:4px 5px 6px!important;font-size:clamp(11px,1.55vw,13px)!important;white-space:normal!important;word-break:break-word!important;text-align:center!important;text-overflow:clip!important}
+.items .it.hasimg span{padding:5px 5px 6px!important;font-size:clamp(11px,1.5vw,13.5px)!important}
+.itcard b{font-size:15px!important;line-height:1.35!important;max-height:none!important;overflow:visible!important}
 </style>
 </head>
 <body>
@@ -4387,30 +4377,6 @@ setTimeout(function(){QSH.check()},1500);
  .items .it.hasimg b{font-size:12.5px!important}
 }
 </style>
-<script id="qshFitJs">
-(function(){
-  var t=null;
-  function fit(){
-    try{
-      var tiles=document.querySelectorAll('.items .it,.tiles button');
-      for(var i=0;i<tiles.length;i++){
-        var btn=tiles[i]; if(!btn||!btn.offsetParent)continue;
-        var el=btn.querySelector('span'); if(!el)continue;
-        el.style.setProperty('font-size','13px','important');
-        var fs=13,guard=0;
-        while(guard++<16 && (btn.scrollHeight>btn.clientHeight+1 || el.scrollHeight>el.clientHeight+1) && fs>8.5){
-          fs-=0.5; el.style.setProperty('font-size',fs+'px','important');
-        }
-      }
-    }catch(e){}
-  }
-  function soon(){ if(t)clearTimeout(t); t=setTimeout(fit,140); }
-  function boot(){
-    try{ new MutationObserver(soon).observe(document.body,{childList:true,subtree:true}); }catch(e){}
-    setTimeout(fit,400);
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot); else boot();
-})();
-</script>
+
 </body>
 </html>
