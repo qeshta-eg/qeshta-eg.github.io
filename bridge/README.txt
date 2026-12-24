@@ -40,3 +40,25 @@ Notes:
 - The Windows queue must exist and print a Windows test page first.
 - Receipts are sent as a raster image (ESC/POS GS v 0), so Arabic prints
   exactly as designed. The queue must accept RAW data.
+
+Troubleshooting - "StartDocPrinter failed: 1905 The specified printer has been deleted"
+------------------------------------------------------------------------------
+1905 means Windows itself refused the queue, not that the bridge lost the name.
+It happened for real on 24/12/2026 and the fix was:
+  1) Restart the Windows Print Spooler:
+       services.msc  ->  Print Spooler  ->  Restart
+     (or: powershell -Command "Restart-Service Spooler")
+  2) Print a Windows test page on the queue. If it comes out, the queue is fine.
+  3) Run start-bridge.bat again.
+If the test page does NOT come out, the problem is the printer or its port:
+  - check the printer's own IP on its self-test page (it must still be 192.168.1.151)
+  - ping that IP from the shop PC
+  - make sure the printer port is Standard TCP/IP -> 192.168.1.151 -> RAW 9100
+    (an LPT1 port leaves the queue showing "Error" and nothing prints)
+
+The bridge retries a failed job 3 times, 20 seconds apart, before it reports it
+as failed. When a queue is in Error the bridge skips it and goes straight to the
+network address instead of waiting for the queue to fail.
+
+Full picture on the shop PC: http://127.0.0.1:9111/diag
+It shows every Windows queue with its state, the TCP test and the last log lines.
