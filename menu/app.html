@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2820">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2821">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1196,10 +1196,23 @@ function viewBranches(){
     bs.forEach(function(b){
       var s2=bst[b.id];
       var dev='<span style="opacity:.55">مفيش جهاز</span>';
-      if(s2&&b.printer_ip){
+      if(s2&&(b.printer_ip||s2.online)){
         var ago=relAgo(s2.last_seen);
+        var pl=[];
+        try{ pl=(s2.printers||[]).map(function(x){return String(x)}) }catch(e){ pl=[] }
+        var lc={};pl.forEach(function(x){lc[x.toLowerCase()]=1});
+        var need=[];
+        if(String(b.printer_name||'').trim())need.push(String(b.printer_name).trim());
+        if(b.printer_mode==='two'&&String(b.kitchen_name||'').trim())need.push(String(b.kitchen_name).trim());
+        var miss=need.filter(function(n){return !lc[n.toLowerCase()]});
         if(s2.online){
-          dev='<b style="color:#0a7a3d">متصل</b>'+(s2.ok===false?'<br><small style="color:#b45309;font-weight:700">آخر طباعة فشلت</small>':'')+'<br><small style="opacity:.7">آخر ظهور: '+esc(ago)+'</small>';
+          if(pl.length&&miss.length){
+            dev='<b style="color:#c00">متصل — بس الطابعة مش على الجهاز</b><br><small style="color:#c00;font-weight:700">مش موجود: '+esc(miss.join(' · '))+'</small><br><small style="opacity:.75">الجهاز شايف: '+esc(pl.join(' · '))+'</small>';
+          }else if(!pl.length){
+            dev='<b style="color:#0a7a3d">متصل</b><br><small style="color:#b45309;font-weight:700">البريدج مش بيبلّغ أسماء الطابعات — شغّل نسخة البريدج الجديدة</small>';
+          }else{
+            dev='<b style="color:#0a7a3d">متصل</b>'+(s2.ok===false?'<br><small style="color:#b45309;font-weight:700">آخر طباعة فشلت</small>':'')+'<br><small style="opacity:.7">آخر ظهور: '+esc(ago)+'</small>';
+          }
         }else{
           dev='<b style="color:#c00">مش متصل</b><br><small style="opacity:.7">آخر ظهور: '+esc(ago)+'</small>';
         }
@@ -1331,22 +1344,48 @@ function editPrinters(b){
     '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn" id="pSave" style="flex:1;margin-top:0">احفظ</button><button class="btn sec" id="pCancel" style="flex:1;margin-top:0">إلغاء</button></div>';
   modal(h);
   $('pCancel').onclick=closeModal;
-  (function(){var names=[],seen={};
-    function mk(){ if(!names.length||document.getElementById('pNames'))return;
-      var dl=document.createElement('datalist');dl.id='pNames';
-      names.forEach(function(n){var o=document.createElement('option');o.value=n;dl.appendChild(o)});
-      document.body.appendChild(dl);
-      ['pRN','pKN'].forEach(function(id){var el=$(id);if(!el)return;
-        el.setAttribute('list','pNames');
-        var w=document.createElement('div');w.className='note';w.style.cssText='color:#b00020;font-weight:700;margin:6px 0 10px;display:none';
-        w.textContent='الاسم ده مش من الأسماء اللي اطبع بيها فعلاً على الفرع ده. اللي اشتغل: '+names.join(' · ');
-        el.parentNode.insertBefore(w,el.nextSibling);
-        var chk=function(){var q=el.value.trim().toLowerCase();w.style.display=(q&&!seen[q])?'block':'none'};
-        el.addEventListener('input',chk);chk();});
+  (function(){
+    function warn(el,ok,msg){ if(!el||!el.parentNode)return; var w=el.__w||null;
+      if(!w){ w=document.createElement('div'); w.className='note'; w.style.cssText='color:#b00020;font-weight:700;margin:6px 0 10px;display:none'; el.parentNode.insertBefore(w,el.nextSibling); el.__w=w; }
+      if(ok){ w.style.display='none'; } else { w.textContent=msg; w.style.display='block'; }
     }
-    api('/rest/v1/print_jobs?select=printer_name&branch_id=eq.'+b.id+'&status=eq.printed&printer_name=not.is.null&order=created_at.desc&limit=300')
-      .then(function(rows){(rows||[]).forEach(function(r){var n=String(r.printer_name||'').trim();if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=1;names.push(n)}});mk()})
-      .catch(function(){return null});
+    function toSelect(id,list,cur){
+      var el=$(id); if(!el||!list||!list.length)return;
+      var lc={}; list.forEach(function(n){lc[n.toLowerCase()]=1});
+      var s=document.createElement('select'); s.id=id;
+      var hh='';
+      var c=String(cur||'').trim();
+      if(c&&!lc[c.toLowerCase()]) hh+='<option value="'+esc(c)+'" selected>'+esc(c)+' — (مش موجود على الجهاز)</option>';
+      list.forEach(function(n){ hh+='<option value="'+esc(n)+'"'+(n.toLowerCase()===c.toLowerCase()?' selected':'')+'>'+esc(n)+'</option>' });
+      s.innerHTML=hh;
+      el.parentNode.replaceChild(s,el);
+    }
+    function applyNames(list,host){
+      toSelect('pRN',list,b.printer_name);
+      toSelect('pKN',list,b.kitchen_name);
+      var lc={}; list.forEach(function(n){lc[n.toLowerCase()]=1});
+      [['pRN',b.printer_name],['pKN',b.kitchen_name]].forEach(function(pr){
+        var el=$(pr[0]); if(!el)return;
+        var vv=String(el.value||'').trim();
+        var bad=vv&&!lc[vv.toLowerCase()];
+        warn(el,!bad,'الاسم ده مش من الطابعات المتركبة على جهاز البريدج'+(host?' ('+host+')':'')+'. اللي على الجهاز: '+list.join(' · '));
+        el.addEventListener('change',function(){
+          var q=String(el.value||'').trim();
+          warn(el,!(q&&!lc[q.toLowerCase()]),'الاسم ده مش من الطابعات المتركبة على جهاز البريدج. اللي على الجهاز: '+list.join(' · '));
+        });
+      });
+    }
+    api('/rest/v1/rpc/bridge_status',{method:'POST',body:{}}).catch(function(){return []}).then(function(st){
+      var s=(st||[]).filter(function(z){return z.branch_id===b.id})[0];
+      var list=[];
+      try{ list=((s&&s.printers)||[]).map(function(x){return String(x)}) }catch(e){ list=[] }
+      if(list.length){ applyNames(list,(s&&s.hostname)||''); return null; }
+      return api('/rest/v1/print_jobs?select=printer_name&branch_id=eq.'+b.id+'&status=eq.printed&printer_name=not.is.null&order=created_at.desc&limit=300').then(function(rows){
+        var names=[],seen={};
+        (rows||[]).forEach(function(r){var n=String(r.printer_name||'').trim();if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=1;names.push(n)}});
+        if(names.length) applyNames(names,'');
+      }).catch(function(){return null});
+    }).catch(function(){return null});
   })();
   $('pMode').onchange=function(){
     var k=$('pKit');
