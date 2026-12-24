@@ -313,19 +313,20 @@ th,td{padding:9px 7px!important;font-size:13.5px!important}
 @media (max-width:760px){
 body{overflow-x:hidden!important}
 .navbtn{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:44px!important;min-height:44px!important;font-size:22px!important}
-.wrap{padding:10px!important}
+.wrap{padding:10px!important;width:100%!important;max-width:100%!important}
+#main{width:100%!important;max-width:100%!important}
 .side{position:fixed!important;top:0!important;bottom:0!important;right:0!important;left:auto!important;width:84vw!important;max-width:320px!important;height:100dvh!important;z-index:90!important;transform:translateX(105%)!important;transition:transform .22s ease!important;border-radius:14px 0 0 14px!important;overflow-y:auto!important;display:block!important;padding:12px 10px!important;box-shadow:-8px 0 22px rgba(11,74,79,.18)!important}
-body.qshNav .side{transform:none!important}
-#qshBd{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:85;display:none}
-body.qshNav #qshBd{display:block}
+body.navopen .side{transform:none!important}
+body.navopen .navbd{display:block!important;position:fixed!important;inset:0!important;background:rgba(0,0,0,.38)!important;z-index:85!important}
+
 .nv,.nvh{font-size:13px!important;white-space:normal!important;min-height:40px!important;line-height:1.25!important}
-#body table{display:block!important;width:100%!important;min-width:0!important;border:0!important}
-#body table tbody{display:block!important;width:100%!important}
-#body table tr{display:block!important;border:1px solid #e3eceb!important;border-radius:12px!important;margin:0 0 10px!important;padding:10px 12px!important;background:#fff!important}
-#body table th{display:none!important}
-#body table td{display:block!important;border:0!important;padding:3px 0!important;text-align:right!important;white-space:normal!important;font-size:14px!important;word-break:break-word!important}
-#body table td:empty{display:none!important}
-#body table td button,#body table td .mini{min-height:34px!important;padding:4px 12px!important;font-size:13px!important;width:auto!important;display:inline-block!important;margin:4px 4px 0 0!important}
+#main table{display:block!important;width:100%!important;min-width:0!important;border:0!important}
+#main table tbody{display:block!important;width:100%!important}
+#main table tr{display:block!important;border:1px solid #e3eceb!important;border-radius:12px!important;margin:0 0 10px!important;padding:10px 12px!important;background:#fff!important}
+#main table th{display:none!important}
+#main table td{display:block!important;border:0!important;padding:3px 0!important;text-align:right!important;white-space:normal!important;font-size:14px!important;word-break:break-word!important}
+#main table td:empty{display:none!important}
+#main table td button,#main table td .mini{min-height:34px!important;padding:4px 12px!important;font-size:13px!important;width:auto!important;display:inline-block!important;margin:4px 4px 0 0!important}
 .otabs,.tabs{flex-wrap:wrap!important}
 .otabs button,.tabs button{flex:1 1 45%!important;min-height:44px!important;font-size:14px!important;white-space:normal!important}
 .scroll{overflow-x:auto!important;max-width:100%!important}
@@ -346,7 +347,7 @@ body.qshNav #qshBd{display:block}
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-24.2850";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-24.2851";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:10px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <button type=\"button\" id=\"qshNewBtn\" style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border:0;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px\">تحديث</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshForceUpdate(v)}}catch(e){}}function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD||!qshNewer(v,QSH_APP_BUILD))return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v){newVerBanner(v);return}hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
@@ -5468,18 +5469,6 @@ window.QSH={build:(document.querySelector('meta[name="qsh-build"]')||{}).content
  apply:function(){try{location.replace(location.pathname+'?v='+Date.now()+(location.hash||''))}catch(e){location.reload()}}};
 document.addEventListener('visibilitychange',function(){if(!document.hidden)QSH.check()});
 setTimeout(function(){QSH.check()},1500);
-</script>
-<script id="qshMobJs">
-(function(){if(window.__qshMob)return;window.__qshMob=1;
-function bd(){var b=document.getElementById("qshBd");if(!b){b=document.createElement("div");b.id="qshBd";document.body.appendChild(b)}return b}
-function close(){document.body.classList.remove("qshNav")}
-document.addEventListener("click",function(e){
- var t=e.target;
- if(t&&t.id==="qshBd"){close();return}
- if(t&&t.id==="bNav"){setTimeout(function(){bd();document.body.classList.toggle("qshNav")},0);return}
- if(window.innerWidth<=760&&t&&t.closest){var a=t.closest(".side .nv,.side .nvh");if(a)setTimeout(close,150)}
-},true);
-})();
 </script>
 </body>
 </html>
