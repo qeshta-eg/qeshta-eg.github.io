@@ -750,7 +750,7 @@ function Poll-Jobs {
   if ($null -eq $script:JobDone) { $script:JobDone = @{} }
   if ($null -eq $script:JobTries) { $script:JobTries = @{} }
   if ($null -eq $script:JobWait) { $script:JobWait = @{} }
-  $script:MaxJobTries = 1
+  $script:MaxJobTries = 3
   try { Add-Type -AssemblyName System.Drawing } catch {}
   $url = $script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_bridge_jobs'
   foreach ($br in @($script:Branches)) {
