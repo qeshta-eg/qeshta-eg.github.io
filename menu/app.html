@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2816">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2817">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -2181,7 +2181,7 @@ function viewUsers(){
       '<div class="bg2"><div><label>اسم المستخدم</label><input id="uE" dir="ltr" autocapitalize="none" spellcheck="false"></div>'+
       '</div><label style="margin-top:10px">الفروع</label><div class="brchk">'+'<label class="brl"><input type="checkbox" id="uBall" style="width:20px;height:20px;min-height:0"> كل الفروع</label>'+br.map(function(b){return '<label class="brl"><input type="checkbox" class="uBx" value="'+b.id+'" style="width:20px;height:20px;min-height:0"> '+esc(b.name_ar)+'</label>'}).join('')+'</div>'+
       '<label>كلمة السر (٨ حروف على الأقل)</label><div style="display:flex;gap:8px;align-items:center"><input id="uP" type="password" dir="ltr" autocomplete="new-password" style="flex:1"><button type="button" class="mini" id="uPeye" style="white-space:nowrap">إظهار</button></div>'+
-      '<label style="margin-top:14px">الصلاحيات</label><div class="note">الافتراضي للموظف الجديد: طلبات فرعه + الكاشير + فتح وقفل الشيفت. علّم على اللي عايز تديهوله زيادة.</div>'+boxes('n_',DEFPERMS)+
+      '<label style="margin-top:14px">الصلاحيات</label><div class="note">الافتراضي للموظف الجديد: طلبات فرعه + الكاشير + فتح وقفل الشيفت. علّم على اللي عايز تديهوله زيادة.<br>المحاسب: علّم «إغلاق اليوم» + «الطلبات» + «تقارير كل الفروع»، واقفل «الكاشير».</div>'+boxes('n_',DEFPERMS)+
       '<div id="serr" class="err hide"></div><button class="btn" id="uSave">أضف المستخدم</button></div>';
     body(h);
     var openUser=function(u){
@@ -2281,23 +2281,30 @@ function editUser(u,br,PERMS,pOf,roleFor,boxes,readBoxes){
   var h='<h2 style="margin-top:0">تعديل: '+esc(u.full_name||u.username)+'</h2>'+
     '<label>الاسم</label><input id="eN" value="'+esc(u.full_name||'')+'">'+
     '<div class="bg2"><div><label>اسم المستخدم</label><input id="eU" dir="ltr" value="'+esc(u.username||'')+'"></div>'+
-    '<div><label>الفروع</label><div class="note" style="margin:0">'+((u.branch_ids&&u.branch_ids.length)?u.branch_ids.map(function(id){var b=br.filter(function(x){return x.id===id})[0];return esc(b?b.name_ar:id)}).join(' · '):(u.branch_id?esc((br.filter(function(x){return x.id===u.branch_id})[0]||{}).name_ar||'فرع'):'كل الفروع'))+'</div></div></div>'+
+    '<div><label>الفروع</label><div class="note" style="margin:0">تقدر تختار أكتر من فرع</div></div></div>'+
+    '<div class="brchk" id="eBrWrap">'+'<label class="brl"><input type="checkbox" id="eBall" style="width:20px;height:20px;min-height:0"> كل الفروع</label>'+br.map(function(b){var on=(u.branch_ids&&u.branch_ids.length)?(u.branch_ids.indexOf(b.id)>=0):(u.branch_id===b.id);return '<label class="brl"><input type="checkbox" class="eBx2" value="'+b.id+'"'+(on?' checked':'')+' style="width:20px;height:20px;min-height:0"> '+esc(b.name_ar)+'</label>'}).join('')+'</div>'+
     '<label>كلمة سر جديدة (سيبها فاضية لو مش هتغيرها)</label><div style="display:flex;gap:8px;align-items:center"><input id="eP" type="password" dir="ltr" autocomplete="new-password" style="flex:1"><button type="button" class="mini" id="eEye" style="white-space:nowrap">إظهار</button></div>'+
-    '<label style="margin-top:14px">الصلاحيات</label>'+boxes('e_',pm)+
+    '<label style="margin-top:14px">الصلاحيات</label><div class="note">المحاسب: لازم «إغلاق اليوم» تكون متعلّمة و«الكاشير» مش متعلّمة، غير كده الحساب يفضل كاشير ومش هيشوف تاب إقفال اليوم.</div>'+boxes('e_',pm)+
     '<label>الحالة</label><select id="eA"><option value="true"'+(u.active?' selected':'')+'>شغال</option><option value="false"'+(!u.active?' selected':'')+'>موقوف</option></select>'+
     '<div id="eErr" class="err hide"></div>'+
     '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn" id="eSave" style="flex:1;margin-top:0">احفظ</button><button class="btn sec" id="eCancel" style="flex:1;margin-top:0">إلغاء</button></div>';
   modal(h);
   $('eCancel').onclick=closeModal;
   $('eEye').onclick=function(){var i=$('eP'),s2=i.type==='password';i.type=s2?'text':'password';this.textContent=s2?'إخفاء':'إظهار'};
+  if($('eBall'))$('eBall').onchange=function(){var on=this.checked;[].slice.call(document.querySelectorAll('.eBx2')).forEach(function(x){x.checked=on;x.disabled=on})};
   $('eSave').onclick=function(){
     var b=this,x=$('eErr');x.classList.add('hide');
-    var nm=$('eN').value.trim(),pw=$('eP').value,brv=(u.branch_id||null),pm2=readBoxes('e_'),act=$('eA').value==='true';
+    var nm=$('eN').value.trim(),pw=$('eP').value,pm2=readBoxes('e_'),act=$('eA').value==='true';
+    var allBr=!!($('eBall')&&$('eBall').checked);
+    var picked=allBr?[]:[].slice.call(document.querySelectorAll('.eBx2')).filter(function(x){return x.checked}).map(function(x){return x.value});
+    var brv=picked.length?picked[0]:null;
+    var brlist=picked.length>1?picked:null;
+    if(!allBr&&!picked.length){brv=(u.branch_id||null);brlist=(u.branch_ids||null)}
     if(!nm){x.textContent='اكتب الاسم';x.classList.remove('hide');return}
     if(pw&&pw.length<8){x.textContent='كلمة السر ٨ حروف على الأقل';x.classList.remove('hide');return}
     b.disabled=true;b.textContent='بيحفظ...';
     api('/rest/v1/rpc/admin_update_user',{method:'POST',body:{p_user_id:u.id,p_username:$('eU').value.trim(),p_password:pw||null,p_full_name:nm,p_role:roleFor(u,pm2),p_branch_id:brv,p_active:act}})
-      .then(function(){return api('/rest/v1/profiles?id=eq.'+u.id,{method:'PATCH',body:{perms:pm2}}).then(function(){return true}).catch(function(){return false})})
+      .then(function(){return api('/rest/v1/profiles?id=eq.'+u.id,{method:'PATCH',body:{perms:pm2,branch_id:brv,branch_ids:brlist}}).then(function(){return true}).catch(function(){return false})})
       .then(function(ok){closeModal();UF.msg=ok?'اتحفظ التعديل':'اتحفظ المستخدم. الصلاحيات هتتحفظ بعد ما عمود الصلاحيات يتفعل في قاعدة البيانات.';viewUsers()})
       .catch(function(e){b.disabled=false;b.textContent='احفظ';x.textContent=arErr(e);x.classList.remove('hide')});
   };
