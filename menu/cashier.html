@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4571">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4572">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2934,7 +2934,8 @@ function viewShift(){
                   expected_drawer:stt.expected_drawer,counted:cnt,counted_diff:(cnt==null?null:Math.round((cnt-stt.expected_drawer)*100)/100),
                   server_total:svT,server_orders:svN,diff:df,ok:(df<1)};
                 api('/rest/v1/rpc/pos_shift_closure_save',{method:'POST',body:{p_shift:sid0,p_snapshot:snap}}).catch(function(){});
-                rows=shiftReportFull(s,r,cnt,nt,ords,refs,chk);
+                var srow=(r&&r.opened_at)?r:s;
+                rows=shiftReportFull(srow,r,cnt,nt,ords,refs,chk);
               }catch(e){rows=shiftReportRows(s,r,cnt,nt)}
               try{printJob('shift',null,S.prof.branch_id,printerIp(),rcCanvas(rows),false,function(){})}catch(e){}
             }).catch(function(){try{printJob('shift',null,S.prof.branch_id,printerIp(),rcCanvas(shiftReportRows(s,r,cnt,nt)),false,function(){})}catch(e){}});
@@ -2991,7 +2992,7 @@ function dayRows(d,extra,blocks,dayTot){
   rows.push({t:'lr',a:'إجمالي المرتجعات',l:String(dayTot.refunds_count)+' — '+nf(dayTot.refunds_total)+' ج.م',sz:22});
   rows.push({t:'lr',a:'إجمالي الملغي',l:String(dayTot.canceled_count)+' — '+nf(dayTot.canceled_total)+' ج.م',sz:22});
   rows.push({t:'lr',a:'صافي اليوم',l:nf(dayTot.net)+' ج.م',sz:26,b:1});
-  rows.push({t:'lr',a:'كاش',l:nf(dayTot.cash)+' ج.م',sz:22});
+  payRows(dayTot.byMethod,dayTot.gross).forEach(function(x){rows.push(x)});
   rows.push({t:'hr'},{t:'c',a:'توقيع المدير: ____________',sz:20});
   return rows;
 }
@@ -2999,8 +3000,8 @@ function printDayReport(d,extra){
   var bid=(S.prof&&S.prof.branch_id)||'';
   var day=d.day||cairoDay(new Date());
   function build(ords,refs,shs){
-    var blocks=[],seen={},tot={orders_count:0,gross:0,refunds_count:0,refunds_total:0,net:0,cash:0,canceled_count:0,canceled_total:0};
-    function add(t){tot.orders_count+=t.orders_count;tot.gross+=t.gross;tot.refunds_count+=t.refunds_count;tot.refunds_total+=t.refunds_total;tot.net+=t.net;tot.cash+=t.cash;tot.canceled_count+=t.canceled_count;tot.canceled_total+=t.canceled_total}
+    var blocks=[],seen={},tot={byMethod:{},orders_count:0,gross:0,refunds_count:0,refunds_total:0,net:0,cash:0,canceled_count:0,canceled_total:0};
+    function add(t){Object.keys(t.byMethod||{}).forEach(function(k){tot.byMethod[k]=(tot.byMethod[k]||0)+Number(t.byMethod[k]||0)});tot.orders_count+=t.orders_count;tot.gross+=t.gross;tot.refunds_count+=t.refunds_count;tot.refunds_total+=t.refunds_total;tot.net+=t.net;tot.cash+=t.cash;tot.canceled_count+=t.canceled_count;tot.canceled_total+=t.canceled_total}
     (shs||[]).forEach(function(sh){
       var so=ords.filter(function(o){return o.shift_id===sh.id});
       var soIds={};so.forEach(function(o){if(o.id)soIds[o.id]=1});
@@ -3009,7 +3010,7 @@ function printDayReport(d,extra){
       seen[sh.id]=1;
       var st=shiftStats({opening_cash:sh.opening_cash},so,sr);
       add(st);
-      var ttl='شفت '+shiftNameOf(sh)+' · '+dayWhen(sh.opened_at,sh.closed_at);
+      var ttl='شيفت '+(sh.shift_name||shiftNameOf(sh))+' · '+dayWhen(sh.opened_at,sh.closed_at);
       blocks.push({rows:dayBlock(ttl,((sh.profiles&&sh.profiles.full_name)||sh.cashier||''),st)});
     });
     var rest=ords.filter(function(o){return !o.shift_id||!seen[o.shift_id]});
@@ -3116,11 +3117,11 @@ function dayWhen(o,c){
   if(!a)return '';
   if(!b)return dd(a)+' '+hhmm(o);
   var same=(a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate());
-  if(same)return hhmm(o)+' → '+hhmm(c);
-  return 'من '+dd(a)+' '+hhmm(o)+' → '+dd(b)+' '+hhmm(c);
+  if(same)return 'من '+hhmm(o)+' إلى '+hhmm(c);
+  return 'من '+dd(a)+' '+hhmm(o)+' إلى '+dd(b)+' '+hhmm(c);
 }
 function payAr(m){return (typeof PAY_AR!=='undefined'&&PAY_AR[m])||m||''}
-function shiftNameOf(s){try{var d=new Date(s.opened_at);if(isNaN(d.getTime()))return String(s.shift_name||'');return d.getHours()>=15?'مسائي':'صباحي'}catch(e){return String(s.shift_name||'')}}
+function shiftNameOf(s){try{var nm=String((s&&s.shift_name)||'').trim();if(nm)return nm;var d=new Date(s&&s.opened_at);if(isNaN(d.getTime()))return '';return d.getHours()>=15?'مسائي':'صباحي'}catch(e){return String((s&&s.shift_name)||'')}}
 function shiftStats(s,ords,refs){
   var os=(ords||[]).slice();
   var live=os.filter(function(o){return String(o.status||'')!=='canceled'});
@@ -3132,10 +3133,20 @@ function shiftStats(s,ords,refs){
   var gross=sum(live);
   var refTot=rs.reduce(function(x,y){return x+Number(y.amount||0)},0);
   var cash=sum(live.filter(function(o){return String(o.payment_method||'')==='cash'}));
-  return {orders_count:live.length,gross:gross,refunds_count:rs.length,refunds_total:refTot,
+  var bym={};live.forEach(function(o){var k=String(o.payment_method||'other');bym[k]=(bym[k]||0)+Number(o.total||0)});
+  return {byMethod:bym,orders_count:live.length,gross:gross,refunds_count:rs.length,refunds_total:refTot,
     net:gross-refTot,cash:cash,canceled_count:canc.length,canceled_total:sum(canc),
     opening_cash:Number(s.opening_cash||0),expected_drawer:Number(s.opening_cash||0)+cash-refTot,
     live:live,canc:canc,refs:rs};
+}
+function payRows(bym,gross){
+  var out=[{t:'hr'},{t:'c',a:'تفصيل طرق الدفع',sz:24,b:1}];
+  var ord=[['cash','كاش'],['card','إنستاباي'],['wallet','محفظة'],['instapay','إنستا باي'],['vodafone','فودافون كاش']];
+  var seen={};
+  ord.forEach(function(x){var v=Number((bym||{})[x[0]]||0);if(v){seen[x[0]]=1;out.push({t:'lr',a:x[1],l:nf(v)+' ج.م',sz:22})}});
+  Object.keys(bym||{}).forEach(function(k){var v=Number(bym[k]||0);if(!seen[k]&&v)out.push({t:'lr',a:(PAY_AR[k]||k),l:nf(v)+' ج.م',sz:22})});
+  out.push({t:'lr',a:'الإجمالي',l:nf(gross)+' ج.م',sz:24,b:1});
+  return out;
 }
 function shiftReportFull(s,r,counted,notes,ords,refs,chk){
   var br=S.prof.branches?S.prof.branches.name_ar:'';
@@ -3154,9 +3165,9 @@ function shiftReportFull(s,r,counted,notes,ords,refs,chk){
     {t:'lr',a:'مرتجع',l:String(st.refunds_count)+' — '+nf(st.refunds_total)+' ج.م',sz:22},
     {t:'c',a:'= المرتجعات',sz:18},
     {t:'lr',a:'صافي المبيعات',l:nf(st.net)+' ج.م',sz:26,b:1},
-    {t:'c',a:'= الإجمالي − المرتجع',sz:18},
+    {t:'c',a:'= الإجمالي − المرتجع',sz:18}].concat(payRows(st.bym,st.gross)).concat([
     {t:'lr',a:'المتبقي في الدرج',l:nf(st.expected_drawer)+' ج.م',sz:26,b:1},
-    {t:'c',a:'= كاش + كاش البداية − المرتجع',sz:18}];
+    {t:'c',a:'= كاش + كاش البداية − المرتجع',sz:18}]);
   if(counted!=null&&!isNaN(counted)){
     var diff=Number(counted)-st.expected_drawer;
     rows.push({t:'lr',a:'الكاش المعدود',l:nf(counted)+' ج.م',sz:22});
