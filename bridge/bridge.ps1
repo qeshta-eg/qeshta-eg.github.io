@@ -141,6 +141,10 @@ function Write-TextResponse {
   $body = [System.Text.Encoding]::UTF8.GetBytes($Text)
   $head = "HTTP/1.1 " + $Code + " " + $Reason + "`r`n" +
           "Content-Type: text/plain; charset=utf-8`r`n" +
+          "Access-Control-Allow-Origin: *`r`n" +
+          "Access-Control-Allow-Methods: GET,POST,OPTIONS`r`n" +
+          "Access-Control-Allow-Headers: Content-Type`r`n" +
+          "Access-Control-Allow-Private-Network: true`r`n" +
           "Content-Length: " + $body.Length + "`r`n" +
           "Connection: close`r`n`r`n"
   $hb = [System.Text.Encoding]::ASCII.GetBytes($head)
@@ -560,7 +564,9 @@ function Send-Beat {
     $pj = "[" + ($parts -join ",") + "]"
     $okJson = "false"
     if ($Ok) { $okJson = "true" }
-    $payload = '{"p_branch":"' + $Branch + '","p_ip":' + (JStr $Ip) + ',"p_ok":' + $okJson + ',"p_error":' + (JStr $Err) + ',"p_printers":' + $pj + ',"p_host":' + (JStr $hostName) + '}'
+    $lip = ""
+    try { foreach ($x in @(Get-LocalIpInfo)) { if ($x.Ip -and $x.Ip -notlike "127.*") { $lip = [string]$x.Ip; break } } } catch { $lip = "" }
+    $payload = '{"p_branch":"' + $Branch + '","p_ip":' + (JStr $Ip) + ',"p_ok":' + $okJson + ',"p_error":' + (JStr $Err) + ',"p_printers":' + $pj + ',"p_host":' + (JStr $hostName) + ',"p_local_ip":' + (JStr $lip) + '}'
     Invoke-RestMethod -Uri ($script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_bridge_beat') -Method Post -Body $payload -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 10 | Out-Null
   } catch { }
 }
