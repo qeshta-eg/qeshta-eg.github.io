@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-24.4581';
+var QSH_BUILD='2026-12-24.4582';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -412,6 +412,22 @@ h2{font-size:17px!important}
 b,strong{font-weight:600!important}
 label,.note{font-weight:400!important;line-height:1.6!important}
 .nm{font-weight:600!important}
+</style>
+<style id="qshFit">
+.tiles button span,.items .it span,.it.hasimg span,.itcard b{
+  line-height:1.4!important;
+  max-height:3.1em!important;
+  padding:4px 5px 6px!important;
+  overflow:hidden!important;
+  display:-webkit-box!important;
+  -webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;
+  white-space:normal!important;
+  word-break:break-word!important;
+  text-align:center!important;
+}
+.tiles button span,.items .it span,.it.hasimg span{font-size:13px!important}
+.itcard b{font-size:15px!important}
 </style>
 </head>
 <body>
@@ -4369,5 +4385,29 @@ setTimeout(function(){QSH.check()},1500);
  .items .it.hasimg b{font-size:12.5px!important}
 }
 </style>
+<script id="qshFitJs">
+(function(){
+  var t=null;
+  function fit(){
+    try{
+      var sp=document.querySelectorAll('.tiles button span,.items .it span,.it.hasimg span,.itcard b');
+      for(var i=0;i<sp.length;i++){
+        var el=sp[i]; if(!el||!el.offsetParent)continue;
+        el.style.setProperty('font-size','13px','important');
+        var fs=13,guard=0;
+        while(guard++<14 && el.scrollHeight>el.clientHeight+1 && fs>9.5){
+          fs-=0.5; el.style.setProperty('font-size',fs+'px','important');
+        }
+      }
+    }catch(e){}
+  }
+  function soon(){ if(t)clearTimeout(t); t=setTimeout(fit,140); }
+  function boot(){
+    try{ new MutationObserver(soon).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+    setTimeout(fit,400);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot); else boot();
+})();
+</script>
 </body>
 </html>
