@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4573">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4574">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -3166,7 +3166,7 @@ function shiftReportFull(s,r,counted,notes,ords,refs,chk){
     {t:'lr',a:'مرتجع',l:String(st.refunds_count)+' — '+nf(st.refunds_total)+' ج.م',sz:22},
     {t:'c',a:'= المرتجعات',sz:18},
     {t:'lr',a:'صافي المبيعات',l:nf(st.net)+' ج.م',sz:26,b:1},
-    {t:'c',a:'= الإجمالي − المرتجع',sz:18}].concat(payRows(st.bym,st.gross)).concat([
+    {t:'c',a:'= الإجمالي − المرتجع',sz:18}].concat(payRows(st.byMethod,st.gross)).concat([
     {t:'lr',a:'المتبقي في الدرج',l:nf(st.expected_drawer)+' ج.م',sz:26,b:1},
     {t:'c',a:'= كاش + كاش البداية − المرتجع',sz:18}]);
   if(counted!=null&&!isNaN(counted)){
