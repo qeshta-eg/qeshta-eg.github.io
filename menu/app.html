@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2834">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2835">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -288,7 +288,7 @@ label,.note{font-weight:400!important;font-size:12.5px!important;line-height:1.6
 #smCards>div{width:100%}
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-24.2834";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-24.2835";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:10px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <button type=\"button\" id=\"qshNewBtn\" style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border:0;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px\">تحديث</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshForceUpdate(v)}}catch(e){}}function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD||!qshNewer(v,QSH_APP_BUILD))return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v){newVerBanner(v);return}hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
@@ -1179,6 +1179,21 @@ function relAgo(v){
   if(dy<30)return 'قبل '+dy+' يوم';
   try{return new Date(v).toLocaleDateString('ar-EG')}catch(e){return String(v).slice(0,10)}
 }
+function qshTestPrint(bid,which){
+  var b=(window.__BR||[]).filter(function(x){return String(x.id)===String(bid)})[0]||{};
+  var ip=String(which==='kitchen'?(b.kitchen_ip||b.printer_ip||''):(b.printer_ip||'')).trim();
+  var nm=(which==='kitchen'?'مطبخ':'كاشير');
+  toastMsg('بيبعت تجربة على طابعة '+nm+'…');
+  try{
+    var rows=[{t:'c',a:'تجربة طباعة',sz:40,b:1},{t:'hr'},{t:'c',a:'طابعة '+nm,sz:34,b:1},{t:'hr'},{t:'c',a:new Date().toLocaleString('ar-EG'),sz:20},{t:'c',a:(b.name_ar||''),sz:22},{t:'hr'},{t:'c',a:'لو الورقة دي طلعت على الطابعة الصح',sz:18},{t:'c',a:'يبقى كل حاجة تمام',sz:18}];
+    var cv=rcCanvas(rows);
+    printJob(which==='kitchen'?'kitchen':'test',null,bid,ip||null,cv,false,function(st){
+      if(st&&st.state==='printed')toastMsg('اتطبع ✓ — طابعة '+nm);
+      else if(st&&(st.state==='failed'||st.state==='error'))toastMsg('فشل على طابعة '+nm+': '+((st.error||'').slice(0,60)));
+      else if(st&&st.state==='timeout')toastMsg('الطباعة معلقة على طابعة '+nm+' — البريدج مش ساحب الجوب');
+    });
+  }catch(e){toastMsg('مقدرتش أجهز التجربة: '+((e&&e.message)||e))}
+}
 function qshDiag(){
   var host='http://127.0.0.1:9111';
   modalBox('<h3 style="margin:0 0 8px">تشخيص الطباعة</h3><div id="dgBox" class="note">بيتحقق من البريدج على الجهاز…</div>');
@@ -1230,7 +1245,7 @@ function viewBranches(){
     api('/rest/v1/rpc/bridge_status',{method:'POST',body:{}}).catch(function(){return []}),
     api('/rest/v1/branches?select=id,close_numbers_visible').catch(function(){return null})
   ]).then(function(r){
-    var bs=r[0]||[],st=r[1]||[],fl=r[2];
+    var bs=r[0]||[],st=r[1]||[],fl=r[2];window.__BR=bs;
     var shown=fl?(fl.some(function(x){return x.close_numbers_visible===true})):null;
     var bst={};st.forEach(function(x){bst[x.branch_id]=x});
     var h=(UF.msg?'<div class="msg">'+esc(UF.msg)+'</div>':'');UF.msg='';
@@ -1263,7 +1278,11 @@ function viewBranches(){
         }else{
           dev='<b style="color:#c00">مش متصل</b><br><small style="opacity:.7">آخر ظهور: '+esc(ago)+'</small>';
         }
-        if(s2.last_error)dev+='<br><small style="color:#c00;opacity:.85">'+esc(String(s2.last_error).slice(0,45))+'</small>';
+        if(s2.last_error)dev+='<br><small style="color:#c00;opacity:.85">'+esc(String(s2.last_error).slice(0,60))+'</small>';
+      }
+      {
+        var _kb=String(b.kitchen_name||'').trim();
+        dev+='<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="mini" type="button" data-tp="'+esc(b.id)+'|cashier">اطبع تجربة كاشير</button>'+(_kb?'<button class="mini" type="button" data-tp="'+esc(b.id)+'|kitchen">اطبع تجربة مطبخ</button>':'')+'</div>';
       }
       h+='<tr><td><b>'+esc(b.name_ar)+'</b></td><td dir="ltr" style="font-size:13px;opacity:.8">'+esc(b.code)+'</td>'+
         '<td style="font-size:13.5px">'+esc(b.address_ar||'—')+'</td><td dir="ltr" style="font-size:13.5px">'+esc(b.phone||'—')+'</td>'+
@@ -1304,6 +1323,7 @@ function viewBranches(){
       btn.onclick=function(){editBranch(bs.filter(function(x){return x.id===btn.getAttribute('data-ed')})[0])};
     });
     if($('bDiag'))$('bDiag').onclick=function(){qshDiag()};
+  Array.prototype.forEach.call(document.querySelectorAll('[data-tp]'),function(x){x.onclick=function(){var p=String(x.getAttribute('data-tp')).split('|');qshTestPrint(p[0],p[1])}});
   if($('bNewBr'))$('bNewBr').onclick=function(){setTab('newbranch');viewNewBranch()};
     Array.prototype.forEach.call(document.querySelectorAll('[data-tp]'),function(x){x.onclick=function(){
         var bid=x.getAttribute('data-tp'),k=x.getAttribute('data-tpk'),lbl=x.textContent;
