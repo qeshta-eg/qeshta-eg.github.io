@@ -288,7 +288,7 @@ label,.note{font-weight:400!important;font-size:12.5px!important;line-height:1.6
 #smCards>div{width:100%}
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-24.2837";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-24.2838";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:10px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <button type=\"button\" id=\"qshNewBtn\" style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border:0;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px\">تحديث</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshForceUpdate(v)}}catch(e){}}function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD||!qshNewer(v,QSH_APP_BUILD))return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v){newVerBanner(v);return}hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
@@ -2921,6 +2921,24 @@ function viewPaper(){
   body('<h2 style="margin-top:0">ورق ناقص</h2><div class="note" style="margin-bottom:12px">كل ورقة فشلت في الطباعة من بداية يوم العمل (9 الصبح). دوس «أعد الطباعة» بعد ما تتأكد إن الطابعة شغالة.</div><div id="ppList" class="note">بيحمّل…</div>');
   paperLoad();
 }
+function posResetNumbers(){
+  var b=(window.DC&&DC.branch)||'';
+  if(!b){toastMsg('اختار الفرع الأول');return}
+  modalBox('<h3 style="margin:0 0 8px">تصفير أرقام الطلبات</h3>'+
+   '<div class="note" style="margin-bottom:12px">هيبدأ <b>الرقم المرجعي</b> و<b>رقم النداء</b> من <b>1</b>.<br>الطلبات القديمة والتقارير <b>مش هتتمسح</b> — العدادات بس.</div>'+
+   '<label>باسورد المالك</label><input id="rnPin" type="password" dir="ltr" autocomplete="off" style="width:100%;padding:11px;border:1.5px solid #d5e3e2;border-radius:10px;font-family:inherit;margin:6px 0 12px">'+
+   '<div id="rnMsg" class="note" style="color:#b3261e"></div>'+
+   '<div style="display:flex;gap:8px;margin-top:8px"><button class="mini" id="rnGo" style="background:#b3261e;border-color:#b3261e;color:#fff">صفّر الأرقام</button><button class="mini" id="rnNo">إلغاء</button></div>');
+  if($('rnNo'))$('rnNo').onclick=function(){closeModal(true)};
+  if($('rnGo'))$('rnGo').onclick=function(){
+    var btn=this,pin=($('rnPin').value||'').trim(),m=$('rnMsg');
+    if(pin.length<4){m.textContent='اكتب باسورد المالك';return}
+    btn.disabled=true;btn.textContent='بيصفّر…';
+    api('/rest/v1/rpc/pos_reset_numbers',{method:'POST',body:{p_branch:b,p_pin:pin}}).then(function(){
+      closeModal(true);toastMsg('تم — الرقم الجاي 1');
+    }).catch(function(e){btn.disabled=false;btn.textContent='صفّر الأرقام';m.textContent=arErr(e)});
+  };
+}
 function viewDayClose(){
   if(!canDayClose()){body('<div class="err">إقفال اليوم للمحاسب أو المالك بس.</div>');return}
   body('<h2 style="margin-top:0">إقفال اليوم</h2><div class="note">بيحمّل…</div>');
@@ -2935,7 +2953,7 @@ function drawDayClose(){
   var h='<h2 style="margin-top:0">إقفال اليوم</h2>';
   h+='<div class="note">إقفال اليوم بيقفل يوم الفرع ويطبع تقرير اليوم الكامل على طابعة الفرع. لازم كل ورديات الفرع تكون مقفولة.</div>';
   h+='<div class="ofilter"><input type="date" id="dcDay" value="'+(DC.day||dcToday())+'" style="padding:8px;border:1.5px solid #d5e3e2;border-radius:10px;font-family:inherit">'+'<select id="dcBr">'+DC.brs.map(function(b){return '<option value="'+b.id+'"'+(DC.branch===b.id?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join('')+'</select>'+
-     '<button class="mini" id="dcLoad">تحديث</button><button class="mini" id="dcPrint">اطبع التقرير</button><button class="mini" id="dcGo" style="background:#0b4a4f;border-color:#0b4a4f;color:#fff">إقفال اليوم وطبع التقرير</button></div>';
+     '<button class="mini" id="dcLoad">تحديث</button><button class="mini" id="dcPrint">اطبع التقرير</button><button class="mini" id="dcGo" style="background:#0b4a4f;border-color:#0b4a4f;color:#fff">إقفال اليوم وطبع التقرير</button>'+(S.prof&&S.prof.role==='owner'?'<button class="mini" id="dcReset">تصفير أرقام الطلبات</button>':'')+'</div>';
   h+='<div id="dcState"></div><div id="dcBox"><div class="note">بيحمّل أرقام اليوم…</div></div>';
   body(h);
   if($('dcBr'))$('dcBr').onchange=function(){DC.branch=this.value;loadDayClose()};
@@ -2943,6 +2961,7 @@ function drawDayClose(){
   if($('dcLoad'))$('dcLoad').onclick=function(){loadDayClose()};
   if($('dcPrint'))$('dcPrint').onclick=function(){dcPrintOnly()};
   if($('dcGo'))$('dcGo').onclick=doDayClose;
+  if($('dcReset'))$('dcReset').onclick=posResetNumbers;
   loadDayClose();
 }
 function loadDayClose(){
