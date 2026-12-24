@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2812">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2813">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -332,6 +332,7 @@ function navClose(){document.body.classList.remove('navopen')}
 function setTab(k){
   if(k!==S.tab){scrollSave()}
   S.tab=k;
+  try{refreshPerms()}catch(e){}
   try{history.replaceState(null,'','#'+k)}catch(e){}
   try{localStorage.setItem('qeshta.tab',k)}catch(e){}
 }
@@ -936,6 +937,7 @@ var PERMS=[
   ['refund','مرتجع على فاتورة (بباسورد المدير)'],
   ['reports','تقارير فرعه'],
   ['allreports','تقارير كل الفروع'],
+  ['stock','المخزون (إضافة وتعديل كميات فرعه)'],
   ['items','الأصناف والأسعار'],
   ['offers','العروض والإشعارات'],
   ['customers','العملاء وأرقامهم'],
@@ -943,14 +945,14 @@ var PERMS=[
   ['attendance','الحضور والانصراف'],
   ['manager','مدير فرع — يقفل الوردية والعهدة واليوم بباسورده']
 ];
-var DEFPERMS={orders:true,cashier:true,shift:true,refund:false,reports:false,allreports:false,items:false,offers:false,customers:false,callcenter:false,attendance:false,manager:false};
+var DEFPERMS={orders:true,cashier:true,shift:true,refund:false,reports:false,allreports:false,stock:false,items:false,offers:false,customers:false,callcenter:false,attendance:false,manager:false};
 var ALLPERMS={};PERMS.forEach(function(x){ALLPERMS[x[0]]=true});
 var TABPERM={home:'reports',reports:'reports',repsales:'reports',repstock:'reports',repbiz:'reports',repanalytics:'reports',shifts:'reports',visits:'reports',social:'reports',
   orders:'orders',customers:'customers',call:'callcenter',
   menu:'items',menusubs:'items',menuprd:'items',offers:'offers',puzzle:'offers',notif:'offers',
   attend:'attendance',attendadm:'allreports',
   users:'allreports',branches:'allreports',bset:'allreports',cart:'allreports',drivers:'allreports',ratings:'allreports',branchdata:'allreports',
-  summary:'reports',inventory:'items',store:'allreports'};
+  summary:'reports',inventory:'stock',store:'allreports'};
 function permsOf(p){
   p=p||S.prof||{};
   if(p.role==='owner')return ALLPERMS;
@@ -2706,8 +2708,73 @@ function viewCallCenter(host){
     if(sel)sel.onchange=function(){CCB.br=sel.value||'';viewCallCenter(host)};
   }).catch(function(e){host.innerHTML='<div class="err">مش قادر أقرا بيانات مركز الاتصال دلوقتي، جرّب تحديث.</div>'});
 }
+var _permT=0;
+function refreshPerms(){
+  if(Date.now()-_permT<4000)return;
+  _permT=Date.now();
+  var old=JSON.stringify(S_PERMS||{});
+  try{loadPerms().then(function(){if(JSON.stringify(S_PERMS||{})!==old&&typeof render==='function'){try{render()}catch(e){}}}).catch(function(){})}catch(e){}
+}
+var STOCK_ROWS=[];
 function viewInventory(){
-  body('<h2 style="margin-top:0">المخزون</h2><div class="note">لسه فاضي — قولّي فيه إيه</div>');
+  var isOwn=S.prof&&(S.prof.role==='owner'||S.prof.role==='admin');
+  if(!isOwn&&!can('stock')){body('<div class="err">مالكش صلاحية المخزون — كلّم المالك يفعّلها لك من «المستخدمين».</div>');return}
+  body('<h2 style="margin-top:0">المخزون</h2><div class="note">بيحمّل…</div>');
+  loadStock();
+}
+function loadStock(){
+  return api('/rest/v1/rpc/pos_stock_list',{method:'POST',body:{}}).then(function(rows){
+    STOCK_ROWS=(rows||[]).slice();drawStock();
+  }).catch(function(e){body('<h2 style="margin-top:0">المخزون</h2><div class="err">'+esc(arErr(e))+'</div>')});
+}
+function stockUnitAr(u){return u==='kilo'?'كيلو':(u==='piece'?'قطعة':(u||'—'))}
+function drawStock(){
+  var isOwn=S.prof&&(S.prof.role==='owner'||S.prof.role==='admin');
+  var lows=STOCK_ROWS.filter(function(x){return x.low});
+  var h='<h2 style="margin-top:0">المخزون</h2>';
+  h+='<div class="note">اسم الصنف حر ومش مربوط بأصناف المنيو. الوحدة كيلو أو قطعة. «قرب يخلص» لما الكمية توصل لحد التنبيه أو أقل.</div>';
+  h+='<div style="display:flex;gap:8px;align-items:center;margin:0 0 12px"><button class="btn" id="sAdd" style="margin:0">+ إضافة صنف مخزون</button>'+
+     (lows.length?'<span class="pill" style="background:#fdecea;color:#b3261e;font-weight:800">قرب يخلص: '+lows.length+'</span>':'')+'</div>';
+  if(!STOCK_ROWS.length){h+='<div class="msg">مفيش أصناف مخزون مسجلة لسه. اضغط «+ إضافة صنف مخزون».</div>'}
+  else{
+    var groups={},order=[];
+    STOCK_ROWS.forEach(function(x){var k=x.branch_id||'';if(!groups[k]){groups[k]={name:x.branch||'—',rows:[]};order.push(k)}groups[k].rows.push(x)});
+    order.forEach(function(k){
+      var g=groups[k];
+      h+='<h3 style="margin:16px 0 6px">'+esc(g.name)+'</h3><div class="scroll"><table><tr><th>الصنف</th><th>الوحدة</th><th>الكمية</th><th>حد التنبيه</th><th>الحالة</th><th></th></tr>';
+      g.rows.forEach(function(x){
+        h+='<tr'+(x.low?' style="background:#fff5f5"':'')+'><td><b>'+esc(x.name)+'</b></td><td>'+esc(stockUnitAr(x.unit))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.qty))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.min_qty))+'</td><td>'+(x.low?'<span class="pill" style="background:#fdecea;color:#b3261e;font-weight:800">قرب يخلص</span>':'<span class="pill" style="background:#e8f5ee;color:#0a7a3d">تمام</span>')+'</td><td><button class="mini" data-stk="'+x.id+'">تعديل</button></td></tr>';
+      });
+      h+='</table></div>';
+    });
+  }
+  body(h);
+  if($('sAdd'))$('sAdd').onclick=function(){stockForm(null)};
+  Array.prototype.forEach.call(document.querySelectorAll('[data-stk]'),function(b){b.onclick=function(){stockForm(b.getAttribute('data-stk'))}});
+}
+function stockForm(id){
+  var it=null;STOCK_ROWS.forEach(function(x){if(id&&x.id===id)it=x});
+  var h='<h2 style="margin-top:0">'+(it?'تعديل: '+esc(it.name):'إضافة صنف مخزون')+'</h2>'+
+    '<label>اسم الصنف</label><input id="sN" value="'+esc(it?it.name:'')+'" placeholder="مثال: كنافة / سمن / بسبوسة">'+
+    '<label>الوحدة</label><select id="sU"><option value="kilo"'+(it&&it.unit==='kilo'?' selected':'')+'>كيلو</option><option value="piece"'+((!it||it.unit==='piece')?' selected':'')+'>قطعة</option></select>'+
+    '<label>الكمية الحالية</label><input id="sQ" type="number" inputmode="decimal" min="0" step="0.25" dir="ltr" value="'+esc(it?nf(it.qty):'0')+'">'+
+    '<label>حد التنبيه</label><input id="sM" type="number" inputmode="decimal" min="0" step="0.25" dir="ltr" value="'+esc(it?nf(it.min_qty):'0')+'">'+
+    '<div class="note">لما الكمية توصل لحد التنبيه أو أقل، الصنف يتعلّم «قرب يخلص».</div>'+
+    '<div id="sErr" class="err hide"></div>'+
+    '<button class="btn" id="sSave">احفظ</button><button class="btn sec" id="sCancel" style="margin-top:8px">إلغاء</button>';
+  modal(h);
+  $('sCancel').onclick=closeModal;
+  $('sSave').onclick=function(){
+    var b=this,x=$('sErr');x.classList.add('hide');
+    var nm=$('sN').value.trim(),un=$('sU').value,q=parseFloat($('sQ').value),mn=parseFloat($('sM').value);
+    if(nm.length<2){x.textContent='اكتب اسم الصنف';x.classList.remove('hide');return}
+    if(isNaN(q)||q<0){x.textContent='الكمية لازم رقم صفر أو أكتر';x.classList.remove('hide');return}
+    if(isNaN(mn)||mn<0){x.textContent='حد التنبيه لازم رقم صفر أو أكتر';x.classList.remove('hide');return}
+    b.disabled=true;b.textContent='بيحفظ...';
+    api('/rest/v1/rpc/pos_stock_save',{method:'POST',body:{p_id:(it?it.id:null),p_name:nm,p_unit:un,p_qty:q,p_min:mn}})
+      .then(function(){closeModal();loadStock()})
+      .catch(function(e){b.disabled=false;b.textContent='احفظ';x.textContent=arErr(e);x.classList.remove('hide')});
+  };
 }
 function viewStore(){
   body('<h2 style="margin-top:0">متجر التطبيقات</h2><div class="note">لسه فاضي — قولّي فيه إيه</div>');
