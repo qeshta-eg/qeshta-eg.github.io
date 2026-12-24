@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2826">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2827">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -3014,8 +3014,10 @@ function stockPaste(){
     '<label>القائمة</label><textarea id="pT" rows="10" dir="rtl" style="width:100%;font-family:inherit;font-size:15px;padding:10px;border:1px solid #ccc;border-radius:10px"></textarea>'+
     '<div id="pErr" class="err hide"></div>'+
     '<button class="btn" id="pPrev" style="margin-top:10px">معاينة</button>'+
+    '<button class="btn sec" id="pCancel" style="margin-top:10px">إلغاء</button>'+
     '<div id="pOut" style="margin-top:12px"></div>';
   modal(h);
+  if($('pCancel'))$('pCancel').onclick=function(){closeModal(true)};
   $('pPrev').onclick=function(){
     var def=$('pU').value, rows=[], bad=0;
     String($('pT').value||'').split(/\r?\n/).forEach(function(l){
@@ -4554,13 +4556,17 @@ function modal(html){
   m.innerHTML='<div class="mdlcard"><button type="button" class="mdlx" aria-label="إغلاق" onclick="closeModal()">\u00d7</button>'+html+'</div>';
   m.classList.remove('hide');
   MDL_DIRTY=false;
+  m.onclick=function(e){if(e.target===m)closeModal(true)};
+  if(!window.__mdlKeys){window.__mdlKeys=true;
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'||e.key==='Esc'){var mm=$('mdl');if(mm&&!mm.classList.contains('hide'))closeModal(true)}});
+  }
   try{var c=m.querySelector('.mdlcard');
     if(c){var mark=function(){MDL_DIRTY=true};c.addEventListener('input',mark,true);c.addEventListener('change',mark,true)}
   }catch(e){}
 }
 function closeModal(force){
   var m=$('mdl');if(!m)return;
-  if(force!==true&&MDL_DIRTY){if(!confirm('فيه تعديلات مش محفوظة — متأكد إنك عايز تقفل؟'))return}
+  if(force!==true&&MDL_DIRTY){var okc=true;try{okc=confirm('فيه تعديلات مش محفوظة — متأكد إنك عايز تقفل؟')}catch(e){okc=true}if(!okc)return}
   m.classList.add('hide');m.innerHTML='';MDL_DIRTY=false;
 }
 function itemPhoto(i){return i.image_url||''}
