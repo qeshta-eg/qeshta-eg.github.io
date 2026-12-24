@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-24.4586';
+var QSH_BUILD='2026-12-24.4587';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -2663,6 +2663,7 @@ function noPinBox(what){
     };
   });
 }
+function askSelfPw(o){o=o||{};var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';ov.innerHTML='<div style="background:#fff;border-radius:16px;padding:18px;max-width:420px;width:100%;text-align:right;direction:rtl"><h3 style="margin:0 0 8px">'+esc(o.title||'باسوردك')+'</h3>'+(o.sub?'<div class="note" style="margin:0 0 8px">'+esc(o.sub)+'</div>':'')+'<input id="qspw" type="password" autocomplete="off" dir="ltr" style="width:100%;border:1.5px solid #e2e8e7;border-radius:12px;padding:12px;font-size:18px;margin:0 0 8px"><div id="qspwE" style="color:#c00;font-weight:700;font-size:14px;min-height:18px;margin-bottom:6px"></div><div style="display:flex;gap:8px"><button class="btn" id="qspwGo" type="button" style="flex:2">'+esc(o.ok||'تأكيد')+'</button><button class="btn sec" id="qspwX" type="button" style="flex:1">إلغاء</button></div></div>';document.body.appendChild(ov);var inp=ov.querySelector('#qspw');setTimeout(function(){try{inp.focus()}catch(e){}},120);function shut(){try{document.body.removeChild(ov)}catch(e){}}ov.querySelector('#qspwX').onclick=shut;ov.querySelector('#qspwGo').onclick=function(){var val=(inp.value||'').trim();if(!val){ov.querySelector('#qspwE').textContent='اكتب باسوردك';return}shut();o.onOk(val)};inp.onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();ov.querySelector('#qspwGo').click()}}}
 function askPin(opts){
   opts=opts||{};
   api('/rest/v1/rpc/pos_pin_is_set',{method:'POST',body:{}}).then(function(ok){
@@ -2822,7 +2823,7 @@ function viewShift(){
         Array.prototype.forEach.call(box.querySelectorAll('[data-oth]'),function(b){
           b.onclick=function(){
             var id=b.getAttribute('data-oth');
-            askPin({title:'قفل وردية كاشير تاني',what:'تقفل وردية كاشير تاني',sub:'باسورد مدير الفرع مطلوب عشان تقفل وردية حد تاني.',ok:'قفل الوردية',onOk:function(pin){
+            askSelfPw({title:'باسوردك',sub:'هتقفل وردية كاشير تاني — اكتب باسورد حسابك.',ok:'قفل الوردية',onOk:function(pin){
               api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:id,p_closing_cash:null,p_notes:null,p_pin:pin}})
                 .then(function(){toastMsg('الوردية اتقفلت');viewShift()})
                 .catch(function(e){toastMsg(arErr(e))});
@@ -2935,14 +2936,15 @@ function viewShift(){
         };
       }).catch(function(e){toastMsg(arErr(e))});
     };
-    if($('bDay'))$('bDay').onclick=function(){posDayClose(this,($('cn')?$('cn').value:'')||null)};
+    if($('bDay'))$('bDay').onclick=function(){var _b=this;askSelfPw({title:'باسوردك',sub:'إقفال اليوم هيتسجل باسمك.',ok:'اقفل اليوم',onOk:function(pw){posDayClose(_b,pw)}})};
     var bCloseEl=$('bClose');
-    if(bCloseEl)bCloseEl.onclick=function(){
+    if(bCloseEl)bCloseEl.onclick=function(){askSelfPw({title:'باسوردك',sub:'الوردية هتتقفل باسمك — اكتب باسورد حسابك.',ok:'اقفل الوردية',onOk:function(pw){window.__qshPw=pw;__qshDoClose();}});};
+    function __qshDoClose(){
       if(!confirm('تقفل الوردية دلوقتي؟ بعد القفل مش هيتعدل.'))return;
       var v=$('cc').value,nt=$('cn').value||'';
       (function(pin){
         var b=$('bClose');if(b){b.disabled=true;b.textContent='...'}
-        api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:s.shift_id,p_closing_cash:v===''?null:parseFloat(v),p_notes:nt||null,p_pin:null}})
+        api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:s.shift_id,p_closing_cash:v===''?null:parseFloat(v),p_notes:nt||null,p_pin:(window.__qshPw||'')}})
           .then(function(r){
             var cnt=(v===''?null:parseFloat(v));
             try{closedClear();dayClear()}catch(e){}
@@ -3437,7 +3439,7 @@ function viewDayClose(){
     Array.prototype.forEach.call(document.querySelectorAll('[data-close]'),function(x){
       x.onclick=function(){
         var bid=x.getAttribute('data-close');
-        askPin({title:'إقفال اليوم',what:'تقفل يوم الفرع',sub:'باسورد مدير الفرع مطلوب عشان اليوم يتقفل ويتطبع تقريره.',ok:'اقفل اليوم',onOk:function(pin){
+        askSelfPw({title:'باسوردك',sub:'إقفال اليوم هيتسجل باسمك.',ok:'اقفل اليوم',onOk:function(pin){
           x.disabled=true;x.textContent='بيقفل...';
           api('/rest/v1/rpc/pos_day_close',{method:'POST',body:{p_pin:pin,p_notes:null,p_branch:bid}})
             .then(function(dd){try{printDayReport(dd,0,bid)}catch(e){};toastMsg('اليوم اتقفل والتقرير راح للطابعة');viewDayClose()})
