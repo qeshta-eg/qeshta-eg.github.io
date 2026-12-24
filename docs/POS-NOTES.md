@@ -28,3 +28,19 @@
 - keep-alive كل 45 ثانية عشان الطابعة ما تدخلش sleep.
 - `1905 The specified printer has been deleted` = ويندوز نفسه رافض الكيو → Restart لخدمة Print Spooler ثم Test Page.
 - تفاصيل التشخيص: `http://127.0.0.1:9111/diag`
+
+## أمان جداول النسخ الاحتياطي (فحص 24/12 11:38 م)
+الفحص بالميتاداتا بس (مفيش قراءة صفوف): `pg_class.relrowsecurity` + `pg_policies` + `has_table_privilege`.
+
+| الجدول | RLS | Policies | anon SELECT | authenticated SELECT |
+|---|---|---|---|---|
+| `pos_snap_20261224` | مفعّل (اتفعّل النهاردة — كان مقفول) | 0 | لا | لا |
+| `pos_snap_20261224_b2` | مفعّل | 0 | لا | لا |
+| `pos_clear_backups` | مفعّل | 0 | لا | لا |
+| `pos_branch_numbers` | مفعّل | 0 | لا | لا |
+| `pos_number_resets` | مفعّل | 0 | لا | لا |
+| `pos_bridge_status` | مفعّل | 1 (قراءة للمستخدم المسجّل) | لا | **آه** |
+
+- كل جداول النسخ: مفيش أي صلاحية لـanon أو authenticated + RLS شغال بدون policies = **مقفولة تمامًا على الـAPI**، ومقروءة من SQL editor (postgres) بس.
+- **باج اتصلح:** `pos_bridge_status` كان عليه policy بس **من غير GRANT**، فالداشبورد ما كانش يقدر يقرا — وده اللي كان بيخلي كل الفروع «غير متصل». اتعمل `grant select to authenticated` (الجدول مفيهوش بيانات عملاء: branch_id/IP/حالة).
+- مفيش snapshot اتمسح. المسح لما زيزو يقول بس.
