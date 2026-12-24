@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2817">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2818">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -946,6 +946,35 @@ var PERMS=[
   ['attendance','الحضور والانصراف'],
   ['manager','مدير فرع — يقفل الوردية والعهدة واليوم بباسورده']
 ];
+var ROLES=[
+ ['branchmgr','مدير فرع',{orders:true,cashier:true,shift:true,refund:true,reports:true,stock:true,manager:true}],
+ ['cashier','كاشير',{orders:true,cashier:true,shift:true}],
+ ['stock','مخزن',{stock:true}],
+ ['accountant','محاسب',{dayclose:true,orders:true,allreports:true,reports:true,stock:true,customers:true}],
+ ['admin','إداري',{orders:true,reports:true,allreports:true,items:true,offers:true,customers:true,attendance:true,stock:true}],
+ ['callcenter','كول سنتر',{callcenter:true,orders:true,customers:true}]
+];
+var ROLE_ALLBR={accountant:true,admin:true};
+function roleOfUser(u,pm){
+  if(u&&u.role==='owner')return 'مالك';
+  pm=pm||{};
+  if((u&&u.role==='accountant')||(pm.dayclose&&!pm.cashier))return 'محاسب';
+  if(pm.manager)return 'مدير فرع';
+  if(u&&u.role==='admin')return 'إداري';
+  if(pm.callcenter&&!pm.cashier&&!pm.orders&&!pm.reports)return 'كول سنتر';
+  if(pm.stock&&!pm.cashier&&!pm.orders)return 'مخزن';
+  return 'كاشير';
+}
+function applyRole(pfx,key){
+  var t=null;ROLES.forEach(function(r){if(r[0]===key)t=r[2]});
+  if(!t)return;
+  PERMS.forEach(function(x){var el=document.getElementById(pfx+x[0]);if(el)el.checked=!!t[x[0]]});
+  var allId=(pfx==='e_'?'eBall':'uBall'), boxCls=(pfx==='e_'?'.eBx2':'.uBx');
+  if(ROLE_ALLBR[key]&&document.getElementById(allId)){
+    document.getElementById(allId).checked=true;
+    [].slice.call(document.querySelectorAll(boxCls)).forEach(function(x){x.checked=false;x.disabled=true});
+  }
+}
 var DEFPERMS={orders:true,cashier:true,shift:true,refund:false,reports:false,allreports:false,stock:false,dayclose:false,items:false,offers:false,customers:false,callcenter:false,attendance:false,manager:false};
 var ALLPERMS={};PERMS.forEach(function(x){ALLPERMS[x[0]]=true});
 var TABPERM={home:'reports',reports:'reports',repsales:'reports',repstock:'reports',repbiz:'reports',repanalytics:'reports',shifts:'reports',visits:'reports',social:'reports',
@@ -2169,7 +2198,8 @@ function viewUsers(){
     h+='<div class="note">علّم على اللي الشخص ده يشوفه. اللي مش متعلّم مش هيظهر له خالص، ولا في الكاشير ولا في الداشبورد.</div>';
     var row=function(u){
       var del=(u.role==='owner'||u.id===S.sess.uid)?'':'<button type="button" class="mini" data-purg="'+u.id+'" style="background:#dc2626;border-color:#dc2626;color:#fff;white-space:nowrap;margin-inline-start:6px">حذف</button>';
-      var rl=u.role==='accountant'?'<span class="pill" style="background:#eef4ff;color:#1e3a8a">محاسب</span>':(u.role==='owner'?'<span class="pill" style="background:#eef4ff;color:#1e3a8a">مالك</span>':'');
+      var rn=roleOfUser(u,pOf(u));
+      var rl='<span class="pill" style="background:#eef4ff;color:#1e3a8a">'+esc(rn)+'</span>';
       return '<div style="display:flex;gap:6px;align-items:center;margin:0 0 6px">'+
         '<button type="button" class="urow" data-open="'+u.id+'" style="flex:1;min-width:0;margin:0"><span class="unm">'+esc(u.full_name||u.username)+'</span><span class="uun" dir="ltr">'+esc(u.username||'')+'</span>'+rl+'<span class="pill '+(u.active?'o':'c')+'">'+(u.active?'نشط':'موقوف')+'</span></button>'+del+'</div>';
     };
@@ -2181,6 +2211,7 @@ function viewUsers(){
       '<div class="bg2"><div><label>اسم المستخدم</label><input id="uE" dir="ltr" autocapitalize="none" spellcheck="false"></div>'+
       '</div><label style="margin-top:10px">الفروع</label><div class="brchk">'+'<label class="brl"><input type="checkbox" id="uBall" style="width:20px;height:20px;min-height:0"> كل الفروع</label>'+br.map(function(b){return '<label class="brl"><input type="checkbox" class="uBx" value="'+b.id+'" style="width:20px;height:20px;min-height:0"> '+esc(b.name_ar)+'</label>'}).join('')+'</div>'+
       '<label>كلمة السر (٨ حروف على الأقل)</label><div style="display:flex;gap:8px;align-items:center"><input id="uP" type="password" dir="ltr" autocomplete="new-password" style="flex:1"><button type="button" class="mini" id="uPeye" style="white-space:nowrap">إظهار</button></div>'+
+      '<label style="margin-top:14px">الدور</label><select id="uRole">'+ROLES.map(function(r){return '<option value="'+r[0]+'"'+(r[0]==='cashier'?' selected':'')+'>'+r[1]+'</option>'}).join('')+'</select>'+
       '<label style="margin-top:14px">الصلاحيات</label><div class="note">الافتراضي للموظف الجديد: طلبات فرعه + الكاشير + فتح وقفل الشيفت. علّم على اللي عايز تديهوله زيادة.<br>المحاسب: علّم «إغلاق اليوم» + «الطلبات» + «تقارير كل الفروع»، واقفل «الكاشير».</div>'+boxes('n_',DEFPERMS)+
       '<div id="serr" class="err hide"></div><button class="btn" id="uSave">أضف المستخدم</button></div>';
     body(h);
@@ -2221,6 +2252,7 @@ function viewUsers(){
     var openAdd=function(){
       modal('<h2 style="margin-top:0">إضافة مستخدم</h2>'+addForm.replace('<div class="card" style="max-width:640px;margin:18px auto 0">','<div>').replace('<h2 style="margin-top:0">إضافة مستخدم</h2>',''));
       if($('uBall'))$('uBall').onchange=function(){var on=this.checked;[].slice.call(document.querySelectorAll('.uBx')).forEach(function(x){x.checked=false;x.disabled=on})};
+      if($('uRole'))$('uRole').onchange=function(){applyRole('n_',this.value)};
       $('uPeye').onclick=function(){var i=$('uP'),s2=i.type==='password';i.type=s2?'text':'password';this.textContent=s2?'إخفاء':'إظهار'};
       $('uSave').onclick=function(){
       var b=this,x=$('serr');x.classList.add('hide');
@@ -2284,6 +2316,7 @@ function editUser(u,br,PERMS,pOf,roleFor,boxes,readBoxes){
     '<div><label>الفروع</label><div class="note" style="margin:0">تقدر تختار أكتر من فرع</div></div></div>'+
     '<div class="brchk" id="eBrWrap">'+'<label class="brl"><input type="checkbox" id="eBall" style="width:20px;height:20px;min-height:0"> كل الفروع</label>'+br.map(function(b){var on=(u.branch_ids&&u.branch_ids.length)?(u.branch_ids.indexOf(b.id)>=0):(u.branch_id===b.id);return '<label class="brl"><input type="checkbox" class="eBx2" value="'+b.id+'"'+(on?' checked':'')+' style="width:20px;height:20px;min-height:0"> '+esc(b.name_ar)+'</label>'}).join('')+'</div>'+
     '<label>كلمة سر جديدة (سيبها فاضية لو مش هتغيرها)</label><div style="display:flex;gap:8px;align-items:center"><input id="eP" type="password" dir="ltr" autocomplete="new-password" style="flex:1"><button type="button" class="mini" id="eEye" style="white-space:nowrap">إظهار</button></div>'+
+    '<label style="margin-top:14px">الدور</label><select id="eRole">'+ROLES.map(function(r){return '<option value="'+r[0]+'"'+(roleOfUser(u,pm)===r[1]?' selected':'')+'>'+r[1]+'</option>'}).join('')+'</select>'+
     '<label style="margin-top:14px">الصلاحيات</label><div class="note">المحاسب: لازم «إغلاق اليوم» تكون متعلّمة و«الكاشير» مش متعلّمة، غير كده الحساب يفضل كاشير ومش هيشوف تاب إقفال اليوم.</div>'+boxes('e_',pm)+
     '<label>الحالة</label><select id="eA"><option value="true"'+(u.active?' selected':'')+'>شغال</option><option value="false"'+(!u.active?' selected':'')+'>موقوف</option></select>'+
     '<div id="eErr" class="err hide"></div>'+
@@ -2292,6 +2325,7 @@ function editUser(u,br,PERMS,pOf,roleFor,boxes,readBoxes){
   $('eCancel').onclick=closeModal;
   $('eEye').onclick=function(){var i=$('eP'),s2=i.type==='password';i.type=s2?'text':'password';this.textContent=s2?'إخفاء':'إظهار'};
   if($('eBall'))$('eBall').onchange=function(){var on=this.checked;[].slice.call(document.querySelectorAll('.eBx2')).forEach(function(x){x.checked=on;x.disabled=on})};
+  if($('eRole'))$('eRole').onchange=function(){applyRole('e_',this.value)};
   $('eSave').onclick=function(){
     var b=this,x=$('eErr');x.classList.add('hide');
     var nm=$('eN').value.trim(),pw=$('eP').value,pm2=readBoxes('e_'),act=$('eA').value==='true';
