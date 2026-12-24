@@ -232,18 +232,12 @@ function Resolve-Queue {
   $norm = Normalize-QueueName $Want
   $hits = @($list | Where-Object { (Normalize-QueueName $_.Name) -eq $norm })
   if ($hits.Count -eq 0) {
-    $hits = @($list | Where-Object { (Normalize-QueueName $_.Name).Contains($norm) -or $norm.Contains((Normalize-QueueName $_.Name)) })
-  }
-  if ($hits.Count -eq 0) {
-    Log-Line ("no printer matched '" + $Want + "' - keeping configured name")
+    $names = (($list | ForEach-Object { [string]$_.Name }) -join ', ')
+    Log-Line ("NO EXACT MATCH for '" + $Want + "' - refusing to substitute another printer. installed: " + $names)
     return $Want
   }
   $choice = $hits[0]
-  if ($hits.Count -gt 1) {
-    $generic = @($hits | Where-Object { ([string]$_.Driver) -match "Generic" -and ([string]$_.Driver) -match "Text" })
-    if ($generic.Count -gt 0) { $choice = $generic[0] }
-  }
-  Log-Line ("resolved queue '" + $Want + "' -> '" + $choice.Name + "' (driver '" + $choice.Driver + "', matches=" + $hits.Count + ")")
+  Log-Line ("resolved queue '" + $Want + "' -> '" + $choice.Name + "' (driver '" + $choice.Driver + "')")
   return [string]$choice.Name
 }
 
@@ -541,12 +535,32 @@ function Test-Tcp {
   }
 }
 
+function Get-PrinterNames {
+  $list = Get-PrinterList
+  $out = @()
+  foreach ($p in $list) { $n = [string]$p.Name; if ($n -ne "") { $out = $out + $n } }
+  return $out
+}
+
+function JStr {
+  param([string]$s)
+  return (ConvertTo-Json -InputObject ([string]$s) -Compress)
+}
+
 function Send-Beat {
   param([string]$Branch, [string]$Ip, [bool]$Ok, [string]$Err)
   if (-not $script:Cfg) { return }
   if ($Branch -eq "") { return }
   try {
-    $payload = @{ p_branch = $Branch; p_ip = $Ip; p_ok = $Ok; p_error = $Err } | ConvertTo-Json -Compress
+    $names = @(Get-PrinterNames)
+    $hostName = ""
+    try { $hostName = [string]$env:COMPUTERNAME } catch { $hostName = "" }
+    $parts = @()
+    foreach ($n in $names) { $parts = $parts + (JStr $n) }
+    $pj = "[" + ($parts -join ",") + "]"
+    $okJson = "false"
+    if ($Ok) { $okJson = "true" }
+    $payload = '{"p_branch":"' + $Branch + '","p_ip":' + (JStr $Ip) + ',"p_ok":' + $okJson + ',"p_error":' + (JStr $Err) + ',"p_printers":' + $pj + ',"p_host":' + (JStr $hostName) + '}'
     Invoke-RestMethod -Uri ($script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_bridge_beat') -Method Post -Body $payload -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 10 | Out-Null
   } catch { }
 }
@@ -896,7 +910,7 @@ while ($true) {
       Poll-Orders
       $hb = 0.0
       try { $hb = ((Get-Date) - $script:LastBeat).TotalSeconds } catch { $hb = 9999.0 }
-      if ($hb -ge 1800.0) {
+      if ($hb -ge 120.0) {
         $script:LastBeat = Get-Date
         $ipShow = First-PrinterIp
         if ($ipShow -eq "") { $ipShow = "queue " + $script:ResolvedQueue }
@@ -909,6 +923,8 @@ while ($true) {
             $te = Test-Tcp $ip2 9100
             if ($te -eq "") { Send-Beat ([string]$br2) $ip2 $true "" }
             else { Send-Beat ([string]$br2) $ip2 $false ("9100: " + $te) }
+          } else {
+            Send-Beat ([string]$br2) "" $true ""
           }
         }
       }
