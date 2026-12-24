@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4575">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4576">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -3144,9 +3144,8 @@ function methodLines(bym,sz){
   var out=[];
   var ord=[['cash','كاش'],['card','إنستاباي'],['wallet','محفظة'],['instapay','إنستا باي'],['vodafone','فودافون كاش']];
   var seen={};
-  ord.forEach(function(x){var v=Number((bym||{})[x[0]]||0);if(v){seen[x[0]]=1;out.push({t:'lr',a:x[1],l:nf(v)+' ج.م',sz:sz||22})}});
+  ord.forEach(function(x,i){var v=Number((bym||{})[x[0]]||0);if(v||i<2){seen[x[0]]=1;out.push({t:'lr',a:x[1],l:nf(v)+' ج.م',sz:sz||22})}});
   Object.keys(bym||{}).forEach(function(k){var v=Number(bym[k]||0);if(!seen[k]&&v)out.push({t:'lr',a:(PAY_AR[k]||k),l:nf(v)+' ج.م',sz:sz||22})});
-  if(!out.length)out.push({t:'lr',a:'كاش',l:nf(0)+' ج.م',sz:sz||22});
   return out;
 }
 function payRows(bym,gross){
