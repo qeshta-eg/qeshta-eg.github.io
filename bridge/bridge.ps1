@@ -200,15 +200,15 @@ function Send-ToTcp {
 function Get-PrinterList {
   $list = @()
   try {
-    $list = @(Get-Printer -ErrorAction Stop | ForEach-Object { New-Object psobject -Property @{ Name = [string]$_.Name; Driver = [string]$_.DriverName } })
+    $list = @(Get-Printer -ErrorAction Stop | ForEach-Object { New-Object psobject -Property @{ Name = [string]$_.Name; Driver = [string]$_.DriverName; Status = [string]$_.PrinterStatus } })
   }
   catch {
     try {
-      $list = @(Get-WmiObject -Class Win32_Printer -ErrorAction Stop | ForEach-Object { New-Object psobject -Property @{ Name = [string]$_.Name; Driver = [string]$_.DriverName } })
+      $list = @(Get-WmiObject -Class Win32_Printer -ErrorAction Stop | ForEach-Object { $st = 'Normal'; try { if ($_.WorkOffline) { $st = 'Offline' } elseif ($_.DetectErrorState) { $st = 'Error' } } catch { $st = 'Normal' }; New-Object psobject -Property @{ Name = [string]$_.Name; Driver = [string]$_.DriverName; Status = $st } })
     }
     catch {
       try {
-        $list = @(Get-CimInstance -ClassName Win32_Printer -ErrorAction Stop | ForEach-Object { New-Object psobject -Property @{ Name = [string]$_.Name; Driver = [string]$_.DriverName } })
+        $list = @(Get-CimInstance -ClassName Win32_Printer -ErrorAction Stop | ForEach-Object { $st = 'Normal'; try { if ($_.WorkOffline) { $st = 'Offline' } elseif ($_.DetectErrorState) { $st = 'Error' } } catch { $st = 'Normal' }; New-Object psobject -Property @{ Name = [string]$_.Name; Driver = [string]$_.DriverName; Status = $st } })
       }
       catch { $list = @() }
     }
@@ -248,6 +248,22 @@ function Resolve-Queue {
   $choice = $hits[0]
   Log-Line ("resolved queue '" + $Want + "' -> '" + $choice.Name + "' (driver '" + $choice.Driver + "')")
   return [string]$choice.Name
+}
+
+function Queue-State {
+  param([string]$Name)
+  if ($Name -eq "") { return "no name" }
+  $list = Get-PrinterList
+  if ($list.Count -eq 0) { return "" }
+  $norm = Normalize-QueueName $Name
+  foreach ($p in $list) {
+    if ((Normalize-QueueName ([string]$p.Name)) -ne $norm) { continue }
+    $st = ""
+    try { $st = [string]$p.Status } catch { $st = "" }
+    if ($st -eq "" -or $st -eq "Normal" -or $st -eq "Idle" -or $st -eq "Printing" -or $st -eq "Unknown" -or $st -eq "0" -or $st -eq "3") { return "" }
+    return $st
+  }
+  return "not installed"
 }
 
 function Pick-LiveQueue {
@@ -785,6 +801,7 @@ function Poll-Jobs {
         $via = "queue"
         if ($kind -eq "drawer") {
           try { Refresh-Queue } catch {}
+          try { $dst = Queue-State ([string]$script:ResolvedQueue); if ($dst -ne "") { Log-Line ("JOB drawer (" + $jid + ") queue '" + $script:ResolvedQueue + "' is '" + $dst + "'") } } catch {}
           if ($ip -ne "") {
             $via = "LAN " + $ip + ":9100"
             $err = Send-ToTcp $ip 9100 $bytes
@@ -820,8 +837,23 @@ function Poll-Jobs {
           if ($qname -ne "") {
             $qres = $qname
             if ($qres -ne $script:ResolvedQueue) { $qres = Resolve-Queue $qname }
-            $via = "queue " + $qres
-            $err = Send-ToQueueName $qres $bytes
+            $qst = ""
+            try { $qst = Queue-State $qres } catch { $qst = "" }
+            $err = ""
+            if ($qst -ne "" -and $ip -ne "") {
+              Log-Line ("JOB " + $kind + " (" + $jid + ") queue '" + $qres + "' is '" + $qst + "' - skipping the queue, LAN " + $ip)
+              $via = "LAN " + $ip + ":9100"
+              $err = Send-ToTcp $ip 9100 $bytes
+              if ($err -ne "") { $err = "queue '" + $qres + "' " + $qst + " | LAN " + $ip + ": " + $err }
+            }
+            elseif ($qst -ne "" -and $ip -eq "") {
+              $via = "queue " + $qres + " (state " + $qst + ")"
+              $err = "queue '" + $qres + "' is " + $qst + " and there is no printer IP to fall back on"
+            }
+            else {
+              $via = "queue " + $qres
+              $err = Send-ToQueueName $qres $bytes
+            }
             if ($err -ne "") {
               Log-Line ("JOB " + $kind + " (" + $jid + ") queue '" + $qres + "' failed: " + $err + " - going straight to LAN")
               try { Refresh-Queue -Force } catch {}
@@ -1169,6 +1201,16 @@ while ($true) {
           if ($v -ne "") { $printerIps += $v }
         }
       }
+      [void]$sb.AppendLine("windows queues:")
+      $qlist = Get-PrinterList
+      if ($qlist.Count -eq 0) { [void]$sb.AppendLine("  (could not read the printer list)") }
+      foreach ($q in $qlist) {
+        $qs = ""
+        try { $qs = [string]$q.Status } catch { $qs = "" }
+        if ($qs -eq "") { $qs = "unknown" }
+        [void]$sb.AppendLine("  " + $q.Name + "  [" + $qs + "]  driver: " + $q.Driver)
+      }
+      [void]$sb.AppendLine("")
       if ($printerIps.Count -eq 0) {
         [void]$sb.AppendLine("printer: no network address configured - the bridge uses the Windows queue")
       }
