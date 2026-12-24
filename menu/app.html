@@ -288,7 +288,7 @@ label,.note{font-weight:400!important;font-size:12.5px!important;line-height:1.6
 #smCards>div{width:100%}
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-24.2844";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-24.2845";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:10px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <button type=\"button\" id=\"qshNewBtn\" style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border:0;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px\">تحديث</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshForceUpdate(v)}}catch(e){}}function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD||!qshNewer(v,QSH_APP_BUILD))return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v){newVerBanner(v);return}hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
@@ -4728,13 +4728,40 @@ function closeModal(force){
   m.classList.add('hide');m.innerHTML='';MDL_DIRTY=false;
 }
 function itemPhoto(i){return i.image_url||''}
+function compressImg(file,maxDim,q){
+  return new Promise(function(res,rej){
+    try{
+      var img=new Image(),url=URL.createObjectURL(file);
+      img.onload=function(){
+        try{
+          var w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+          var sc=Math.min(1,maxDim/Math.max(w,h));
+          var cw=Math.max(1,Math.round(w*sc)),ch=Math.max(1,Math.round(h*sc));
+          var cv=document.createElement('canvas');cv.width=cw;cv.height=ch;
+          var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cw,ch);cx.drawImage(img,0,0,cw,ch);
+          URL.revokeObjectURL(url);
+          cv.toBlob(function(bl){if(bl)res(bl);else rej(new Error('مقدرتش أجهز الصورة'))},'image/jpeg',q);
+        }catch(e){URL.revokeObjectURL(url);rej(e)}
+      };
+      img.onerror=function(){URL.revokeObjectURL(url);rej(new Error('الملف ده مش صورة صالحة'))};
+      img.src=url;
+    }catch(e){rej(e)}
+  });
+}
 function uploadPhoto(itemId,file){
-  var ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
-  var path=itemId+'-'+Date.now()+'.'+ext;
-  return token().then(function(t){
-    return fetch(URL_+'/storage/v1/object/item-photos/'+path,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+t,'content-type':file.type||'application/octet-stream','x-upsert':'true','cache-control':'3600'},body:file}).then(function(r){
-      if(!r.ok)return r.text().then(function(x){throw new Error(x||('HTTP '+r.status))});
-      return URL_+'/storage/v1/object/public/item-photos/'+path;
+  if(!file)return Promise.reject(new Error('مفيش صورة'));
+  if(file.size>12*1024*1024)return Promise.reject(new Error('الصورة كبيرة جدًا (أكبر من 12 ميجا) — صوّرها تاني بجودة أقل'));
+  var ready=compressImg(file,1200,0.8).then(function(bl){return bl.size>1500000?compressImg(file,1000,0.65):bl});
+  return ready.then(function(blob){
+    var path=itemId+'-'+Date.now()+'.jpg';
+    return token().then(function(t){
+      return fetch(URL_+'/storage/v1/object/item-photos/'+path,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+t,'content-type':'image/jpeg','x-upsert':'true','cache-control':'3600'},body:blob}).then(function(r){
+        if(!r.ok)return r.text().then(function(){
+          if(r.status===413)throw new Error('الصورة كبيرة على الرفع — جرّب صورة أصغر');
+          throw new Error('الرفع فشل ('+r.status+') — جرّب تاني');
+        });
+        return URL_+'/storage/v1/object/public/item-photos/'+path;
+      });
     });
   });
 }
@@ -5188,7 +5215,7 @@ function mountDanger(id,items){
     var used=(r||[]).length;
     box.innerHTML='<h2 style="margin-top:22px">حذف الصنف</h2>'+
       '<div class="note">'+(used?'الصنف ده عليه '+used+' مبيعة مسجلة. الحذف بيشيله نهائي من المنيو والكاشير، ومبيعاته القديمة تفضل باسمها في التقارير والإكسل.':'الصنف ده مش عليه أي مبيعات مسجلة، فحذفه مش هيأثر على أي تقرير.')+'</div>'+
-      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn red" id="mDanger">حذف الصنف نهائي</button><button class="btn sec" id="mArch">أرشف بدل الحذف</button></div>';
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="mArch">أرشف بدل الحذف</button><button class="btn sec" id="mDanger" style="border-color:#c0392b;color:#c0392b">حذف الصنف نهائي</button></div>';
     $('mArch').onclick=function(){
       var nm=it.name_ar||'الصنف';
       confirmBox('أرشفة «'+nm+'»؟','هيختفي من الكاشير والمنيو، ومبيعاته القديمة تفضل في التقارير والإكسل زي ما هي.','أرشف',function(done,fail){
