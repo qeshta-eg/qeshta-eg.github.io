@@ -236,13 +236,60 @@ function Resolve-Queue {
   $norm = Normalize-QueueName $Want
   $hits = @($list | Where-Object { (Normalize-QueueName $_.Name) -eq $norm })
   if ($hits.Count -eq 0) {
+    $live = Pick-LiveQueue $Want
+    if ($live -ne "") {
+      Log-Line ("queue '" + $Want + "' is not installed - using live queue '" + $live + "'")
+      return $live
+    }
     $names = (($list | ForEach-Object { [string]$_.Name }) -join ', ')
-    Log-Line ("NO EXACT MATCH for '" + $Want + "' - refusing to substitute another printer. installed: " + $names)
+    Log-Line ("NO EXACT MATCH for '" + $Want + "' and no live printer. installed: " + $names)
     return $Want
   }
   $choice = $hits[0]
   Log-Line ("resolved queue '" + $Want + "' -> '" + $choice.Name + "' (driver '" + $choice.Driver + "')")
   return [string]$choice.Name
+}
+
+function Pick-LiveQueue {
+  param([string]$Want)
+  $list = Get-PrinterList
+  if ($list.Count -eq 0) { return "" }
+  $skip = @('microsoft print to pdf', 'microsoft xps', 'onenote', 'fax')
+  $cand = @()
+  foreach ($p in $list) {
+    $n = Normalize-QueueName ([string]$p.Name)
+    $virtual = $false
+    foreach ($k in $skip) { if ($n.Contains(($k -replace '[\s\-_\.]', ''))) { $virtual = $true } }
+    if ($virtual) { continue }
+    $cand += [string]$p.Name
+  }
+  if ($cand.Count -eq 0) { return "" }
+  $nw = Normalize-QueueName $Want
+  if ($nw -ne "") {
+    $pre = $nw
+    if ($pre.Length -gt 6) { $pre = $pre.Substring(0, 6) }
+    foreach ($c in $cand) { if ((Normalize-QueueName $c).StartsWith($pre)) { return $c } }
+  }
+  return $cand[0]
+}
+
+function Refresh-Queue {
+  param([switch]$Force)
+  if ($null -eq $script:QueueAt) { $script:QueueAt = [datetime]::MinValue }
+  $age = 99999.0
+  try { $age = ((Get-Date) - [datetime]$script:QueueAt).TotalSeconds } catch { $age = 99999.0 }
+  if (-not $Force -and $age -lt 30.0) { return }
+  $script:QueueAt = Get-Date
+  $names = @(Get-PrinterNames)
+  $cur = [string]$script:ResolvedQueue
+  $ok = $false
+  foreach ($n in $names) { if ((Normalize-QueueName $n) -eq (Normalize-QueueName $cur)) { $ok = $true; break } }
+  if ($ok) { return }
+  $live = Pick-LiveQueue $cur
+  if ($live -ne "" -and $live -ne $cur) {
+    Log-Line ("queue '" + $cur + "' is gone - using live queue '" + $live + "'")
+    $script:ResolvedQueue = $live
+  }
 }
 
 function Send-ToQueueName {
@@ -686,11 +733,12 @@ function Poll-Jobs {
   $script:JobBatch = 0
   if ($null -eq $script:JobDone) { $script:JobDone = @{} }
   if ($null -eq $script:JobTries) { $script:JobTries = @{} }
+  if ($null -eq $script:JobWait) { $script:JobWait = @{} }
   try { Add-Type -AssemblyName System.Drawing } catch {}
   $url = $script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_bridge_jobs'
   foreach ($br in @($script:Branches)) {
     if (-not $br) { continue }
-    $body = '{"p_branch":"' + [string]$br + '","p_limit":3' + (Token-Field ([string]$br)) + '}'
+    $body = '{"p_branch":"' + [string]$br + '","p_limit":6' + (Token-Field ([string]$br)) + '}'
     $jobs = $null
     try {
       $jobs = Invoke-RestMethod -Uri $url -Method Post -Body $body -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 12
@@ -703,6 +751,11 @@ function Poll-Jobs {
       try { $jid = [string]$j.id } catch { $jid = "" }
       if ($jid -eq "") { continue }
       if ($script:JobDone.ContainsKey($jid)) { continue }
+      if ($script:JobWait.ContainsKey($jid)) {
+        $wnext = [datetime]::MinValue
+        try { $wnext = [datetime]$script:JobWait[$jid] } catch { $wnext = [datetime]::MinValue }
+        if ((Get-Date) -lt $wnext) { continue }
+      }
       $kind = "job"
       try { $kind = [string]$j.kind } catch { $kind = "job" }
       try {
@@ -731,6 +784,7 @@ function Poll-Jobs {
         $err = ""
         $via = "queue"
         if ($kind -eq "drawer") {
+          try { Refresh-Queue } catch {}
           if ($ip -ne "") {
             $via = "LAN " + $ip + ":9100"
             $err = Send-ToTcp $ip 9100 $bytes
@@ -742,8 +796,17 @@ function Poll-Jobs {
           } else {
             $err = Send-Receipt $bytes
           }
+          if ($err -ne "") {
+            foreach ($dq in @(Get-PrinterNames)) {
+              if ($dq -eq "") { continue }
+              $e3 = Send-ToQueueName $dq $bytes
+              if ($e3 -eq "") { $err = ""; $via = "queue " + $dq + " (drawer fallback)"; Log-Line ("JOB drawer (" + $jid + ") opened on '" + $dq + "'"); break }
+              $err = $err + " | " + $dq + ": " + $e3
+            }
+          }
         }
         else {
+          try { Refresh-Queue } catch {}
           $qname = ""
           try { $qname = [string]$j.printer_name } catch { $qname = "" }
           $qname = $qname.Trim()
@@ -760,7 +823,8 @@ function Poll-Jobs {
             $via = "queue " + $qres
             $err = Send-ToQueueName $qres $bytes
             if ($err -ne "") {
-              Log-Line ("JOB " + $kind + " (" + $jid + ") queue '" + $qres + "' failed: " + $err)
+              Log-Line ("JOB " + $kind + " (" + $jid + ") queue '" + $qres + "' failed: " + $err + " - going straight to LAN")
+              try { Refresh-Queue -Force } catch {}
               if ($ip -ne "") {
                 $via = "LAN " + $ip + ":9100"
                 $e2 = Send-ToTcp $ip 9100 $bytes
@@ -794,13 +858,20 @@ function Poll-Jobs {
           if ($script:JobTries.ContainsKey($jid)) { $n = [int]$script:JobTries[$jid] }
           $n = $n + 1
           $script:JobTries[$jid] = $n
-          Log-Line ("JOB " + $kind + " (" + $jid + ") print failed (try " + $n + "): " + $err)
-          try {
-            $ejson = ConvertTo-Json ([string]$err) -Compress
-            $fb = '{"p_job":"' + $jid + '","p_error":' + $ejson + (Token-Field ([string]$br)) + '}'
-            Invoke-RestMethod -Uri ($script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_bridge_job_fail') -Method Post -Body $fb -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 10 | Out-Null
-          } catch {
-            Log-Line ("job fail report failed " + $jid + ": " + $_.Exception.Message)
+          if ($n -lt 3) {
+            $script:JobWait[$jid] = (Get-Date).AddSeconds(20)
+            Log-Line ("JOB " + $kind + " (" + $jid + ") print failed (try " + $n + " of 3), retrying in 20s: " + $err)
+          } else {
+            Log-Line ("JOB " + $kind + " (" + $jid + ") print failed after 3 tries: " + $err)
+            $script:JobDone[$jid] = $true
+            if ($script:JobWait.ContainsKey($jid)) { $script:JobWait.Remove($jid) }
+            try {
+              $ejson = ConvertTo-Json ([string]$err) -Compress
+              $fb = '{"p_job":"' + $jid + '","p_error":' + $ejson + (Token-Field ([string]$br)) + '}'
+              Invoke-RestMethod -Uri ($script:Cfg.supabaseUrl + '/rest/v1/rpc/pos_bridge_job_fail') -Method Post -Body $fb -ContentType 'application/json' -Headers $script:Headers -TimeoutSec 10 | Out-Null
+            } catch {
+              Log-Line ("job fail report failed " + $jid + ": " + $_.Exception.Message)
+            }
           }
         }
       } catch {
