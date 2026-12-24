@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2824">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2825">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -2946,8 +2946,8 @@ var STOCK_UNITS=[['kilo','كيلو'],['piece','قطعة'],['saj','صاج'],['bag
 function stockUnitAr(u){var m={kilo:'كيلو',piece:'قطعة',saj:'صاج',bag:'كيس',tray:'برنيكة',bucket:'جردل',bottle:'إزازة'};return m[u]||u||'—'}
 function drawStock(){
   var isOwn=S.prof&&(S.prof.role==='owner'||S.prof.role==='admin');
-  var outN=STOCK_ROWS.filter(function(x){return (Number(x.qty)||0)<=0}).length;
-  var lowN=STOCK_ROWS.filter(function(x){var q=Number(x.qty)||0,m=Number(x.min_qty)||0;return q>0&&m>0&&q<=m}).length;
+  var outN=STOCK_ROWS.filter(function(x){return !!x.out}).length;
+  var lowN=STOCK_ROWS.filter(function(x){return !!x.low}).length;
   var h='<h2 style="margin-top:0">المخزون</h2>';
   h+='<div class="note">اسم الصنف حر ومش مربوط بأصناف المنيو. الوحدة كيلو/قطعة/صاج/كيس/برنيكة/جردل/إزازة. الكمية صفر = «نفذ». «قرب يخلص» بس لما الكمية توصل لحد التنبيه أو أقل (وحد التنبيه أكبر من صفر).</div>';
   h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px"><button class="btn" id="sAdd" style="margin:0">+ إضافة صنف مخزون</button>'+
@@ -2962,10 +2962,10 @@ function drawStock(){
       var g=groups[k];
       h+='<h3 style="margin:16px 0 6px">'+esc(g.name)+'</h3><div class="scroll"><table><tr><th>الصنف</th><th>الوحدة</th><th>الكمية</th><th>حد التنبيه</th><th>الحالة</th><th></th></tr>';
       g.rows.forEach(function(x){
-        var q0=Number(x.qty)||0, mn0=Number(x.min_qty)||0;
-        var st0=(q0<=0)?'out':((mn0>0&&q0<=mn0)?'low':'ok');
+        var st0=x.out?'out':(x.low?'low':'ok');
         var bg0=(st0==='out')?' style="background:#fdecea"':((st0==='low')?' style="background:#fff7ed"':'');
         var pl0=(st0==='out')?'<span class="pill" style="background:#b3261e;color:#fff;font-weight:800">نفذ</span>':((st0==='low')?'<span class="pill" style="background:#fdecea;color:#b3261e;font-weight:800">قرب يخلص</span>':'<span class="pill" style="background:#e8f5ee;color:#0a7a3d">تمام</span>');
+        if(x.manual_state)pl0+=' <span style="font-size:11px;color:#555">(يدوي)</span>';
         h+='<tr'+bg0+'><td><b>'+esc(x.name)+'</b></td><td>'+esc(stockUnitAr(x.unit))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.qty))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.min_qty))+'</td><td>'+pl0+'</td><td><button class="mini" data-stk="'+x.id+'">تعديل</button></td></tr>';
       });
       h+='</table></div>';
@@ -3051,7 +3051,8 @@ function stockForm(id){
     '<label>الوحدة</label><select id="sU">'+STOCK_UNITS.map(function(u){return '<option value="'+u[0]+'"'+(((it&&it.unit===u[0])||(!it&&u[0]==='piece'))?' selected':'')+'>'+u[1]+'</option>'}).join('')+'</select>'+
     '<label>الكمية الحالية</label><input id="sQ" type="number" inputmode="decimal" min="0" step="0.25" dir="ltr" value="'+esc(it?nf(it.qty):'0')+'">'+
     '<label>حد التنبيه</label><input id="sM" type="number" inputmode="decimal" min="0" step="0.25" dir="ltr" value="'+esc(it?nf(it.min_qty):'0')+'">'+
-    '<div class="note">لما الكمية توصل لحد التنبيه أو أقل، الصنف يتعلّم «قرب يخلص».</div>'+
+    '<label>الحالة</label><select id="sSt"><option value=""'+((it&&it.manual_state)?'':' selected')+'>تلقائي (من الكمية)</option><option value="ok"'+((it&&it.manual_state==='ok')?' selected':'')+'>تمام</option><option value="out"'+((it&&it.manual_state==='out')?' selected':'')+'>نفذ</option></select>'+
+    '<div class="note">«تلقائي»: الكمية صفر = «نفذ»، وإلا حسب حد التنبيه. لو اخترت «نفذ» بإيدك بتفضل نفذ لحد ما تغيّرها أو تغيّر الكمية (أي تعديل كمية يرجّعها تلقائي).</div>'+
     '<div id="sErr" class="err hide"></div>'+
     '<button class="btn" id="sSave">احفظ</button><button class="btn sec" id="sCancel" style="margin-top:8px">إلغاء</button>';
   modal(h);
@@ -3064,7 +3065,7 @@ function stockForm(id){
     if(isNaN(mn)||mn<0){x.textContent='حد التنبيه لازم رقم صفر أو أكتر';x.classList.remove('hide');return}
     b.disabled=true;b.textContent='بيحفظ...';
     var pbr=(it?it.branch_id:(($('sB')?$('sB').value:null)));
-    api('/rest/v1/rpc/pos_stock_save',{method:'POST',body:{p_id:(it?it.id:null),p_name:nm,p_unit:un,p_qty:q,p_min:mn,p_branch:pbr}})
+    api('/rest/v1/rpc/pos_stock_save',{method:'POST',body:{p_id:(it?it.id:null),p_name:nm,p_unit:un,p_qty:q,p_min:mn,p_branch:pbr,p_state:($('sSt')?$('sSt').value:'')}})
       .then(function(){closeModal();loadStock()})
       .catch(function(e){b.disabled=false;b.textContent='احفظ';x.textContent=arErr(e);x.classList.remove('hide')});
   };
