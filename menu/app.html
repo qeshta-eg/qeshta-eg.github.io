@@ -288,7 +288,7 @@ label,.note{font-weight:400!important;font-size:12.5px!important;line-height:1.6
 #smCards>div{width:100%}
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-24.2835";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-24.2836";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:10px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <button type=\"button\" id=\"qshNewBtn\" style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border:0;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px\">تحديث</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshForceUpdate(v)}}catch(e){}}function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD||!qshNewer(v,QSH_APP_BUILD))return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v){newVerBanner(v);return}hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
@@ -1328,13 +1328,14 @@ function viewBranches(){
     Array.prototype.forEach.call(document.querySelectorAll('[data-tp]'),function(x){x.onclick=function(){
         var bid=x.getAttribute('data-tp'),k=x.getAttribute('data-tpk'),lbl=x.textContent;
         var br=bs.filter(function(z){return z.id===bid})[0]||{};
-        var ip=(k==='kitchen'?String(br.kitchen_ip||''):String(br.printer_ip||'')).trim();
+        var ip=(k==='kitchen'?String(br.kitchen_ip||br.printer_ip||''):String(br.printer_ip||'')).trim();
         var nm=(k==='kitchen'?'المطبخ':'الكاشير');
+        var qn0=String((k==='kitchen'?(br.kitchen_name||br.printer_name||''):(br.printer_name||''))).trim();
         var box=$('tpRes');
         var show=function(txt,kind){if(!box)return;box.className=(kind==='ok'?'msg':(kind==='bad'?'err':'note'));box.style.display='block';box.textContent=txt};
         if(box){box.style.display='none'}
-        if(!ip){show('مفيش آي بي متسجل لطابعة '+nm+' للفرع ده — اضبطها من زرار «الطابعات» الأول.',(k==='kitchen'?'bad':'bad'));return}
-        x.disabled=true;x.textContent='بيبعت...';show('بجرّب طابعة '+nm+' على '+ip+' ...','note');
+        if(!ip&&!qn0){show('الفرع ده مفيهوش طابعة متسجلة — اضبطها من «الفروع والطابعات» الأول.',(k==='kitchen'?'bad':'bad'));return}
+        x.disabled=true;x.textContent='بيبعت...';show('بجرّب طابعة '+nm+' على '+(ip||('كيو '+qn0))+' ...','note');
         api('/rest/v1/rpc/bridge_status',{method:'POST',body:{}}).catch(function(){return []}).then(function(st){
           var s=(st||[]).filter(function(z){return z.branch_id===bid})[0];
           if(!s||!s.online){
@@ -1344,7 +1345,7 @@ function viewBranches(){
           }
           var qn=String((k==='kitchen'?(br.kitchen_name||''):(br.printer_name||''))).trim();
           var pt=String((k==='kitchen'?br.kitchen_port:br.printer_port)||'9100');
-          var rows=[{t:'c',a:'قشطة',sz:36,b:1},{t:'c',a:(k==='kitchen'?'تجربة طباعة — مطبخ':'تجربة طباعة — كاشير'),sz:24,b:1},{t:'hr'},
+          var rows=[{t:'c',a:String(br.name_ar||''),sz:36,b:1},{t:'c',a:(k==='kitchen'?'تجربة طباعة — مطبخ':'تجربة طباعة — كاشير'),sz:24,b:1},{t:'hr'},
             {t:'lr',a:'الفرع',l:String(br.name_ar||'')},
             {t:'lr',a:'الطابعة',l:qn||'—'},
             {t:'lr',a:'الآي بي',l:ip},
@@ -1354,9 +1355,9 @@ function viewBranches(){
           return printJob(k==='kitchen'?'kitchen':'test',null,bid,null,rcCanvas(rows),false,function(st2){
             if(st2&&st2.state==='sending')show('بيبعت الأمر للطابعة...','note');
             if(st2&&st2.state==='pending')show('الأمر وصل البريدج — مستني رد الطابعة...','note');
-            if(st2&&st2.state==='printed'){x.disabled=false;x.textContent=lbl;show('اتطبع ✓ — الطابعة '+nm+' على '+ip+' استلمت وشغالة.','ok')}
-            if(st2&&st2.state==='failed'){x.disabled=false;x.textContent=lbl;show('الطابعة مش موجودة أو الآي بي غلط ('+ip+'): '+(st2.error||'البريدج رجع فشل'),'bad')}
-            if(st2&&st2.state==='timeout'){x.disabled=false;x.textContent=lbl;show('مفيش رد من الطابعة على '+ip+' خلال 20 ثانية — اتأكد إن الطابعة شغالة على نفس الشبكة والآي بي صح.','bad')}
+            if(st2&&st2.state==='printed'){x.disabled=false;x.textContent=lbl;show('اتطبع ✓ — الطابعة '+nm+' على '+(ip||qn0)+' استلمت وشغالة.','ok')}
+            if(st2&&st2.state==='failed'){x.disabled=false;x.textContent=lbl;show('الطباعة فشلت ('+(ip||qn0)+'): '+(st2.error||'البريدج رجع فشل'),'bad')}
+            if(st2&&st2.state==='timeout'){x.disabled=false;x.textContent=lbl;show('مفيش رد من الطابعة على '+(ip||qn0)+' خلال 20 ثانية — اتأكد إن الطابعة شغالة والبريدج شغال.','bad')}
             if(st2&&st2.state==='error'){x.disabled=false;x.textContent=lbl;show('مش قادر أبعت أمر الطباعة: '+(st2.error||'خطأ'),'bad')}
           });
         }).catch(function(e){x.disabled=false;x.textContent=lbl;show('مش قادر أجرّب الطباعة: '+arErr(e),'bad')});
