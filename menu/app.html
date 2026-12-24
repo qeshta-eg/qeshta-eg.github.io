@@ -331,8 +331,22 @@ body.qshNav #qshBd{display:block}
 .scroll{overflow-x:auto!important;max-width:100%!important}
 }
 </style>
+<style id="qshMobile3">
+@media (max-width:760px){
+.urow{flex-wrap:wrap!important;gap:6px!important;row-gap:5px!important;padding:12px 14px!important;align-items:flex-start!important;border-radius:12px!important}
+.urow .unm{flex:1 1 100%!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font-size:15px!important;line-height:1.3!important}
+.urow .uun{flex:0 1 auto!important;max-width:60%!important;font-size:12px!important}
+.urow .pill{flex:0 0 auto!important;font-size:12px!important;padding:2px 9px!important}
+.urow + .mini{min-height:36px!important;height:36px!important;padding:0 12px!important;font-size:13px!important;width:auto!important;flex:0 0 auto!important;border-radius:10px!important;align-self:flex-start!important;margin-inline-start:6px!important}
+.uhead{flex-direction:column!important;align-items:stretch!important;gap:8px!important}
+.uhtabs{width:100%!important;display:flex!important;gap:6px!important}
+.uhtabs .utab{flex:1 1 0!important;min-width:0!important;font-size:12.5px!important;padding:0 6px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#uAddBtn{width:100%!important}
+.ulist{background:#fff!important;border-radius:12px!important;padding:6px!important}
+}
+</style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-24.2849";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-24.2850";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:10px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <button type=\"button\" id=\"qshNewBtn\" style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border:0;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px\">تحديث</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshForceUpdate(v)}}catch(e){}}function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD||!qshNewer(v,QSH_APP_BUILD))return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v){newVerBanner(v);return}hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
