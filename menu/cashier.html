@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-24.4584';
+var QSH_BUILD='2026-12-24.4585';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -420,6 +420,9 @@ label,.note{font-weight:400!important;line-height:1.6!important}
 .items .it span,.tiles button span,.it.hasimg span{display:block!important;-webkit-line-clamp:unset!important;-webkit-box-orient:initial!important;max-height:none!important;overflow:visible!important;line-height:1.35!important;padding:4px 5px 6px!important;font-size:clamp(11px,1.55vw,13px)!important;white-space:normal!important;word-break:break-word!important;text-align:center!important;text-overflow:clip!important}
 .items .it.hasimg span{padding:5px 5px 6px!important;font-size:clamp(11px,1.5vw,13.5px)!important}
 .itcard b{font-size:15px!important;line-height:1.35!important;max-height:none!important;overflow:visible!important}
+.items .it:not(.hasimg){position:relative!important}
+.items .it:not(.hasimg)::before{content:'';position:absolute;left:50%;bottom:6%;transform:translateX(-50%);width:44%;height:38%;background:var(--qshlogo,url('../logo.webp')) center/contain no-repeat;opacity:.55;pointer-events:none;z-index:0}
+.items .it:not(.hasimg) span,.items .it:not(.hasimg) b{position:relative;z-index:2}
 </style>
 </head>
 <body>
@@ -630,6 +633,7 @@ function applyBranchLook(branchId){
     var b=(r&&r[0])||{},th=BTHEMES[b.theme]||BTHEMES.teal,s=document.documentElement.style;
     s.setProperty('--t',th.t);s.setProperty('--td',th.td);s.setProperty('--tl',th.tl);
     if(im){if(b.logo_url){im.src=b.logo_url;im.style.display='inline-block'}else{im.style.display='none';im.removeAttribute('src')}}
+    try{s.setProperty('--qshlogo',b.logo_url?('url("'+b.logo_url+'")'):'url("../logo.webp")')}catch(e){}
     return b;
   });
 }
