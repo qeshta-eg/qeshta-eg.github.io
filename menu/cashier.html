@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4572">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4573">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -3140,12 +3140,13 @@ function shiftStats(s,ords,refs){
     live:live,canc:canc,refs:rs};
 }
 function payRows(bym,gross){
-  var out=[{t:'hr'},{t:'c',a:'تفصيل طرق الدفع',sz:24,b:1}];
+  var out=[{t:'hr'},{t:'c',a:'طرق الدفع',sz:24,b:1}];
   var ord=[['cash','كاش'],['card','إنستاباي'],['wallet','محفظة'],['instapay','إنستا باي'],['vodafone','فودافون كاش']];
   var seen={};
   ord.forEach(function(x){var v=Number((bym||{})[x[0]]||0);if(v){seen[x[0]]=1;out.push({t:'lr',a:x[1],l:nf(v)+' ج.م',sz:22})}});
   Object.keys(bym||{}).forEach(function(k){var v=Number(bym[k]||0);if(!seen[k]&&v)out.push({t:'lr',a:(PAY_AR[k]||k),l:nf(v)+' ج.م',sz:22})});
-  out.push({t:'lr',a:'الإجمالي',l:nf(gross)+' ج.م',sz:24,b:1});
+  out.push({t:'hr'});
+  out.push({t:'lr',a:'الإجمالي',l:nf(gross)+' ج.م',sz:26,b:1});
   return out;
 }
 function shiftReportFull(s,r,counted,notes,ords,refs,chk){
