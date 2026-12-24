@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2819">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2820">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -1320,17 +1320,34 @@ function editPrinters(b){
       '<label>اسمها على الويندوز (لو USB)</label><input id="pRN" dir="ltr" placeholder="XP-80" value="'+esc(b.printer_name||'')+'">'+
       '<div class="bg2"><div><label>الآي بي</label><input id="pRI" dir="ltr" placeholder="192.168.1.150" value="'+esc(b.printer_ip||'')+'"></div>'+
       '<div><label>البورت</label><input id="pRP" dir="ltr" inputmode="numeric" value="'+(parseInt(b.printer_port,10)||9100)+'"></div></div>'+
-      '<div class="note" style="margin:0 0 10px">لو الطابعة USB سيب الآي بي فاضي واكتب اسمها زي ما هو في الويندوز.</div></div>'+
+      '<div class="note" style="margin:0 0 10px">لو الطابعة USB سيب الآي بي فاضي واكتب اسمها بالحرف زي ما هو مكتوب في ويندوز على الجهاز اللي عليه البريدج — أي حرف غلط والطباعة بتفشل.</div></div>'+
     '<div id="pKit" class="card" style="margin:12px 0 0;padding:12px 12px 4px'+kitStyle+'"><h2 style="margin:0 0 8px;font-size:15px">طابعة المطبخ — نسخة المطبخ</h2>'+
       '<label>اسمها على الويندوز (لو USB)</label><input id="pKN" dir="ltr" placeholder="Kitchen" value="'+esc(b.kitchen_name||'')+'">'+
       '<div class="bg2"><div><label>الآي بي</label><input id="pKI" dir="ltr" placeholder="192.168.1.151" value="'+esc(b.kitchen_ip||'')+'"></div>'+
       '<div><label>البورت</label><input id="pKP" dir="ltr" inputmode="numeric" value="'+(parseInt(b.kitchen_port,10)||9100)+'"></div></div>'+
-      '<div class="note" style="margin:0 0 10px">نسخة المطبخ بتطبع وقت الطلب: الأصناف، الكمية، والملاحظات. من غير أسعار ولا إجمالي.</div></div>'+
+      '<div class="note" style="margin:0 0 10px">الاسم لازم يطابق بالحرف اسم طابعة المطبخ في ويندوز على جهاز البريدج. نسخة المطبخ بتطبع وقت الطلب: الأصناف، الكمية، والملاحظات. من غير أسعار ولا إجمالي.</div></div>'+
     '<div class="card" style="margin:12px 0 0;padding:12px 12px 10px"><label style="display:flex;align-items:center;gap:8px;margin:0"><input type="checkbox" id="pInv"'+(b.show_invoice_receipt?' checked':'')+' style="width:auto;margin:0"><span style="font-weight:700">إظهار رقم الفاتورة على إيصال العميل</span></label><div class="note" style="margin:6px 0 0">مقفول: العميل يشوف الفرع ورقم النداء والتاريخ والأصناف من غير رقم الفاتورة. نسخة المطبخ فيها الرقم دايمًا.</div></div>'+
     '<div id="pErr" class="err hide"></div>'+
     '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn" id="pSave" style="flex:1;margin-top:0">احفظ</button><button class="btn sec" id="pCancel" style="flex:1;margin-top:0">إلغاء</button></div>';
   modal(h);
   $('pCancel').onclick=closeModal;
+  (function(){var names=[],seen={};
+    function mk(){ if(!names.length||document.getElementById('pNames'))return;
+      var dl=document.createElement('datalist');dl.id='pNames';
+      names.forEach(function(n){var o=document.createElement('option');o.value=n;dl.appendChild(o)});
+      document.body.appendChild(dl);
+      ['pRN','pKN'].forEach(function(id){var el=$(id);if(!el)return;
+        el.setAttribute('list','pNames');
+        var w=document.createElement('div');w.className='note';w.style.cssText='color:#b00020;font-weight:700;margin:6px 0 10px;display:none';
+        w.textContent='الاسم ده مش من الأسماء اللي اطبع بيها فعلاً على الفرع ده. اللي اشتغل: '+names.join(' · ');
+        el.parentNode.insertBefore(w,el.nextSibling);
+        var chk=function(){var q=el.value.trim().toLowerCase();w.style.display=(q&&!seen[q])?'block':'none'};
+        el.addEventListener('input',chk);chk();});
+    }
+    api('/rest/v1/print_jobs?select=printer_name&branch_id=eq.'+b.id+'&status=eq.printed&printer_name=not.is.null&order=created_at.desc&limit=300')
+      .then(function(rows){(rows||[]).forEach(function(r){var n=String(r.printer_name||'').trim();if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=1;names.push(n)}});mk()})
+      .catch(function(){return null});
+  })();
   $('pMode').onchange=function(){
     var k=$('pKit');
     if(!k) return;
