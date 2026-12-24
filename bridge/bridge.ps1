@@ -182,7 +182,7 @@ function Send-ToTcp {
   try {
     $client = New-Object System.Net.Sockets.TcpClient
     $iar = $client.BeginConnect($Ip, $TcpPortNumber, $null, $null)
-    if (-not $iar.AsyncWaitHandle.WaitOne(2500)) { $client.Close(); return "connect timeout" }
+    if (-not $iar.AsyncWaitHandle.WaitOne(10000)) { $client.Close(); return "connect timeout after 10s" }
     $client.EndConnect($iar)
     $stream = $client.GetStream()
     $stream.Write($Bytes, 0, $Bytes.Length)
@@ -529,7 +529,7 @@ function Test-Tcp {
   try {
     $c = New-Object System.Net.Sockets.TcpClient
     $iar = $c.BeginConnect($Ip, $Port, $null, $null)
-    if (-not $iar.AsyncWaitHandle.WaitOne(2500)) { $c.Close(); return "timeout after 2.5s" }
+    if (-not $iar.AsyncWaitHandle.WaitOne(10000)) { $c.Close(); return "timeout after 10s" }
     $c.EndConnect($iar)
     $c.Close()
     return ""
