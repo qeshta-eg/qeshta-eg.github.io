@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2823">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2824">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -2946,12 +2946,14 @@ var STOCK_UNITS=[['kilo','كيلو'],['piece','قطعة'],['saj','صاج'],['bag
 function stockUnitAr(u){var m={kilo:'كيلو',piece:'قطعة',saj:'صاج',bag:'كيس',tray:'برنيكة',bucket:'جردل',bottle:'إزازة'};return m[u]||u||'—'}
 function drawStock(){
   var isOwn=S.prof&&(S.prof.role==='owner'||S.prof.role==='admin');
-  var lows=STOCK_ROWS.filter(function(x){return x.low});
+  var outN=STOCK_ROWS.filter(function(x){return (Number(x.qty)||0)<=0}).length;
+  var lowN=STOCK_ROWS.filter(function(x){var q=Number(x.qty)||0,m=Number(x.min_qty)||0;return q>0&&m>0&&q<=m}).length;
   var h='<h2 style="margin-top:0">المخزون</h2>';
-  h+='<div class="note">اسم الصنف حر ومش مربوط بأصناف المنيو. الوحدة كيلو أو قطعة. «قرب يخلص» لما الكمية توصل لحد التنبيه أو أقل.</div>';
+  h+='<div class="note">اسم الصنف حر ومش مربوط بأصناف المنيو. الوحدة كيلو/قطعة/صاج/كيس/برنيكة/جردل/إزازة. الكمية صفر = «نفذ». «قرب يخلص» بس لما الكمية توصل لحد التنبيه أو أقل (وحد التنبيه أكبر من صفر).</div>';
   h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px"><button class="btn" id="sAdd" style="margin:0">+ إضافة صنف مخزون</button>'+
      '<button class="btn sec" id="sPaste" style="margin:0">لصق قائمة</button>'+
-     (lows.length?'<span class="pill" style="background:#fdecea;color:#b3261e;font-weight:800">قرب يخلص: '+lows.length+'</span>':'')+'</div>';
+     (outN?'<span class="pill" style="background:#b3261e;color:#fff;font-weight:800">نفذ: '+outN+'</span>':'')+
+     (lowN?'<span class="pill" style="background:#fdecea;color:#b3261e;font-weight:800">قرب يخلص: '+lowN+'</span>':'')+'</div>';
   if(!STOCK_ROWS.length){h+='<div class="msg">مفيش أصناف مخزون مسجلة لسه. اضغط «+ إضافة صنف مخزون».</div>'}
   else{
     var groups={},order=[];
@@ -2960,7 +2962,11 @@ function drawStock(){
       var g=groups[k];
       h+='<h3 style="margin:16px 0 6px">'+esc(g.name)+'</h3><div class="scroll"><table><tr><th>الصنف</th><th>الوحدة</th><th>الكمية</th><th>حد التنبيه</th><th>الحالة</th><th></th></tr>';
       g.rows.forEach(function(x){
-        h+='<tr'+(x.low?' style="background:#fff5f5"':'')+'><td><b>'+esc(x.name)+'</b></td><td>'+esc(stockUnitAr(x.unit))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.qty))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.min_qty))+'</td><td>'+(x.low?'<span class="pill" style="background:#fdecea;color:#b3261e;font-weight:800">قرب يخلص</span>':'<span class="pill" style="background:#e8f5ee;color:#0a7a3d">تمام</span>')+'</td><td><button class="mini" data-stk="'+x.id+'">تعديل</button></td></tr>';
+        var q0=Number(x.qty)||0, mn0=Number(x.min_qty)||0;
+        var st0=(q0<=0)?'out':((mn0>0&&q0<=mn0)?'low':'ok');
+        var bg0=(st0==='out')?' style="background:#fdecea"':((st0==='low')?' style="background:#fff7ed"':'');
+        var pl0=(st0==='out')?'<span class="pill" style="background:#b3261e;color:#fff;font-weight:800">نفذ</span>':((st0==='low')?'<span class="pill" style="background:#fdecea;color:#b3261e;font-weight:800">قرب يخلص</span>':'<span class="pill" style="background:#e8f5ee;color:#0a7a3d">تمام</span>');
+        h+='<tr'+bg0+'><td><b>'+esc(x.name)+'</b></td><td>'+esc(stockUnitAr(x.unit))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.qty))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.min_qty))+'</td><td>'+pl0+'</td><td><button class="mini" data-stk="'+x.id+'">تعديل</button></td></tr>';
       });
       h+='</table></div>';
     });
