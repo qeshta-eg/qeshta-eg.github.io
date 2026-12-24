@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2822">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2823">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -2942,7 +2942,8 @@ function loadStock(){
     STOCK_ROWS=(r[0]||[]).slice();STOCK_BRS=(r[1]||[]).slice();drawStock();
   }).catch(function(e){body('<h2 style="margin-top:0">المخزون</h2><div class="err">'+esc(arErr(e))+'</div>')});
 }
-function stockUnitAr(u){return u==='kilo'?'كيلو':(u==='piece'?'قطعة':(u||'—'))}
+var STOCK_UNITS=[['kilo','كيلو'],['piece','قطعة'],['saj','صاج'],['bag','كيس'],['tray','برنيكة'],['bucket','جردل'],['bottle','إزازة']];
+function stockUnitAr(u){var m={kilo:'كيلو',piece:'قطعة',saj:'صاج',bag:'كيس',tray:'برنيكة',bucket:'جردل',bottle:'إزازة'};return m[u]||u||'—'}
 function drawStock(){
   var isOwn=S.prof&&(S.prof.role==='owner'||S.prof.role==='admin');
   var lows=STOCK_ROWS.filter(function(x){return x.low});
@@ -2981,8 +2982,16 @@ function stockParseLine(line,defUnit){
       if(nm.length>=2&&isFinite(qy))return {name:nm,unit:un,qty:qy,min:0};
     }
   }
-  var mu=s.match(/(كيلو|كيلوجرام|كجم|كج|kg|قطعة|قطع|حبة|حبه|piece|pcs)\s*$/i);
-  if(mu){ var uu=mu[1].toLowerCase(); unit=(/كيلو|كيلوجرام|كجم|كج|kg/.test(uu))?'kilo':'piece'; s=s.slice(0,mu.index).trim(); }
+  var mu=s.match(/(كيلو|كيلوجرام|كجم|كج|kg|قطعة|قطع|حبة|حبه|piece|pcs|صاج|كيس|برنيكة|برنيكه|جردل|إزازة|ازازة|إزازه|ازازه)\s*$/i);
+  if(mu){ var uu=mu[1].toLowerCase();
+    if(/كيلو|كيلوجرام|كجم|كج|kg/.test(uu))unit='kilo';
+    else if(/صاج/.test(uu))unit='saj';
+    else if(/كيس/.test(uu))unit='bag';
+    else if(/برنيك/.test(uu))unit='tray';
+    else if(/جردل/.test(uu))unit='bucket';
+    else if(/ازاز|إزاز/.test(uu))unit='bottle';
+    else unit='piece';
+    s=s.slice(0,mu.index).trim(); }
   var m=s.match(/(\d+(?:[.,]\d+)?)\s*$/);
   if(!m)return null;
   var qty=parseFloat(m[1].replace(',','.'));
@@ -2995,7 +3004,7 @@ function stockPaste(){
   var h='<h2 style="margin-top:0">لصق قائمة مخزون</h2>'+
     '<div class="note">كل سطر صنف واحد: <b>اسم الصنف - الكمية</b>، والوحدة اختياري (كيلو / قطعة). مثال: <span dir="ltr">صوص شوكولاتة - 3 كيلو</span>. الصنف الموجود بيتحدّث، والجديد بيتضاف.</div>'+
     (isOwn?('<label>الفرع</label><select id="pB">'+STOCK_BRS.map(function(b){return '<option value="'+b.id+'">'+esc(b.name_ar)+'</option>'}).join('')+'</select>'):'')+
-    '<label>الوحدة الافتراضية (لو مش مكتوبة في السطر)</label><select id="pU"><option value="piece">قطعة</option><option value="kilo">كيلو</option></select>'+
+    '<label>الوحدة الافتراضية (لو مش مكتوبة في السطر)</label><select id="pU">'+STOCK_UNITS.map(function(u){return '<option value="'+u[0]+'">'+u[1]+'</option>'}).join('')+'</select>'+
     '<label>القائمة</label><textarea id="pT" rows="10" dir="rtl" style="width:100%;font-family:inherit;font-size:15px;padding:10px;border:1px solid #ccc;border-radius:10px"></textarea>'+
     '<div id="pErr" class="err hide"></div>'+
     '<button class="btn" id="pPrev" style="margin-top:10px">معاينة</button>'+
@@ -3033,7 +3042,7 @@ function stockForm(id){
   var h='<h2 style="margin-top:0">'+(it?'تعديل: '+esc(it.name):'إضافة صنف مخزون')+'</h2>'+
     ((S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')&&!it)?('<label>الفرع</label><select id="sB">'+STOCK_BRS.map(function(b){return '<option value="'+b.id+'">'+esc(b.name_ar)+'</option>'}).join('')+'</select>'):'')+
     '<label>اسم الصنف</label><input id="sN" value="'+esc(it?it.name:'')+'" placeholder="مثال: كنافة / سمن / بسبوسة">'+
-    '<label>الوحدة</label><select id="sU"><option value="kilo"'+(it&&it.unit==='kilo'?' selected':'')+'>كيلو</option><option value="piece"'+((!it||it.unit==='piece')?' selected':'')+'>قطعة</option></select>'+
+    '<label>الوحدة</label><select id="sU">'+STOCK_UNITS.map(function(u){return '<option value="'+u[0]+'"'+(((it&&it.unit===u[0])||(!it&&u[0]==='piece'))?' selected':'')+'>'+u[1]+'</option>'}).join('')+'</select>'+
     '<label>الكمية الحالية</label><input id="sQ" type="number" inputmode="decimal" min="0" step="0.25" dir="ltr" value="'+esc(it?nf(it.qty):'0')+'">'+
     '<label>حد التنبيه</label><input id="sM" type="number" inputmode="decimal" min="0" step="0.25" dir="ltr" value="'+esc(it?nf(it.min_qty):'0')+'">'+
     '<div class="note">لما الكمية توصل لحد التنبيه أو أقل، الصنف يتعلّم «قرب يخلص».</div>'+
