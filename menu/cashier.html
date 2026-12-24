@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4574">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4575">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2978,6 +2978,8 @@ function dayBlock(title,sub,st){
   r.push({t:'lr',a:'ملغي',l:String(st.canceled_count)+' — '+nf(st.canceled_total)+' ج.م',sz:22});
   r.push({t:'lr',a:'صافي الشفت',l:nf(st.net)+' ج.م',sz:24,b:1});
   r.push({t:'lr',a:'المتبقي في الدرج',l:nf(st.expected_drawer)+' ج.م',sz:22});
+  r.push({t:'c',a:'طرق الدفع',sz:20,b:1});
+  methodLines(st.byMethod,20).forEach(function(x){r.push(x)});
   return r;
 }
 function dayRows(d,extra,blocks,dayTot){
@@ -2992,7 +2994,6 @@ function dayRows(d,extra,blocks,dayTot){
   rows.push({t:'lr',a:'إجمالي المرتجعات',l:String(dayTot.refunds_count)+' — '+nf(dayTot.refunds_total)+' ج.م',sz:22});
   rows.push({t:'lr',a:'إجمالي الملغي',l:String(dayTot.canceled_count)+' — '+nf(dayTot.canceled_total)+' ج.م',sz:22});
   rows.push({t:'lr',a:'صافي اليوم',l:nf(dayTot.net)+' ج.م',sz:26,b:1});
-  payRows(dayTot.byMethod,dayTot.gross).forEach(function(x){rows.push(x)});
   rows.push({t:'hr'},{t:'c',a:'توقيع المدير: ____________',sz:20});
   return rows;
 }
@@ -3138,6 +3139,15 @@ function shiftStats(s,ords,refs){
     net:gross-refTot,cash:cash,canceled_count:canc.length,canceled_total:sum(canc),
     opening_cash:Number(s.opening_cash||0),expected_drawer:Number(s.opening_cash||0)+cash-refTot,
     live:live,canc:canc,refs:rs};
+}
+function methodLines(bym,sz){
+  var out=[];
+  var ord=[['cash','كاش'],['card','إنستاباي'],['wallet','محفظة'],['instapay','إنستا باي'],['vodafone','فودافون كاش']];
+  var seen={};
+  ord.forEach(function(x){var v=Number((bym||{})[x[0]]||0);if(v){seen[x[0]]=1;out.push({t:'lr',a:x[1],l:nf(v)+' ج.م',sz:sz||22})}});
+  Object.keys(bym||{}).forEach(function(k){var v=Number(bym[k]||0);if(!seen[k]&&v)out.push({t:'lr',a:(PAY_AR[k]||k),l:nf(v)+' ج.م',sz:sz||22})});
+  if(!out.length)out.push({t:'lr',a:'كاش',l:nf(0)+' ج.م',sz:sz||22});
+  return out;
 }
 function payRows(bym,gross){
   var out=[{t:'hr'},{t:'c',a:'طرق الدفع',sz:24,b:1}];
