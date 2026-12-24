@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2813">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.2814">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -2715,7 +2715,7 @@ function refreshPerms(){
   var old=JSON.stringify(S_PERMS||{});
   try{loadPerms().then(function(){if(JSON.stringify(S_PERMS||{})!==old&&typeof render==='function'){try{render()}catch(e){}}}).catch(function(){})}catch(e){}
 }
-var STOCK_ROWS=[];
+var STOCK_ROWS=[],STOCK_BRS=[];
 function viewInventory(){
   var isOwn=S.prof&&(S.prof.role==='owner'||S.prof.role==='admin');
   if(!isOwn&&!can('stock')){body('<div class="err">مالكش صلاحية المخزون — كلّم المالك يفعّلها لك من «المستخدمين».</div>');return}
@@ -2723,8 +2723,10 @@ function viewInventory(){
   loadStock();
 }
 function loadStock(){
-  return api('/rest/v1/rpc/pos_stock_list',{method:'POST',body:{}}).then(function(rows){
-    STOCK_ROWS=(rows||[]).slice();drawStock();
+  var isOwn=S.prof&&(S.prof.role==='owner'||S.prof.role==='admin');
+  var pb=isOwn?api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order').catch(function(){return []}):Promise.resolve([]);
+  return Promise.all([api('/rest/v1/rpc/pos_stock_list',{method:'POST',body:{}}),pb]).then(function(r){
+    STOCK_ROWS=(r[0]||[]).slice();STOCK_BRS=(r[1]||[]).slice();drawStock();
   }).catch(function(e){body('<h2 style="margin-top:0">المخزون</h2><div class="err">'+esc(arErr(e))+'</div>')});
 }
 function stockUnitAr(u){return u==='kilo'?'كيلو':(u==='piece'?'قطعة':(u||'—'))}
@@ -2755,6 +2757,7 @@ function drawStock(){
 function stockForm(id){
   var it=null;STOCK_ROWS.forEach(function(x){if(id&&x.id===id)it=x});
   var h='<h2 style="margin-top:0">'+(it?'تعديل: '+esc(it.name):'إضافة صنف مخزون')+'</h2>'+
+    ((S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')&&!it)?('<label>الفرع</label><select id="sB">'+STOCK_BRS.map(function(b){return '<option value="'+b.id+'">'+esc(b.name_ar)+'</option>'}).join('')+'</select>'):'')+
     '<label>اسم الصنف</label><input id="sN" value="'+esc(it?it.name:'')+'" placeholder="مثال: كنافة / سمن / بسبوسة">'+
     '<label>الوحدة</label><select id="sU"><option value="kilo"'+(it&&it.unit==='kilo'?' selected':'')+'>كيلو</option><option value="piece"'+((!it||it.unit==='piece')?' selected':'')+'>قطعة</option></select>'+
     '<label>الكمية الحالية</label><input id="sQ" type="number" inputmode="decimal" min="0" step="0.25" dir="ltr" value="'+esc(it?nf(it.qty):'0')+'">'+
@@ -2771,7 +2774,8 @@ function stockForm(id){
     if(isNaN(q)||q<0){x.textContent='الكمية لازم رقم صفر أو أكتر';x.classList.remove('hide');return}
     if(isNaN(mn)||mn<0){x.textContent='حد التنبيه لازم رقم صفر أو أكتر';x.classList.remove('hide');return}
     b.disabled=true;b.textContent='بيحفظ...';
-    api('/rest/v1/rpc/pos_stock_save',{method:'POST',body:{p_id:(it?it.id:null),p_name:nm,p_unit:un,p_qty:q,p_min:mn}})
+    var pbr=(it?it.branch_id:(($('sB')?$('sB').value:null)));
+    api('/rest/v1/rpc/pos_stock_save',{method:'POST',body:{p_id:(it?it.id:null),p_name:nm,p_unit:un,p_qty:q,p_min:mn,p_branch:pbr}})
       .then(function(){closeModal();loadStock()})
       .catch(function(e){b.disabled=false;b.textContent='احفظ';x.textContent=arErr(e);x.classList.remove('hide')});
   };
