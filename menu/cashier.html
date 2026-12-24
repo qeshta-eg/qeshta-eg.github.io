@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4576">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4577">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -2765,8 +2765,7 @@ function viewShift(){
         '<div id="serr" class="err hide"></div><button class="btn" id="bOpen">فتح وردية</button>'+
         '<button class="btn sec" id="bBack0" style="margin-top:8px">رجوع للمنيو</button>'+
         '<div class="note">وقت الفتح بيتسجل تلقائي.</div>'+
-        '<button class="btn sec" id="bDay0" type="button" style="margin-top:14px;border-color:#0b4a4f;color:#0b4a4f">إغلاق اليوم — تقرير اليوم الكامل</button>'+
-        '<div class="note" style="margin-top:8px">مفيش وردية مفتوحة عندك. لو اليوم خلص، اقفل الفرع من هنا واطبع تقرير اليوم.</div></div>';
+        ((S.prof.role==='owner'||S.prof.role==='admin'||S.prof.role==='accountant')?('<button class="btn sec" id="bDay0" type="button" style="margin-top:14px;border-color:#0b4a4f;color:#0b4a4f">إغلاق اليوم — تقرير اليوم الكامل</button>'+'<div class="note" style="margin-top:8px">مفيش وردية مفتوحة عندك. لو اليوم خلص، اقفل الفرع من هنا واطبع تقرير اليوم.</div>'):'<div class="note" style="margin-top:8px">إغلاق اليوم وتقريره بيتعمل من المحاسب أو المالك من لوحة التحكم.</div>')+'</div>';
       body(h);
       if($('bBack0'))$('bBack0').onclick=function(){backToSale()};
       if($('bDay0'))$('bDay0').onclick=function(){posDayClose(this,null)};
@@ -2838,7 +2837,7 @@ function viewShift(){
       '<div id="serr" class="err hide"></div>'+
       (mineSh||isMgr()?'<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">قفل وردية</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>':'<div style="display:flex;gap:10px;margin-top:8px"><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع للكاشير</button></div>')+
       ''+
-      (mineSh||isMgr()?'<button class="btn sec" id="bHand" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">إغلاق عهدة</button>'+'<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">إغلاق اليوم</button>':'<div class="note">الوردية دي مفتوحة على '+esc(s.cashier||'')+'. انت بتشتغل عليها عادي. قفلها بيتعمل بباسورد مدير الفرع.</div>')+'<div id="dayBox" style="margin-top:10px"></div><div id="othShifts"></div></div>';
+      (mineSh||isMgr()?'<button class="btn sec" id="bHand" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">إغلاق عهدة</button>'+((S.prof.role==='owner'||S.prof.role==='admin'||S.prof.role==='accountant')?'<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">إغلاق اليوم</button>':''):'<div class="note">الوردية دي مفتوحة على '+esc(s.cashier||'')+'. انت بتشتغل عليها عادي. قفلها بيتعمل بباسورد مدير الفرع.</div>')+'<div id="dayBox" style="margin-top:10px"></div><div id="othShifts"></div></div>';
     body(h);
     refSum('&shift_id=eq.'+s.id).then(function(ref){
       var e=$('refKpi'),x2=$('expKpi');
@@ -2907,9 +2906,9 @@ function viewShift(){
     if(bCloseEl)bCloseEl.onclick=function(){
       if(!confirm('تقفل الوردية دلوقتي؟ بعد القفل مش هيتعدل.'))return;
       var v=$('cc').value,nt=$('cn').value||'';
-      askPin({title:'قفل الوردية',what:'تقفل الوردية',sub:'باسورد مدير الفرع مطلوب عشان الشيفت يتقفل ويتطبع تقريره.',ok:'قفل الوردية',onOk:function(pin){
+      (function(pin){
         var b=$('bClose');if(b){b.disabled=true;b.textContent='...'}
-        api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:s.shift_id,p_closing_cash:v===''?null:parseFloat(v),p_notes:nt||null,p_pin:pin||null}})
+        api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:s.shift_id,p_closing_cash:v===''?null:parseFloat(v),p_notes:nt||null,p_pin:null}})
           .then(function(r){
             var cnt=(v===''?null:parseFloat(v));
             try{closedClear();dayClear()}catch(e){}
@@ -2940,18 +2939,10 @@ function viewShift(){
               try{printJob('shift',null,S.prof.branch_id,printerIp(),rcCanvas(rows),false,function(){})}catch(e){}
             }).catch(function(){try{printJob('shift',null,S.prof.branch_id,printerIp(),rcCanvas(shiftReportRows(s,r,cnt,nt)),false,function(){})}catch(e){}});
             try{viewShift()}catch(e){try{render()}catch(x){}}
-            var isMgr=(S.prof.role==='owner'||S.prof.role==='admin');
-            if(!isMgr)return;
-            api('/rest/v1/shifts?branch_id=eq.'+(S.prof&&S.prof.branch_id||'')+'&status=eq.open&select=id').then(function(rs){
-              if((rs||[]).length)return;
-              toastMsg('دي آخر وردية في اليوم — بيقفل اليوم ويعمل تقريره');
-              api('/rest/v1/rpc/pos_day_close',{method:'POST',body:{p_pin:pin||null,p_notes:nt||null}})
-                .then(function(d){setTimeout(function(){try{printDayReport(d,0);toastMsg('تقرير اليوم اتطبع')}catch(e){}},1500)})
-                .catch(function(e){toastMsg('الوردية اتقفلت، بس إغلاق اليوم ماحصلش: '+arErr(e))});
-            }).catch(function(){});
+            /* إغلاق اليوم مش من الكاشير — المحاسب أو المالك بس، من لوحة التحكم */
           })
           .catch(function(e){if(b){b.disabled=false;b.textContent='قفل الوردية'}var x=$('serr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
-      }});
+      })(null);
     };
   }).catch(fail);
 }
