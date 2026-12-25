@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4611">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4612">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-25.4611';
+var QSH_BUILD='2026-12-25.4612';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -1878,7 +1878,7 @@ function drawCart(){
       '<b class="pr">'+money(lineOf(l))+'</b><button class="nt'+(l.note?' has':'')+'" data-n="'+ix+'" title="ملاحظة على الصنف">✎</button><button class="x" data-d="'+ix+'">حذف</button></div>'+(l.flavor?'<div class="lnfl">'+esc(l.flavor)+'</div>':'')+(l.note?'<div class="lnnote">'+esc(l.note)+'</div>':'')+'</div>';
   }).join('')+'</div>';
   var md=manDisc(t);
-  h+='<div class="sum"><div>المجموع <b>'+money(t.sub)+'</b></div>'+(t.disc>0?'<div>خصم العروض <b>'+money(t.disc)+'</b></div>':'')+(md>0?'<div>خصم مدير <button class="mini" id="dDel" type="button">مسح</button> <b>'+money(md)+'</b></div>':'')+(SF.note?'<div>ملاحظة: '+esc(SF.note)+'</div>':'')+'<div class="gt">الإجمالي <b>'+money(t.tot-md)+'</b></div></div>';
+  h+='<div class="sum"><div>المجموع <b>'+money(t.sub)+'</b></div>'+(t.disc>0?'<div>خصم العروض <b>'+money(t.disc)+'</b></div>':'')+(md>0?'<div>خصم مدير <button class="mini" id="dDel" type="button">مسح</button> <b>'+money(md)+'</b></div>':'')+(SF.code?'<div>كود خصم <b dir="ltr">'+esc(SF.code)+'</b> <button class="mini" id="cdDel" type="button">مسح</button></div>':'')+(SF.note?'<div>ملاحظة: '+esc(SF.note)+'</div>':'')+'<div class="gt">الإجمالي <b>'+money(t.tot-md)+'</b></div></div>';
   h+='<div class="seg pay"><button data-pay="cash" class="'+(SF.pay==='cash'?'on':'')+'">Cash</button><button data-pay="card" class="'+(SF.pay==='card'?'on':'')+'">إنستاباي</button><button data-pay="wallet" class="'+(SF.pay==='wallet'?'on':'')+'">محفظة</button></div>';
   var noShift=!S.branchShift;
   if(noShift&&!S._shChk){S._shChk=1;setTimeout(function(){S._shChk=0;openShiftFor().then(function(o){if(o&&o.shift_id&&o.shift_id!==S.branchShift){S.branchShift=o.shift_id;try{drawCart()}catch(e){}}})},250)}
@@ -1895,6 +1895,7 @@ function drawCart(){
   $('bClr').onclick=function(){cart=[];drawCart()};
   if($('reprice'))$('reprice').onclick=function(){cart.forEach(function(l){var n=newItem(l.it.id);if(n)l.it=n});drawCart()};
   if($('dDel'))$('dDel').onclick=function(){SF.disc=null;SF.mgr=null;drawCart()};
+  if($('cdDel'))$('cdDel').onclick=function(){SF.code=null;drawCart()};
   $('bPay').onclick=function(){
     var b=this;
     if(!S.branchShift){openShiftFor().then(function(o){if(o&&o.shift_id){S.branchShift=o.shift_id;drawCart();var nb=$('bPay');if(nb)nb.click()}else{toastMsg('افتح شيفت الأول عشان تقدر تبيع')}}).catch(function(){});return}
@@ -2771,11 +2772,22 @@ function openPinBox(opts){
 
 /* ---------- shift (cashier) ---------- */
 function askCode(){
-  var v=window.prompt('كود الخصم (سيبه فاضي عشان تشيله)','');
-  if(v===null)return;
-  v=String(v).trim().toUpperCase();
-  if(!v){SF.code=null;toastMsg('اتشال كود الخصم');render();return}
-  SF.code=v;toastMsg('الكود '+v+' اتسجل — الخصم بيتطبق بعد تأكيد المدير');render();
+  var m=document.createElement('div');m.className='mdl';
+  m.innerHTML='<div class="mdlcard" style="max-width:400px;text-align:right"><h3 style="margin:0 0 6px">كود خصم</h3>'+
+    '<div class="note" style="margin:0 0 10px">اكتب كود العميل. الخصم بيتطبق بعد تأكيد المدير من موبايله.</div>'+
+    '<input id="cdIn" dir="ltr" autocapitalize="characters" autocomplete="off" style="width:100%;padding:12px;font-size:19px;font-weight:800;letter-spacing:2px;text-align:center;border:1.5px solid #d5e3e2;border-radius:10px;font-family:inherit" placeholder="CODE">'+
+    '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="cdOk" type="button" style="margin:0">سجّل الكود</button><button class="btn sec" id="cdX" type="button" style="margin:0">رجوع</button></div></div>';
+  document.body.appendChild(m);
+  var close=function(){if(m.parentNode)m.parentNode.removeChild(m)};
+  m.onclick=function(ev){if(ev.target===m)close()};
+  var inp=m.querySelector('#cdIn');setTimeout(function(){try{inp.focus()}catch(e){}},80);
+  m.querySelector('#cdX').onclick=close;
+  m.querySelector('#cdOk').onclick=function(){
+    var v=String(inp.value||'').trim().toUpperCase();
+    if(!v){SF.code=null;close();toastMsg('اتشال كود الخصم');render();return}
+    SF.code=v;close();toastMsg('الكود '+v+' اتسجل — الخصم بيتطبق بعد تأكيد المدير');render();
+  };
+  inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();m.querySelector('#cdOk').click()}};
 }
 function posDayClose(btn,notes,pin){
   if(pin===undefined||pin===null||String(pin)===''){
