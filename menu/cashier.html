@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-24.4588';
+var QSH_BUILD='2026-12-24.4589';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -2823,7 +2823,7 @@ function viewShift(){
         Array.prototype.forEach.call(box.querySelectorAll('[data-oth]'),function(b){
           b.onclick=function(){
             var id=b.getAttribute('data-oth');
-            askSelfPw({title:'باسورد المحاسب',sub:'هتقفل وردية كاشير تاني بتفويض المحاسب — اكتب باسورد حساب المحاسب.',ok:'قفل الوردية',onOk:function(pin){
+            askSelfPw({title:'باسورد حسابك',sub:'هتقفل وردية كاشير تاني بتفويض المحاسب — اكتب باسوردك — أو باسورد حساب المحاسب.',ok:'قفل الوردية',onOk:function(pin){
               api('/rest/v1/rpc/close_shift',{method:'POST',body:{p_shift_id:id,p_closing_cash:null,p_notes:null,p_pin:pin}})
                 .then(function(){toastMsg('الوردية اتقفلت');viewShift()})
                 .catch(function(e){toastMsg(arErr(e))});
@@ -2932,13 +2932,13 @@ function viewShift(){
               .then(function(d){try{closeModal()}catch(e){};toastMsg('العهدة اتسجلت — الفرق '+((Number(d.diff)>0?'+':'')+money(d.diff||0)));try{printHandoverSlip(d,s)}catch(e){};viewShift()})
               .catch(function(e){b.disabled=false;var x=$('hErr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
           };
-          askSelfPw({title:'باسورد المحاسب',sub:'تسليم العهدة بيتعمل بتفويض المحاسب — اكتب باسورد حساب المحاسب.',ok:'تسليم العهدة',onOk:submit});
+          askSelfPw({title:'باسورد حسابك',sub:'تسليم العهدة بيتعمل بتفويض المحاسب — اكتب باسوردك — أو باسورد حساب المحاسب.',ok:'تسليم العهدة',onOk:submit});
         };
       }).catch(function(e){toastMsg(arErr(e))});
     };
-    if($('bDay'))$('bDay').onclick=function(){var _b=this;askSelfPw({title:'باسورد المحاسب',sub:'إقفال اليوم بيتعمل بتفويض المحاسب — اكتب باسورد حساب المحاسب.',ok:'اقفل اليوم',onOk:function(pw){posDayClose(_b,pw)}})};
+    if($('bDay'))$('bDay').onclick=function(){var _b=this;askSelfPw({title:'باسورد حسابك',sub:'إقفال اليوم بيتعمل بتفويض المحاسب — اكتب باسوردك — أو باسورد حساب المحاسب.',ok:'اقفل اليوم',onOk:function(pw){posDayClose(_b,pw)}})};
     var bCloseEl=$('bClose');
-    if(bCloseEl)bCloseEl.onclick=function(){askSelfPw({title:'باسورد المحاسب',sub:'الوردية هتتقفل بتفويض المحاسب — اكتب باسورد حساب المحاسب.',ok:'اقفل الوردية',onOk:function(pw){window.__qshPw=pw;__qshDoClose();}});};
+    if(bCloseEl)bCloseEl.onclick=function(){askSelfPw({title:'باسورد حسابك',sub:'الوردية هتتقفل بتفويض المحاسب — اكتب باسوردك — أو باسورد حساب المحاسب.',ok:'اقفل الوردية',onOk:function(pw){window.__qshPw=pw;__qshDoClose();}});};
     function __qshDoClose(){
       if(!confirm('تقفل الوردية دلوقتي؟ بعد القفل مش هيتعدل.'))return;
       var v=$('cc').value,nt=$('cn').value||'';
@@ -3439,7 +3439,7 @@ function viewDayClose(){
     Array.prototype.forEach.call(document.querySelectorAll('[data-close]'),function(x){
       x.onclick=function(){
         var bid=x.getAttribute('data-close');
-        askSelfPw({title:'باسورد المحاسب',sub:'إقفال اليوم بيتعمل بتفويض المحاسب — اكتب باسورد حساب المحاسب.',ok:'اقفل اليوم',onOk:function(pin){
+        askSelfPw({title:'باسورد حسابك',sub:'إقفال اليوم بيتعمل بتفويض المحاسب — اكتب باسوردك — أو باسورد حساب المحاسب.',ok:'اقفل اليوم',onOk:function(pin){
           x.disabled=true;x.textContent='بيقفل...';
           api('/rest/v1/rpc/pos_day_close',{method:'POST',body:{p_pin:pin,p_notes:null,p_branch:bid}})
             .then(function(dd){try{printDayReport(dd,0,bid)}catch(e){};toastMsg('اليوم اتقفل والتقرير راح للطابعة');viewDayClose()})
