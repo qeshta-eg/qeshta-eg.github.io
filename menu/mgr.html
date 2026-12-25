@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="qsh-build" content="2026-12-26.4720">
+<meta name="qsh-build" content="2026-12-26.4721">
 <title>قشطة</title>
 <link rel="manifest" href="../manifest-mgr.webmanifest">
 <meta name="theme-color" content="#0e7c7b">
@@ -89,8 +89,9 @@ input:focus{outline:0;border-color:var(--t)}
       <div id="big" class="big"></div>
     </div>
     <div class="card">
-      <h2>آخر العملاء</h2>
+      <h2 id="listH">آخر العملاء</h2>
       <div id="list"><div class="note">بيحمّل…</div></div>
+      <button class="btn sec" id="bAll" type="button">عرض كل العملاء</button>
       <button class="btn sec" id="bXls" type="button">تنزيل إكسل (CSV)</button>
     </div>
   </div>
@@ -100,7 +101,7 @@ input:focus{outline:0;border-color:var(--t)}
 var URL_='https://ndcgsiafpgpzilpvtvbi.supabase.co';
 var KEY='sb_publishable_8ye8GRgK9sMKGNZLlX0lsA_k2qHsvjO';
 var TK='qsh.cm.tok.v1';
-var BUILD='2026-12-26.4720';
+var BUILD='2026-12-26.4721';
 var S={tok:null,pct:20,rows:[]};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -152,7 +153,7 @@ function start(){
   });
 }
 function loadList(){
-  return rpc('pos_mc_list',{p_token:S.tok,p_limit:20}).then(function(rows){
+  return rpc('pos_mc_list',{p_token:S.tok,p_limit:(S.limit||20)}).then(function(rows){
     S.rows=rows||[];
     $('list').innerHTML=S.rows.length?S.rows.map(function(c){
       return '<div class="li"><div><b>'+esc(c.name)+'</b><div class="ph">'+esc(c.phone)+'</div></div>'+
@@ -179,6 +180,7 @@ $('bGo').onclick=function(){
     if(/الجلسة/.test(m)){saveTok(null);showLogin()}
   }).then(function(){b.disabled=false;b.textContent='سجّل واعمل الخصم'});
 };
+$('bAll').onclick=function(){S.limit=(S.limit&&S.limit>1000)?20:5000;var lh=$('listH');if(lh)lh.textContent=S.limit>1000?'كل العملاء':'آخر العملاء';this.textContent=S.limit>1000?'اعرض آخر 20 بس':'عرض كل العملاء';loadList()};
 $('bXls').onclick=function(){
   var b=this;b.disabled=true;b.textContent='بيجهّز...';
   rpc('pos_mc_export',{p_token:S.tok}).then(function(rows){
