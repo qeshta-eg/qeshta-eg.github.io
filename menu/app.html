@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4610">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4611">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-25.4610";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-25.4611";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:10px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <button type=\"button\" id=\"qshNewBtn\" style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border:0;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px\">تحديث</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshForceUpdate(v)}}catch(e){}}function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD||!qshNewer(v,QSH_APP_BUILD))return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v){newVerBanner(v);return}hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
@@ -1311,6 +1311,37 @@ function qshDiag(){
     fail('مقدرتش أوصل للبريدج: '+((e&&e.message)||e));
   });
 }
+function initLockCard(){
+  var box=$('lockCard');if(!box)return;
+  if(!S.prof||S.prof.role!=='owner'){box.innerHTML='';return}
+  box.innerHTML='<div class="note" style="max-width:640px;margin:0 auto 12px">بيحمّل قفل الإعدادات…</div>';
+  Promise.all([
+    api('/rest/v1/pos_settings?key=eq.settings_lock&select=val').catch(function(){return null}),
+    api('/rest/v1/settings_log?select=at,actor_name,what,old_value,new_value&order=at.desc&limit=30').catch(function(){return []})
+  ]).then(function(r){
+    var st=(r[0]&&r[0][0]&&r[0][0].val)||{},lk=!!st.locked,lg=r[1]||[];
+    var rows=lg.map(function(x){
+      return '<tr><td style="font-size:12.5px">'+esc(tm(x.at))+'</td><td style="font-size:13px">'+esc(x.actor_name||'—')+'</td><td style="font-size:13px">'+esc(x.what||'')+'</td><td dir="ltr" style="font-size:12px;opacity:.8">'+esc(x.old_value||'—')+'</td><td dir="ltr" style="font-size:12px">'+esc(x.new_value||'—')+'</td></tr>';
+    }).join('');
+    var h='<div class="card" style="max-width:640px;margin:0 auto 12px"><h2 style="margin-top:0">قفل الإعدادات</h2>'+
+      '<div class="note" style="margin:0 0 10px">لما يكون مفعّل: تغيير آي بي طابعة الكاشير أو المطبخ، أو باسورد الدرج، أو صلاحيات المستخدمين — بيتترفض من السيرفر إلا من حساب المالك.</div>'+
+      '<div style="display:flex;gap:10px;align-items:center"><span class="pill '+(lk?'o':'c')+'">'+(lk?'مفعّل':'مطفّي')+'</span>'+
+      '<button class="btn" id="lockBtn" type="button" style="margin:0;max-width:260px">'+(lk?'افتح الإعدادات':'اقفل الإعدادات')+'</button></div></div>'+
+      '<div class="card" style="max-width:640px;margin:0 auto 12px"><h2 style="margin-top:0">سجل الإعدادات</h2>'+
+      (rows?'<div class="scroll"><table><tr><th>الوقت</th><th>مين</th><th>إيه</th><th>قبل</th><th>بعد</th></tr>'+rows+'</table></div>':'<div class="note" style="margin:0">مفيش تغييرات مسجّلة.</div>')+'</div>';
+    box.innerHTML=h;
+    var b=$('lockBtn');
+    if(b)b.onclick=function(){
+      var next=!lk;
+      if(next&&!window.confirm('تقفل الإعدادات؟ بعد كده تغيير الطابعات وباسورد الدرج وصلاحيات المستخدمين هيبقى للمالك بس.'))return;
+      b.disabled=true;b.textContent='بيحفظ…';
+      api('/rest/v1/rpc/pos_set_settings_lock',{method:'POST',body:{p_locked:next}})
+        .then(function(){UF.msg=next?'الإعدادات اتقفلت':'الإعدادات اتفتحت';viewBranches()})
+        .catch(function(e){b.disabled=false;b.textContent=next?'اقفل الإعدادات':'افتح الإعدادات';alert(arErr(e))});
+    };
+  }).catch(function(){box.innerHTML=''});
+}
+
 function viewBranches(){
   Promise.all([
     api('/rest/v1/branches?select=id,code,name_ar,address_ar,phone,active,sort_order,printer_ip,printer_mode,printer_name,printer_port,kitchen_name,kitchen_ip,kitchen_port,show_invoice_receipt&archived=eq.false&order=sort_order'),
@@ -1322,6 +1353,7 @@ function viewBranches(){
     var bst={};st.forEach(function(x){bst[x.branch_id]=x});
     var h=(UF.msg?'<div class="msg">'+esc(UF.msg)+'</div>':'');UF.msg='';
     h+='<h2 style="margin-top:0">الفروع</h2>';
+    h+='<div id="lockCard"></div>';
     h+='<div style="max-width:640px;margin:0 auto 12px;text-align:left;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bNewBr" style="margin-top:0;max-width:260px">+ إضافة فرع</button><button class="btn sec" id="bDiag" style="margin-top:0;max-width:260px">تشخيص الطباعة</button></div>';
     h+='<div class="note">من هنا بتعدّل اسم الفرع وعنوانه وتليفونه. إعداد الطابعات (واحدة أو اتنين، ومين بيطبع إيه) من زرار «الطابعات» جنب كل فرع. الفرع الموقوف مش بيظهر في الكاشير ولا في التقارير. لو محتاج فرع جديد، كلمنا وإحنا نضيفه.</div>';
 
@@ -1367,6 +1399,7 @@ function viewBranches(){
     h+='';
     h+='<div id="tpRes" style="display:none;max-width:640px;margin:10px auto 0"></div>';
     body(h);
+    initLockCard();
     var ipOk=function(ip){return !ip||/^[0-9a-zA-Z.\-]+$/.test(ip)};
     var pinStEl=$('pinSt');
     if(pinStEl)api('/rest/v1/rpc/pos_pin_is_set',{method:'POST',body:{}}).then(function(ok){
