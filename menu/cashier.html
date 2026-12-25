@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-24.4591';
+var QSH_BUILD='2026-12-24.4592';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -2663,7 +2663,7 @@ function noPinBox(what){
     };
   });
 }
-function askSelfPw(o){o=o||{};var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';ov.innerHTML='<div style="background:#fff;border-radius:16px;padding:18px;max-width:420px;width:100%;text-align:right;direction:rtl"><h3 style="margin:0 0 8px">'+esc(o.title||'باسوردك')+'</h3>'+(o.sub?'<div class="note" style="margin:0 0 8px">'+esc(o.sub)+'</div>':'')+'<input id="qspw" type="password" autocomplete="off" dir="ltr" style="width:100%;border:1.5px solid #e2e8e7;border-radius:12px;padding:12px;font-size:18px;margin:0 0 8px"><div id="qspwE" style="color:#c00;font-weight:700;font-size:14px;min-height:18px;margin-bottom:6px"></div><div style="display:flex;gap:8px"><button class="btn" id="qspwGo" type="button" style="flex:2">'+esc(o.ok||'تأكيد')+'</button><button class="btn sec" id="qspwX" type="button" style="flex:1">إلغاء</button></div></div>';document.body.appendChild(ov);var inp=ov.querySelector('#qspw');setTimeout(function(){try{inp.focus()}catch(e){}},120);function shut(){try{document.body.removeChild(ov)}catch(e){}}ov.querySelector('#qspwX').onclick=shut;ov.querySelector('#qspwGo').onclick=function(){var val=(inp.value||'').trim();var _mg=false;try{_mg=!!(S.prof&&(S.prof.role==='owner'||S.prof.role==='admin'))}catch(e){}if(!val&&!_mg){ov.querySelector('#qspwE').textContent='اكتب باسوردك';return}shut();o.onOk(val)};inp.onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();ov.querySelector('#qspwGo').click()}}}
+function askSelfPw(o){o=o||{};var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';ov.innerHTML='<div style="background:#fff;border-radius:16px;padding:18px;max-width:420px;width:100%;text-align:right;direction:rtl"><h3 style="margin:0 0 8px">'+esc(o.title||'باسوردك')+'</h3>'+(o.sub?'<div class="note" style="margin:0 0 8px">'+esc(o.sub)+'</div>':'')+'<input id="qspw" type="password" autocomplete="off" dir="ltr" style="width:100%;border:1.5px solid #e2e8e7;border-radius:12px;padding:12px;font-size:18px;margin:0 0 8px"><div id="qspwE" style="color:#c00;font-weight:700;font-size:14px;min-height:18px;margin-bottom:6px"></div><div style="display:flex;gap:8px"><button class="btn" id="qspwGo" type="button" style="flex:2">'+esc(o.ok||'تأكيد')+'</button><button class="btn sec" id="qspwX" type="button" style="flex:1">إلغاء</button></div></div>';document.body.appendChild(ov);var inp=ov.querySelector('#qspw');setTimeout(function(){try{inp.focus()}catch(e){}},120);function shut(){try{document.body.removeChild(ov)}catch(e){}}ov.querySelector('#qspwX').onclick=shut;ov.querySelector('#qspwGo').onclick=function(){var val=(inp.value||'').trim();shut();o.onOk(val)};inp.onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();ov.querySelector('#qspwGo').click()}}}
 function askPin(opts){
   opts=opts||{};
   api('/rest/v1/rpc/pos_pin_is_set',{method:'POST',body:{}}).then(function(ok){
@@ -2922,7 +2922,7 @@ function viewShift(){
           '<div style="font-size:20px;margin:10px 0">المتوقع في الدرج: <b>'+money(exp)+'</b></div>'+
           '<label>الكاش اللي عددته</label><input id="hCount" type="number" inputmode="decimal" step="0.5" dir="ltr">'+
           '<label>ملاحطات</label><input id="hNote" type="text">'+
-          '<label>باسوردك (أو باسورد المحاسب)</label><input id="hPw" type="password" dir="ltr" autocomplete="off">'+'<div id="hErr" class="err hide"></div>'+
+          '<div id="hErr" class="err hide"></div>'+
           '<button class="btn" id="hOk" type="button">تسليم وطبع إيصال</button>');
         if($('hOk'))$('hOk').onclick=function(){
           var b=this;b.disabled=true;
@@ -2932,7 +2932,7 @@ function viewShift(){
               .then(function(d){try{closeModal()}catch(e){};toastMsg('العهدة اتسجلت — الفرق '+((Number(d.diff)>0?'+':'')+money(d.diff||0)));try{printHandoverSlip(d,s)}catch(e){};viewShift()})
               .catch(function(e){b.disabled=false;var x=$('hErr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
           };
-          var _pw=($('hPw')?($('hPw').value||'').trim():'');var _mg2=false;try{_mg2=!!(S.prof&&(S.prof.role==='owner'||S.prof.role==='admin'))}catch(e){}if(!_pw&&!_mg2){b.disabled=false;var _e=$('hErr');if(_e){_e.textContent='اكتب باسوردك';_e.classList.remove('hide')}return}submit(_pw);
+          var _pw=($('hPw')?($('hPw').value||'').trim():'');submit(_pw);
         };
       }).catch(function(e){toastMsg(arErr(e))});
     };
