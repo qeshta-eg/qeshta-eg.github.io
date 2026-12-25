@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4603">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4604">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-25.4603';
+var QSH_BUILD='2026-12-25.4604';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -714,6 +714,29 @@ function saleGate(){
     viewSale();
   }).catch(function(){viewSale()});
 }
+function ensureActrow(){
+  try{
+    if(!S.prof||S.prof.role!=='cashier')return;
+    if(document.querySelector('.actrow'))return;
+    var m=document.getElementById('main');if(!m)return;
+    var d=document.createElement('div');d.className='actrow';
+    d.innerHTML='<div class="sqwrap"><input id="sq" class="sqmini" placeholder="ابحث عن صنف..." value="'+esc(SF.q||'')+'"></div><button id="aNote" type="button"><i>✎</i>ملاحظات'+(SF.note?'<span class="dot"></span>':'')+'</button><button id="aDisc" type="button"><i>٪</i>خصم'+(SF.disc&&SF.disc.amount>0?'<span class="dot"></span>':'')+'</button><button id="aDraw" type="button"><i>▤</i>الدرج</button>';
+    m.insertBefore(d,m.firstChild);
+    if($('aNote'))$('aNote').onclick=openNote;
+    if($('aDisc'))$('aDisc').onclick=openDisc;
+    if($('aDraw'))$('aDraw').onclick=openDrawer;
+  }catch(e){}
+}
+function refreshShift(){
+  if(!S.prof||!S.prof.branch_id)return;
+  openShiftFor().then(function(o){
+    var id=(o&&o.shift_id)||null;
+    if(id!==(S.branchShift||null)){S.branchShift=id;if(S.tab==='sale'){try{drawCart()}catch(e){}}}
+  }).catch(function(){});
+}
+try{setInterval(function(){if(S.prof&&S.tab==='sale')refreshShift()},30000)}catch(e){}
+try{window.addEventListener('focus',function(){if(S.prof&&S.tab==='sale')refreshShift()})}catch(e){}
+try{document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.prof&&S.tab==='sale')refreshShift()})}catch(e){}
 function render(){
   var p=S.prof,h='';
   try{document.body.classList.remove('sale-lock');var _m=document.getElementById('main');if(_m)_m.classList.remove('sale-lock')}catch(e){}
@@ -1576,6 +1599,7 @@ function viewSale(){
   ]).then(function(r){
     var sh=r[0]||null;
     if(!sh){body('<div class="card" style="max-width:520px;margin:0 auto"><div class="msg"><b>مفيش شيفت مفتوح.</b><br>مش هتقدر تبيع أو تحاسب قبل ما تفتح شيفت.</div><button class="btn" id="goShift">افتح شيفت</button></div>');$('goShift').onclick=function(){S.tab='shift';render()};return}
+    ensureActrow();
     saleLoad();
     drawSale();
   }).catch(fail);
@@ -1848,6 +1872,7 @@ function drawCart(){
   h+='<div class="sum"><div>المجموع <b>'+money(t.sub)+'</b></div>'+(t.disc>0?'<div>خصم العروض <b>'+money(t.disc)+'</b></div>':'')+(md>0?'<div>خصم مدير <button class="mini" id="dDel" type="button">مسح</button> <b>'+money(md)+'</b></div>':'')+(SF.note?'<div>ملاحظة: '+esc(SF.note)+'</div>':'')+'<div class="gt">الإجمالي <b>'+money(t.tot-md)+'</b></div></div>';
   h+='<div class="seg pay"><button data-pay="cash" class="'+(SF.pay==='cash'?'on':'')+'">Cash</button><button data-pay="card" class="'+(SF.pay==='card'?'on':'')+'">إنستاباي</button><button data-pay="wallet" class="'+(SF.pay==='wallet'?'on':'')+'">محفظة</button></div>';
   var noShift=!S.branchShift;
+  if(noShift&&!S._shChk){S._shChk=1;setTimeout(function(){S._shChk=0;openShiftFor().then(function(o){if(o&&o.shift_id&&o.shift_id!==S.branchShift){S.branchShift=o.shift_id;try{drawCart()}catch(e){}}})},250)}
   h+='<div id="serr" class="err hide"></div>'+(noShift?'<div class="note" style="background:#fff3cd;border:1px solid #ffe08a;padding:8px 10px;border-radius:10px;margin:0 0 8px;font-weight:800">افتح شيفت الأول عشان تقدر تبيع.</div>':'')+'<button class="btn" id="bPay"'+(noShift?' disabled style="opacity:.5"':'')+'>ادفع وطبع الفاتورة</button><button class="btn sec" id="bClr">إلغاء</button>';
   el.innerHTML=h;
   var q=function(a,f){Array.prototype.forEach.call(el.querySelectorAll('['+a+']'),function(b){b.onclick=function(){f(+b.getAttribute(a),b)}})};
@@ -1862,7 +1887,9 @@ function drawCart(){
   if($('reprice'))$('reprice').onclick=function(){cart.forEach(function(l){var n=newItem(l.it.id);if(n)l.it=n});drawCart()};
   if($('dDel'))$('dDel').onclick=function(){SF.disc=null;SF.mgr=null;drawCart()};
   $('bPay').onclick=function(){
-    var b=this,tt=cartTot(),md=manDisc(tt);
+    var b=this;
+    if(!S.branchShift){openShiftFor().then(function(o){if(o&&o.shift_id){S.branchShift=o.shift_id;drawCart();var nb=$('bPay');if(nb)nb.click()}else{toastMsg('افتح شيفت الأول عشان تقدر تبيع')}}).catch(function(){});return}
+    var tt=cartTot(),md=manDisc(tt);
     if(md>0&&!SF.mgr){askMgr(function(){doPay(b)}) ;return}
     doPay(b);
   };
