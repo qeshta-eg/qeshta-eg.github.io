@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4610">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4611">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-25.4610';
+var QSH_BUILD='2026-12-25.4611';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -720,10 +720,12 @@ function ensureActrow(){
     if(document.querySelector('.actrow'))return;
     var m=document.getElementById('main');if(!m)return;
     var d=document.createElement('div');d.className='actrow';
-    d.innerHTML='<div class="sqwrap"><input id="sq" class="sqmini" placeholder="ابحث عن صنف..." value="'+esc(SF.q||'')+'"></div><button id="aNote" type="button"><i>✎</i>ملاحظات'+(SF.note?'<span class="dot"></span>':'')+'</button><button id="aDisc" type="button"><i>٪</i>خصم'+(SF.disc&&SF.disc.amount>0?'<span class="dot"></span>':'')+'</button><button id="aDraw" type="button"><i>▤</i>الدرج</button>';
+    d.innerHTML='<div class="sqwrap"><input id="sq" class="sqmini" placeholder="ابحث عن صنف..." value="'+esc(SF.q||'')+'"></div><button id="aNote" type="button"><i>✎</i>ملاحظات'+(SF.note?'<span class="dot"></span>':'')+'</button><button id="aDisc" type="button"><i>٪</i>خصم'+(SF.disc&&SF.disc.amount>0?'<span class="dot"></span>':'')+'</button><button id="aCode" type="button"><i>#</i>كود خصم</button><button id="aDraw" type="button"><i>▤</i>الدرج</button>';
     m.insertBefore(d,m.firstChild);
     if($('aNote'))$('aNote').onclick=openNote;
     if($('aDisc'))$('aDisc').onclick=openDisc;
+  if($('aCode'))$('aCode').onclick=askCode;
+    if($('aCode'))$('aCode').onclick=askCode;
     if($('aDraw'))$('aDraw').onclick=openDrawer;
   }catch(e){}
 }
@@ -749,12 +751,13 @@ function render(){
   if(p.role==='accountant'){tabs.push(['dayclose','إقفال اليوم']);}
   if(p.role==='owner')tabs.push(['users','المستخدمين']);
   if(tabs.length>1){h+='<div class="tabs">'+tabs.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div>'}
-  if(p.role==='cashier'&&S.tab==='sale'){h+='<div class="actrow"><div class="sqwrap"><input id="sq" class="sqmini" placeholder="ابحث عن صنف..." value="'+esc(SF.q)+'"></div><button id="aNote" type="button"><i>✎</i>ملاحظات'+(SF.note?'<span class="dot"></span>':'')+'</button><button id="aDisc" type="button"><i>٪</i>خصم'+(SF.disc&&SF.disc.amount>0?'<span class="dot"></span>':'')+'</button>' + '<button id="aDraw" type="button"><i>▤</i>الدرج</button></div>'}
+  if(p.role==='cashier'&&S.tab==='sale'){h+='<div class="actrow"><div class="sqwrap"><input id="sq" class="sqmini" placeholder="ابحث عن صنف..." value="'+esc(SF.q)+'"></div><button id="aNote" type="button"><i>✎</i>ملاحظات'+(SF.note?'<span class="dot"></span>':'')+'</button><button id="aDisc" type="button"><i>٪</i>خصم'+(SF.disc&&SF.disc.amount>0?'<span class="dot"></span>':'')+'</button>' + '<button id="aCode" type="button"><i>#</i>كود خصم</button><button id="aDraw" type="button"><i>▤</i>الدرج</button></div>'}
   h+='<div id="body"><div class="note">جاري التحميل...</div></div>';
   $('main').innerHTML=h;
   Array.prototype.forEach.call($('main').querySelectorAll('[data-tab]'),function(b){b.onclick=function(){setTab(b.getAttribute('data-tab'));render()}});
   if($('aNote'))$('aNote').onclick=openNote;
   if($('aDisc'))$('aDisc').onclick=openDisc;
+  if($('aCode'))$('aCode').onclick=askCode;
   if($('aDraw'))$('aDraw').onclick=openDrawer;
   if(S.tab==='sale')saleGate();
   else if(S.tab==='call'){S.tab='sale';saleGate();}
@@ -1908,6 +1911,11 @@ function drawCart(){
         cart=[];SF.note='';SF.disc=null;SF.mgr=null;saleClear();drawCart();render();bridgeQueued(o,snap);setTimeout(function(){try{printKitchen(o,snap)}catch(e){}},1200);
         var n=document.createElement('div');n.className='msg';n.textContent='تم. رقم النداء '+(o.call_no||'')+' | فاتورة '+o.order_no+' | '+money(o.total);
         var c=$('cartL');c.insertBefore(n,c.firstChild);setTimeout(function(){if(n.parentNode)n.parentNode.removeChild(n)},6000);
+        if(SF.code){var _c=SF.code;SF.code=null;
+          api('/rest/v1/rpc/pos_code_attach',{method:'POST',body:{p_order:o.id,p_code:_c}}).then(function(){
+            var m=document.createElement('div');m.className='msg';m.textContent='كود '+_c+' اتسجل — مستني تأكيد المدير من موبايله';var cc=$('cartL');if(cc)cc.insertBefore(m,cc.firstChild);setTimeout(function(){if(m.parentNode)m.parentNode.removeChild(m)},12000);
+          }).catch(function(e){var m=document.createElement('div');m.className='err';m.textContent='كود الخصم: '+arErr(e);var cc=$('cartL');if(cc)cc.insertBefore(m,cc.firstChild)});
+        }
       })
       .catch(function(e){b.disabled=false;b.textContent='ادفع وطبع الفاتورة';var x=$('serr');x.textContent=arErr(e);x.classList.remove('hide')});
   };
@@ -2762,6 +2770,13 @@ function openPinBox(opts){
 }
 
 /* ---------- shift (cashier) ---------- */
+function askCode(){
+  var v=window.prompt('كود الخصم (سيبه فاضي عشان تشيله)','');
+  if(v===null)return;
+  v=String(v).trim().toUpperCase();
+  if(!v){SF.code=null;toastMsg('اتشال كود الخصم');render();return}
+  SF.code=v;toastMsg('الكود '+v+' اتسجل — الخصم بيتطبق بعد تأكيد المدير');render();
+}
 function posDayClose(btn,notes,pin){
   if(pin===undefined||pin===null||String(pin)===''){
     askSelfPw({title:'باسورد المحاسب',sub:'إقفال اليوم بيتعمل بباسورد حساب المحاسب.',ok:'اقفل اليوم',onOk:function(pw){posDayClose(btn,notes,pw)}});
