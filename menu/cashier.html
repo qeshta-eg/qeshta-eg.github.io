@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-24.4589';
+var QSH_BUILD='2026-12-24.4590';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -2872,7 +2872,7 @@ function viewShift(){
       '<div id="serr" class="err hide"></div>'+
       (mineSh||isMgr()?'<div style="display:flex;gap:10px;margin-top:8px"><button class="btn red" id="bClose" style="flex:1;margin-top:0">قفل وردية</button><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع</button></div>':'<div style="display:flex;gap:10px;margin-top:8px"><button class="btn sec" id="bBack" style="flex:1;margin-top:0">رجوع للكاشير</button></div>')+
       ''+
-      (mineSh||isMgr()?'<button class="btn sec" id="bHand" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">إغلاق عهدة</button>'+((S.prof.role==='owner'||S.prof.role==='admin'||S.prof.role==='accountant')?'<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">إغلاق اليوم</button>':''):'<div class="note">الوردية دي مفتوحة على '+esc(s.cashier||'')+'. انت بتشتغل عليها عادي. قفلها بيتعمل بباسورد مدير الفرع.</div>')+'<div id="dayBox" style="margin-top:10px"></div><div id="othShifts"></div></div>';
+      (mineSh||isMgr()?'<button class="btn sec" id="bHand" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">إغلاق عهدة</button>'+'<button class="btn sec" id="bDay" type="button" style="margin-top:10px;border-color:#0b4a4f;color:#0b4a4f">إغلاق اليوم</button>':'<div class="note">الوردية دي مفتوحة على '+esc(s.cashier||'')+'. انت بتشتغل عليها عادي. قفلها بيتعمل بباسورد مدير الفرع.</div>')+'<div id="dayBox" style="margin-top:10px"></div><div id="othShifts"></div></div>';
     body(h);
     refSum('&shift_id=eq.'+s.id).then(function(ref){
       var e=$('refKpi'),x2=$('expKpi');
@@ -2922,7 +2922,7 @@ function viewShift(){
           '<div style="font-size:20px;margin:10px 0">المتوقع في الدرج: <b>'+money(exp)+'</b></div>'+
           '<label>الكاش اللي عددته</label><input id="hCount" type="number" inputmode="decimal" step="0.5" dir="ltr">'+
           '<label>ملاحطات</label><input id="hNote" type="text">'+
-          '<div id="hErr" class="err hide"></div>'+
+          '<label>باسوردك (أو باسورد المحاسب)</label><input id="hPw" type="password" dir="ltr" autocomplete="off">'+'<div id="hErr" class="err hide"></div>'+
           '<button class="btn" id="hOk" type="button">تسليم وطبع إيصال</button>');
         if($('hOk'))$('hOk').onclick=function(){
           var b=this;b.disabled=true;
@@ -2932,7 +2932,7 @@ function viewShift(){
               .then(function(d){try{closeModal()}catch(e){};toastMsg('العهدة اتسجلت — الفرق '+((Number(d.diff)>0?'+':'')+money(d.diff||0)));try{printHandoverSlip(d,s)}catch(e){};viewShift()})
               .catch(function(e){b.disabled=false;var x=$('hErr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
           };
-          askSelfPw({title:'باسورد حسابك',sub:'تسليم العهدة بيتعمل بتفويض المحاسب — اكتب باسوردك — أو باسورد حساب المحاسب.',ok:'تسليم العهدة',onOk:submit});
+          var _pw=($('hPw')?($('hPw').value||'').trim():'');if(!_pw){b.disabled=false;var _e=$('hErr');if(_e){_e.textContent='اكتب باسوردك';_e.classList.remove('hide')}return}submit(_pw);
         };
       }).catch(function(e){toastMsg(arErr(e))});
     };
