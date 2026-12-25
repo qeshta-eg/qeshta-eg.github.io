@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4606">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4607">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-25.4606';
+var QSH_BUILD='2026-12-25.4607';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -2762,7 +2762,11 @@ function openPinBox(opts){
 }
 
 /* ---------- shift (cashier) ---------- */
-function posDayClose(btn,notes){
+function posDayClose(btn,notes,pin){
+  if(pin===undefined||pin===null||String(pin)===''){
+    askSelfPw({title:'باسورد المحاسب',sub:'إقفال اليوم بيتعمل بباسورد حساب المحاسب.',ok:'اقفل اليوم',onOk:function(pw){posDayClose(btn,notes,pw)}});
+    return;
+  }
   (function(pin){
     var b=btn;var old=b?b.textContent:'';if(b){b.disabled=true;b.textContent='بيقفل...'}
     api('/rest/v1/rpc/pos_day_close',{method:'POST',body:{p_pin:pin,p_notes:notes||null}})
@@ -2779,7 +2783,7 @@ function posDayClose(btn,notes){
         }
         var x=document.getElementById('serr');if(x){x.textContent=m;x.classList.remove('hide')}
       });
-  })('');
+  })(pin);
 }
 try{
   new MutationObserver(function(muts){
@@ -2974,6 +2978,7 @@ function viewShift(){
           '<div style="font-size:20px;margin:10px 0">المتوقع في الدرج: <b>'+money(exp)+'</b></div>'+
           '<label>الكاش اللي عددته</label><input id="hCount" type="number" inputmode="decimal" step="0.5" dir="ltr">'+
           '<label>ملاحطات</label><input id="hNote" type="text">'+
+          '<label>باسورد المحاسب</label><input id="hPw" type="password" dir="ltr" autocomplete="off">'+
           '<div id="hErr" class="err hide"></div>'+
           '<button class="btn" id="hOk" type="button">تسليم وطبع إيصال</button>');
         if($('hOk'))$('hOk').onclick=function(){
@@ -2984,7 +2989,9 @@ function viewShift(){
               .then(function(d){try{closeModal()}catch(e){};toastMsg('العهدة اتسجلت — الفرق '+((Number(d.diff)>0?'+':'')+money(d.diff||0)));try{printHandoverSlip(d,s)}catch(e){};viewShift()})
               .catch(function(e){b.disabled=false;var x=$('hErr');if(x){x.textContent=arErr(e);x.classList.remove('hide')}});
           };
-          var _pw=($('hPw')?($('hPw').value||'').trim():'');submit(_pw);
+          var _pw=($('hPw')?($('hPw').value||'').trim():'');
+          if(!_pw){b.disabled=false;var xe=$('hErr');if(xe){xe.textContent='اكتب باسورد المحاسب';xe.classList.remove('hide')}return}
+          submit(_pw);
         };
       }).catch(function(e){toastMsg(arErr(e))});
     };
