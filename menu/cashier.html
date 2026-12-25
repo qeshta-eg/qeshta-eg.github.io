@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4598">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4599">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-25.4598';
+var QSH_BUILD='2026-12-25.4599';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -2712,7 +2712,7 @@ function openPinBox(opts){
 
 /* ---------- shift (cashier) ---------- */
 function posDayClose(btn,notes){
-  askPin({title:'تقفيل الفرع',what:'تقفل الفرع وتطبع تقرير اليوم',sub:'باسورد مدير الفرع مطلوب عشان اليوم يتقفل ويتطبع تقريره.',ok:'اقفل الفرع',onOk:function(pin){
+  (function(pin){
     var b=btn;var old=b?b.textContent:'';if(b){b.disabled=true;b.textContent='بيقفل...'}
     api('/rest/v1/rpc/pos_day_close',{method:'POST',body:{p_pin:pin,p_notes:notes||null}})
       .then(function(d){try{printDayReport(d,0)}catch(e){};toastMsg('اليوم اتقفل والتقرير اتطبع');try{viewShift()}catch(e){};})
@@ -2728,7 +2728,7 @@ function posDayClose(btn,notes){
         }
         var x=document.getElementById('serr');if(x){x.textContent=m;x.classList.remove('hide')}
       });
-  }});
+  })('');
 }
 try{
   new MutationObserver(function(muts){
@@ -2770,7 +2770,7 @@ function viewShift(){
         body(h2);
         $('bNewS').onclick=function(){closedClear();viewShift()};
         $('bBackS').onclick=function(){backToSale()};
-        $('bPrintR2').onclick=function(){printShiftReport(cl,cl.counted,cl.notes)};if($('bDayC'))$('bDayC').onclick=function(){var _b=this;askSelfPw({title:'باسورد حسابك',sub:'إقفال اليوم بيتعمل بتفويض المحاسب — اكتب باسوردك — أو باسورد حساب المحاسب.',ok:'اقفل اليوم',onOk:function(pw){posDayClose(_b,pw)}})};
+        $('bPrintR2').onclick=function(){printShiftReport(cl,cl.counted,cl.notes)};if($('bDayC'))$('bDayC').onclick=function(){posDayClose(this,null)};
         return;
       }
       var h='<div class="card" style="max-width:520px;margin:0 auto"><div id="othNote"></div><h2 style="margin-top:0">افتح شيفت جديد</h2>'+
@@ -2937,9 +2937,9 @@ function viewShift(){
         };
       }).catch(function(e){toastMsg(arErr(e))});
     };
-    if($('bDay'))$('bDay').onclick=function(){var _b=this;askSelfPw({title:'باسورد حسابك',sub:'إقفال اليوم بيتعمل بتفويض المحاسب — اكتب باسوردك — أو باسورد حساب المحاسب.',ok:'اقفل اليوم',onOk:function(pw){posDayClose(_b,pw)}})};
+    if($('bDay'))$('bDay').onclick=function(){posDayClose(this,null)};
     var bCloseEl=$('bClose');
-    if(bCloseEl)bCloseEl.onclick=function(){askSelfPw({title:'باسورد حسابك',sub:'الوردية هتتقفل بتفويض المحاسب — اكتب باسوردك — أو باسورد حساب المحاسب.',ok:'اقفل الوردية',onOk:function(pw){window.__qshPw=pw;__qshDoClose();}});};
+    if(bCloseEl)bCloseEl.onclick=function(){window.__qshPw='';__qshDoClose();};
     function __qshDoClose(){
       if(!confirm('تقفل الوردية دلوقتي؟ بعد القفل مش هيتعدل.'))return;
       var v=$('cc').value,nt=$('cn').value||'';
@@ -3446,12 +3446,12 @@ function viewDayClose(){
     Array.prototype.forEach.call(document.querySelectorAll('[data-close]'),function(x){
       x.onclick=function(){
         var bid=x.getAttribute('data-close');
-        askSelfPw({title:'باسورد حسابك',sub:'إقفال اليوم بيتعمل بتفويض المحاسب — اكتب باسوردك — أو باسورد حساب المحاسب.',ok:'اقفل اليوم',onOk:function(pin){
+        (function(pin){
           x.disabled=true;x.textContent='بيقفل...';
           api('/rest/v1/rpc/pos_day_close',{method:'POST',body:{p_pin:pin,p_notes:null,p_branch:bid}})
             .then(function(dd){try{printDayReport(dd,0,bid)}catch(e){};toastMsg('اليوم اتقفل والتقرير راح للطابعة');viewDayClose()})
             .catch(function(e){x.disabled=false;x.textContent='اقفل اليوم واطبع التقرير';toastMsg(arErr(e))});
-        }});
+        })('');
       };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-reopen]'),function(x){
