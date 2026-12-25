@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-24.4593';
+var QSH_BUILD='2026-12-24.4594';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -2786,7 +2786,7 @@ function viewShift(){
         var bid0=(S.prof&&S.prof.branch_id)||''; if(!bid0)return;
         var d0=bizDay();
         Promise.all([
-          api('/rest/v1/pos_day_closes?branch_id=eq.'+bid0+'&day=eq.'+d0+'&select=day').catch(function(){return []}),
+          api('/rest/v1/pos_day_closes?branch_id=eq.'+bid0+'&day=eq.'+d0+'&status=eq.closed&select=day').catch(function(){return []}),
           api('/rest/v1/shifts?branch_id=eq.'+bid0+'&select=id,shift_name,opened_at&opened_at=gte.'+encodeURIComponent(d0+'T00:00:00+02:00')+'&limit=50').catch(function(){return []})
         ]).then(function(r){
           var closed=(r[0]||[]).length>0;
@@ -2907,7 +2907,7 @@ function viewShift(){
     if($('bBack'))$('bBack').onclick=function(e){if(e&&e.preventDefault)e.preventDefault();backToSale()};
     Array.prototype.forEach.call(document.querySelectorAll('#body .shx'),function(b){b.onclick=function(e){if(e&&e.preventDefault)e.preventDefault();backToSale()}});
     if(!$('bDay')){
-      api('/rest/v1/pos_day_closes?branch_id=eq.'+(S.prof.branch_id||'')+'&day=eq.'+cairoDay(new Date())+'&select=day').then(function(dc){
+      api('/rest/v1/pos_day_closes?branch_id=eq.'+(S.prof.branch_id||'')+'&day=eq.'+cairoDay(new Date())+'&status=eq.closed&select=day').then(function(dc){
         var bx=$('dayBox');if(!bx)return;
         var rr=(dc&&dc[0])||null;if(!rr)return;
         bx.innerHTML='<div class="note"><b>اليوم مقفول</b></div><button class="btn sec" id="bReopenS" type="button">إعادة فتح اليوم</button>';
@@ -3414,7 +3414,7 @@ function viewDayClose(){
   var d=bizDay();
   Promise.all([
     api('/rest/v1/branches?select=id,name_ar&order=name_ar&limit=200').catch(function(){return []}),
-    api('/rest/v1/pos_day_closes?day=eq.'+d+'&select=branch_id,closed_at&limit=200').catch(function(){return []}),
+    api('/rest/v1/pos_day_closes?day=eq.'+d+'&status=eq.closed&select=branch_id,closed_at&limit=200').catch(function(){return []}),
     api('/rest/v1/shift_summary?status=eq.open&select=branch_id,shift_name,cashier&limit=200').catch(function(){return []})
   ]).then(function(r){
     var brs=r[0]||[],cl={},op={};
