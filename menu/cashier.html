@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4605">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4606">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-25.4605';
+var QSH_BUILD='2026-12-25.4606';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -2228,9 +2228,13 @@ function eposSend(ip,cv,drawer){
     });
 }
 function openDrawer(){
-  var pm=permsOf();
-  if(!(pm.drawer||isMgr())){toastMsg('مش عندك صلاحية فتح الدرج');return}
-  askSelfPw({title:'باسورد الدرج',sub:'اكتب باسورد الدرج عشان يفتح.',ok:'افتح الدرج',onOk:function(pw){openDrawerWith(pw)}});
+  var go=function(){
+    var pm=permsOf();
+    if(!(pm.drawer||isMgr())){toastMsg('مش عندك صلاحية فتح الدرج');return}
+    askSelfPw({title:'باسورد الدرج',sub:'اكتب باسورد الدرج عشان يفتح.',ok:'افتح الدرج',onOk:function(pw){openDrawerWith(pw)}});
+  };
+  if(isMgr()){go();return}
+  api('/rest/v1/profiles?id=eq.'+S.sess.uid+'&select=perms').then(function(r){S_PERMS=(r&&r[0]&&r[0].perms)||{};go()}).catch(function(){go()});
 }
 function openDrawerWith(pin){
   var body={p_kind:'drawer',p_order_id:null,p_branch_id:S.prof.branch_id,p_printer_ip:printerIp(),p_width:0,p_height:0,p_raster_b64:'',p_drawer:true,p_pin:pin||null};
