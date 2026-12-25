@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-25.4596';
+var QSH_BUILD='2026-12-25.4597';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -2791,8 +2791,8 @@ function viewShift(){
         ]).then(function(r){
           var closed=(r[0]||[]).length>0;
           var cnt=(r[1]||[]).filter(function(x){return cairoDay(new Date(new Date(x.opened_at).getTime()-9*3600e3))===d0}).length;
-          if(!closed&&cnt<2)return;
-          var msg=closed?'اليوم مقفول خلاص. لو محتاج تفتح وردية، افتح اليوم تاني الأول.':'اليوم فيه ورديتين خلاص. اقفل اليوم الأول.';
+          if(!closed)return;
+          var msg=closed?'اليوم مقفول خلاص. دوس «إعادة فتح اليوم» الأول وبعدها افتح وردية.':'';
           var canMgr=(S.prof.role==='owner'||S.prof.role==='admin'||S.prof.role==='accountant');
           body('<div class="card" style="max-width:520px;margin:0 auto"><h2 style="margin-top:0">مفيش وردية تتفتح</h2>'+
             '<div class="note" style="font-size:16px;font-weight:700;color:#0b4a4f;line-height:1.9">'+esc(msg)+'</div>'+
