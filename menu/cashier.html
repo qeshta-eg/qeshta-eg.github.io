@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-24.4592';
+var QSH_BUILD='2026-12-24.4593';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -2765,12 +2765,12 @@ function viewShift(){
           '<div class="kpi"><small>المتوقع في الدرج</small><b>'+money(Number(cl.opening_cash||0)+Number(cl.cash_sales||0))+'</b></div></div>'+
           (cl.counted==null?'':'<div class="grid"><div class="kpi"><small>الكاش المعدود</small><b>'+money(cl.counted)+'</b></div><div class="kpi"><small>الفرق</small><b>'+((Number(cl.diff)>0?'+':'')+money(cl.diff))+'</b></div></div>')+
           '<button class="btn" id="bPrintR2" type="button">اطبع التقرير تاني</button>'+
-          '<button class="btn red" id="bNewS" type="button" style="margin-top:8px">افتح شيفت جديد</button>'+
+          '<button class="btn red" id="bNewS" type="button" style="margin-top:8px">افتح شيفت جديد</button>'+'<button class="btn sec" id="bDayC" type="button" style="margin-top:8px;border-color:#0b4a4f;color:#0b4a4f">إقفال اليوم وتقرير اليوم الكامل</button>'+
           '<button class="btn sec" id="bBackS" type="button" style="margin-top:8px">رجوع للمنيو</button></div>';
         body(h2);
         $('bNewS').onclick=function(){closedClear();viewShift()};
         $('bBackS').onclick=function(){backToSale()};
-        $('bPrintR2').onclick=function(){printShiftReport(cl,cl.counted,cl.notes)};
+        $('bPrintR2').onclick=function(){printShiftReport(cl,cl.counted,cl.notes)};if($('bDayC'))$('bDayC').onclick=function(){var _b=this;askSelfPw({title:'باسورد حسابك',sub:'إقفال اليوم بيتعمل بتفويض المحاسب — اكتب باسوردك — أو باسورد حساب المحاسب.',ok:'اقفل اليوم',onOk:function(pw){posDayClose(_b,pw)}})};
         return;
       }
       var h='<div class="card" style="max-width:520px;margin:0 auto"><div id="othNote"></div><h2 style="margin-top:0">افتح شيفت جديد</h2>'+
@@ -2780,7 +2780,7 @@ function viewShift(){
         '<div id="serr" class="err hide"></div><button class="btn" id="bOpen">فتح وردية</button>'+
         '<button class="btn sec" id="bBack0" style="margin-top:8px">رجوع للمنيو</button>'+
         '<div class="note">وقت الفتح بيتسجل تلقائي.</div>'+
-        ((S.prof.role==='owner'||S.prof.role==='admin'||S.prof.role==='accountant')?('<button class="btn sec" id="bDay0" type="button" style="margin-top:14px;border-color:#0b4a4f;color:#0b4a4f">إغلاق اليوم — تقرير اليوم الكامل</button>'+'<div class="note" style="margin-top:8px">مفيش وردية مفتوحة عندك. لو اليوم خلص، اقفل الفرع من هنا واطبع تقرير اليوم.</div>'):'<div class="note" style="margin-top:8px">إغلاق اليوم وتقريره بيتعمل من المحاسب أو المالك من لوحة التحكم.</div>')+'</div>';
+        '<button class="btn sec" id="bDay0" type="button" style="margin-top:14px;border-color:#0b4a4f;color:#0b4a4f">إقفال اليوم — تقرير اليوم الكامل</button>'+'<div class="note" style="margin-top:8px">مفيش وردية مفتوحة. لو اليوم خلص، اقفله من هنا واطبع تقرير اليوم الكامل.</div>'+'</div>';
       body(h);
       (function(){
         var bid0=(S.prof&&S.prof.branch_id)||''; if(!bid0)return;
