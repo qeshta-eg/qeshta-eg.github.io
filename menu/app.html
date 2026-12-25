@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4620">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4621">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-25.4620";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-26.4621";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:10px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <button type=\"button\" id=\"qshNewBtn\" style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border:0;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px\">تحديث</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshForceUpdate(v)}}catch(e){}}function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD||!qshNewer(v,QSH_APP_BUILD))return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v){newVerBanner(v);return}hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
@@ -1345,6 +1345,61 @@ function initLockCard(){
   }).catch(function(){box.innerHTML=''});
 }
 
+function cmLoad(){
+  var box=$('cmBox');if(!box)return;
+  Promise.all([
+    api('/rest/v1/rpc/pos_cm_list',{method:'POST',body:{}}).catch(function(){return []}),
+    api('/rest/v1/branches?select=id,name_ar&order=name_ar').catch(function(){return []}),
+    api('/rest/v1/mc_settings?select=percent').catch(function(){return []})
+  ]).then(function(r){
+    var mgrs=r[0]||[],brs=r[1]||[],st=(r[2]||[])[0]||{};
+    var opts='<option value="">كل الفروع</option>'+brs.map(function(b){return '<option value="'+esc(b.id)+'">'+esc(b.name_ar)+'</option>'}).join('');
+    var rows=mgrs.length?mgrs.map(function(m){
+      return '<tr><td dir="ltr"><b>'+esc(m.username)+'</b></td><td>'+esc(m.branch||'كل الفروع')+'</td><td>'+(m.active?'<span class="pill o">شغال</span>':'<span class="pill c">موقوف</span>')+'</td><td style="font-size:12.5px">'+esc(m.last_login_at?tm(m.last_login_at):'—')+'</td>'+
+        '<td><button class="mini" data-cmact="'+esc(m.username)+'" data-cmval="'+(m.active?'0':'1')+'" style="border-color:'+(m.active?'#b3261e':'#0a7a3d')+';color:'+(m.active?'#b3261e':'#0a7a3d')+'">'+(m.active?'إيقاف':'تشغيل')+'</button></td></tr>';
+    }).join(''):'';
+    var h='<div class="card" style="max-width:640px;margin:0 auto 12px"><h2 style="margin-top:0">مدير كود · أبلكيشن الموبايل</h2>'+
+      '<div class="note">حساب مستقل تمامًا عن مستخدمي النظام — بيفتح صفحة <b dir="ltr">mgr.html</b> بس. من غير فرع = بيشوف كل الفروع.</div>'+
+      '<label>اسم المستخدم</label><input id="cmU" dir="ltr" autocapitalize="none" autocomplete="off">'+
+      '<label>الباسورد</label><input id="cmP" dir="ltr" autocomplete="off">'+
+      '<label>الفرع</label><select id="cmB" style="width:100%;padding:11px;border:1.5px solid #d5e3e2;border-radius:10px;font-family:inherit;font-size:15px">'+opts+'</select>'+
+      '<label>نسبة الخصم للعملاء (%)</label><input id="cmPct" type="number" min="1" max="100" dir="ltr" value="'+esc(st.percent||20)+'">'+
+      '<div id="cmErr" class="err hide"></div>'+
+      '<button class="btn" id="cmGo" type="button">حفظ الحساب</button>'+
+      '<button class="btn sec" id="cmPctGo" type="button">حفظ النسبة</button>'+
+      '<a class="btn sec" href="mgr.html" target="_blank" style="display:block;text-align:center;text-decoration:none;margin-top:8px">افتح صفحة المدير</a></div>'+
+      '<div class="card" style="max-width:820px;margin:0 auto"><h2 style="margin-top:0">حسابات المدراء</h2>'+
+      (rows?'<div class="scroll"><table><tr><th>المستخدم</th><th>الفرع</th><th>الحالة</th><th>آخر دخول</th><th></th></tr>'+rows+'</table></div>':'<div class="note" style="margin:0">مفيش حسابات لسه.</div>')+'</div>';
+    box.innerHTML=h;
+    $('cmGo').onclick=function(){
+      var b=this,u=($('cmU').value||'').trim(),p=($('cmP').value||''),br=($('cmB').value||''),e=$('cmErr');
+      e.classList.add('hide');
+      if(!u||p.length<4){e.textContent='اكتب اسم مستخدم وباسورد 4 حروف على الأقل';e.classList.remove('hide');return}
+      b.disabled=true;b.textContent='بيحفظ…';
+      api('/rest/v1/rpc/pos_cm_create',{method:'POST',body:{p_username:u,p_password:p,p_branch:(br||null)}})
+        .then(function(){toast('الحساب اتحفظ');cmLoad()})
+        .catch(function(er){b.disabled=false;b.textContent='حفظ الحساب';e.textContent=arErr(er);e.classList.remove('hide')});
+    };
+    $('cmPctGo').onclick=function(){
+      var b=this,v=Number($('cmPct').value||0),e=$('cmErr');e.classList.add('hide');
+      if(!v||v<1||v>100){e.textContent='النسبة لازم بين 1 و 100';e.classList.remove('hide');return}
+      b.disabled=true;b.textContent='بيحفظ…';
+      api('/rest/v1/rpc/pos_mc_set_percent',{method:'POST',body:{p_percent:v}})
+        .then(function(){toast('النسبة اتغيرت');b.disabled=false;b.textContent='حفظ النسبة'})
+        .catch(function(er){b.disabled=false;b.textContent='حفظ النسبة';e.textContent=arErr(er);e.classList.remove('hide')});
+    };
+    Array.prototype.forEach.call(box.querySelectorAll('[data-cmact]'),function(b){
+      b.onclick=function(){
+        var u=b.getAttribute('data-cmact'),v=b.getAttribute('data-cmval')==='1';
+        b.disabled=true;
+        api('/rest/v1/rpc/pos_cm_set_active',{method:'POST',body:{p_username:u,p_active:v}})
+          .then(function(){toast(v?'الحساب اتشغّل':'الحساب اتوقف');cmLoad()})
+          .catch(function(er){b.disabled=false;toast(arErr(er))});
+      };
+    });
+  }).catch(function(){});
+}
+
 function viewCodes(){
   var owner=(S.prof&&S.prof.role==='owner');
   Promise.all([
@@ -1380,6 +1435,7 @@ function viewCodes(){
         }).join('')+'</table></div>':'<div class="note" style="margin:0">مفيش أكواد لسه.</div>')+'</div>';
     }
     body(h);
+    try{cmLoad()}catch(e){}
     if($('cdGo'))$('cdGo').onclick=function(){
       var b=this,ph=($('cdPh').value||'').trim(),pc=Number($('cdPc').value||0),ex=($('cdEx').value||'').trim();
       var e=$('cdErr');e.classList.add('hide');
