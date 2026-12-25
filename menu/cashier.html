@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-24.4580">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4598">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-25.4597';
+var QSH_BUILD='2026-12-25.4598';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -2792,13 +2792,14 @@ function viewShift(){
           var closed=(r[0]||[]).length>0;
           var cnt=(r[1]||[]).filter(function(x){return cairoDay(new Date(new Date(x.opened_at).getTime()-9*3600e3))===d0}).length;
           if(!closed)return;
-          var msg=closed?'اليوم مقفول خلاص. دوس «إعادة فتح اليوم» الأول وبعدها افتح وردية.':'';
-          var canMgr=(S.prof.role==='owner'||S.prof.role==='admin'||S.prof.role==='accountant');
-          body('<div class="card" style="max-width:520px;margin:0 auto"><h2 style="margin-top:0">مفيش وردية تتفتح</h2>'+
+          var msg=closed?'اليوم مقفول. دوس «فتح اليوم تاني» وكمّل بيع عادي.':'';
+          body('<div class="card" style="max-width:520px;margin:0 auto"><h2 style="margin-top:0">مفيش وردية مفتوحة</h2>'+
             '<div class="note" style="font-size:16px;font-weight:700;color:#0b4a4f;line-height:1.9">'+esc(msg)+'</div>'+
-            '<button class="btn" id="bDayX" type="button" style="margin-top:12px">'+esc(closed?'إعادة فتح اليوم':'إقفال اليوم وتقرير اليوم الكامل')+'</button>'+
+            (closed?'<button class="btn" id="bReopenX" type="button" style="margin-top:12px">فتح اليوم تاني</button>'
+                  :'<button class="btn" id="bDayX" type="button" style="margin-top:12px">إقفال اليوم وتقرير اليوم الكامل</button>')+
             '<button class="btn sec" id="bBackX" type="button" style="margin-top:8px">رجوع</button></div>');
           if($('bBackX'))$('bBackX').onclick=function(){backToSale()};
+          if($('bReopenX'))$('bReopenX').onclick=function(){reopenDay(this)};
           if($('bDayX'))$('bDayX').onclick=function(){viewDayClose()};
         }).catch(function(){});
       })();
@@ -3423,7 +3424,7 @@ function viewDayClose(){
     api('/rest/v1/pos_day_closes?day=eq.'+d+'&status=eq.closed&select=branch_id,closed_at&limit=200').catch(function(){return []}),
     api('/rest/v1/shift_summary?status=eq.open&select=branch_id,shift_name,cashier&limit=200').catch(function(){return []})
   ]).then(function(r){
-    var brs=r[0]||[],cl={},op={};
+    var brs=r[0]||[],cl={},op={};if(!isMgr())brs=brs.filter(function(b){return b.id===(S.prof&&S.prof.branch_id)});
     (r[1]||[]).forEach(function(x){cl[x.branch_id]=x});
     (r[2]||[]).forEach(function(x){(op[x.branch_id]=op[x.branch_id]||[]).push(x)});
     var h='<h2 style="margin:0 0 4px">إقفال اليوم</h2>'+
