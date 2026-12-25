@@ -1523,7 +1523,7 @@ function mClose(){
 }
 /* ---- view + section state in the URL: a refresh returns you to the same place ---- */
 var lastHash='', unifiedGroup=0, unifiedSelected='';
-var unifiedGroups=[['طلبات التطبيق',[['live','الطلبات الحية'],['bookings','الحجوزات القادمة'],['bookings7','حجوزات آخر ٧ أيام'],['bookings60','حجوزات آخر ٦٠ يوم'],['count','عدد الطلبات'],['last','آخر الطلبات'],['orders','الطلبات يوم بيوم'],['branch','الطلبات حسب الفرع']]],['إدارة التطبيق',[['menu','منيو التطبيق']]]];
+var unifiedGroups=[['طلبات التطبيق',[['live','الطلبات الحية'],['bookings','الحجوزات القادمة'],['bookings7','حجوزات آخر ٧ أيام'],['bookings60','حجوزات آخر ٦٠ يوم'],['count','عدد الطلبات'],['last','آخر الطلبات'],['orders','الطلبات يوم بيوم'],['branch','الطلبات حسب الفرع'],['ext-cust','العملاء والخصم','../menu/app.html#cust'],['ext-codes','أكواد الخصم','../menu/app.html#codes']]],['إدارة التطبيق',[['menu','منيو التطبيق']]]];
 function unifiedTiles(){var groups=$('#unified-groups'),tiles=$('#unified-tiles');if(!groups||!tiles)return;
  groups.replaceChildren(...unifiedGroups.map(function(g,i){var b=document.createElement('button');b.type='button';b.textContent=g[0];b.setAttribute('aria-pressed',String(i===unifiedGroup));b.onclick=function(){unifiedGroup=i;unifiedTiles();groups.children[i].focus()};return b}));
  tiles.replaceChildren(...unifiedGroups[unifiedGroup][1].map(function(pair){var b=document.createElement('button');b.type='button';b.textContent=pair[1];b.dataset.view=pair[0];var a=document.createElement('span');a.setAttribute('aria-hidden','true');a.textContent='‹';b.append(a);b.onclick=function(){if(pair[2]){window.open(pair[2],'_blank','noopener');return}location.hash=pair[0]==='menu'?'menu':'s='+pair[0]};return b}));
