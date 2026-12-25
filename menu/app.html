@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4630">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4631">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-26.4630";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-26.4631";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:10px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <button type=\"button\" id=\"qshNewBtn\" style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border:0;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px\">تحديث</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshForceUpdate(v)}}catch(e){}}function hardReload(v){try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD||!qshNewer(v,QSH_APP_BUILD))return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}if(tried===v){newVerBanner(v);return}hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}})();</script>
 <div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
@@ -1353,7 +1353,7 @@ function cmLoad(){
   Promise.all([
     api('/rest/v1/rpc/pos_cm_list',{method:'POST',body:{}}).catch(function(){return []}),
     api('/rest/v1/branches?select=id,name_ar&order=name_ar').catch(function(){return []}),
-    api('/rest/v1/mc_settings?select=percent').catch(function(){return []})
+    api('/rest/v1/mc_settings?select=percent,active,starts_on,ends_on').catch(function(){return []})
   ]).then(function(r){
     var mgrs=r[0]||[],brs=r[1]||[],st=(r[2]||[])[0]||{};
     var opts='<option value="">كل الفروع</option>'+brs.map(function(b){return '<option value="'+esc(b.id)+'">'+esc(b.name_ar)+'</option>'}).join('');
@@ -1367,9 +1367,12 @@ function cmLoad(){
       '<label>الباسورد</label><input id="cmP" dir="ltr" autocomplete="off">'+
       '<label>الفرع</label><select id="cmB" style="width:100%;padding:11px;border:1.5px solid #d5e3e2;border-radius:10px;font-family:inherit;font-size:15px">'+opts+'</select>'+
       '<label>نسبة الخصم للعملاء (%)</label><input id="cmPct" type="number" min="1" max="100" dir="ltr" value="'+esc(st.percent||20)+'">'+
+      '<label>الخصم شغال؟</label><select id="cmAct" style="width:100%;padding:11px;border:1.5px solid #d5e3e2;border-radius:10px;font-family:inherit;font-size:15px"><option value="1"'+(st.active!==false?' selected':'')+'>شغال</option><option value="0"'+(st.active===false?' selected':'')+'>موقوف</option></select>'+
+      '<div class="bg2"><div><label>من تاريخ</label><input id="cmFrom" type="date" dir="ltr" value="'+(st.starts_on||'')+'"></div><div><label>لحد تاريخ</label><input id="cmTo" type="date" dir="ltr" value="'+(st.ends_on||'')+'"></div></div>'+
       '<div id="cmErr" class="err hide"></div>'+
       '<button class="btn" id="cmGo" type="button">حفظ الحساب</button>'+
       '<button class="btn sec" id="cmPctGo" type="button">حفظ النسبة</button>'+
+      '<button class="btn sec" id="cmPerGo" type="button">حفظ مدة الخصم</button>'+
       '<a class="btn sec" href="mgr.html" target="_blank" style="display:block;text-align:center;text-decoration:none;margin-top:8px">افتح صفحة المدير</a></div>'+
       '<div class="card" style="max-width:820px;margin:0 auto"><h2 style="margin-top:0">حسابات المدراء</h2>'+
       (rows?'<div class="scroll"><table><tr><th>المستخدم</th><th>الفرع</th><th>الحالة</th><th>آخر دخول</th><th></th></tr>'+rows+'</table></div>':'<div class="note" style="margin:0">مفيش حسابات لسه.</div>')+'</div>';
@@ -1382,6 +1385,12 @@ function cmLoad(){
       api('/rest/v1/rpc/pos_cm_create',{method:'POST',body:{p_username:u,p_password:p,p_branch:(br||null)}})
         .then(function(){toast('الحساب اتحفظ');cmLoad()})
         .catch(function(er){b.disabled=false;b.textContent='حفظ الحساب';e.textContent=arErr(er);e.classList.remove('hide')});
+    };
+    $('cmPerGo').onclick=function(){
+      var b=this,e=$('cmErr');e.classList.add('hide');b.disabled=true;b.textContent='بيحفظ…';
+      api('/rest/v1/rpc/pos_mc_set_period',{method:'POST',body:{p_active:($('cmAct').value==='1'),p_start:($('cmFrom').value||null),p_end:($('cmTo').value||null)}})
+        .then(function(d){toast('مدة الخصم اتحفظت');cmLoad()})
+        .catch(function(er){b.disabled=false;b.textContent='حفظ مدة الخصم';e.textContent=arErr(er);e.classList.remove('hide')});
     };
     $('cmPctGo').onclick=function(){
       var b=this,v=Number($('cmPct').value||0),e=$('cmErr');e.classList.add('hide');
@@ -1455,7 +1464,8 @@ function cmOpen(){
       try{var th=(st.theme==='royal')?'#1e3a8a':'#0e7c7b';var hd=document.getElementById('cmHdr');if(hd)hd.style.background=th;
         var bt=document.getElementById('cmAdd');if(bt)bt.style.background=th;
         var kp=document.getElementById('cmKPct');if(kp)kp.style.color=th;
-        var lg=document.getElementById('cmLogo');if(lg&&st.logo)lg.src=st.logo;}catch(e){}
+        var lg=document.getElementById('cmLogo');if(lg&&st.logo)lg.src=st.logo;
+        if(st.open_now===false)cbig('info','الخصم مش شغال دلوقتي — التسجيل هيتوقف برسالة');}catch(e){}
       var bb=document.getElementById('cmBrk');
       if(st.all_branches&&st.branches&&st.branches.length){
         bb.innerHTML='<div style="background:#fff;border:1px solid #e2eceb;border-radius:16px;padding:12px;margin-bottom:12px"><div style="font-size:13px;color:#5b6b6b;margin-bottom:6px">العملاء لكل شخص</div>'+
