@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4599">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4600">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-25.4599';
+var QSH_BUILD='2026-12-25.4600';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -659,6 +659,7 @@ function start(){
     $('whoName').textContent=p.full_name||p.username;
     $('whoRole').textContent=(ROLE_AR[p.role]||p.role)+(brName?' '+brName:'');
     if(brName&&p.role!=='owner'&&p.role!=='admin'){var hb=$('hdrBrand');if(hb)hb.textContent=brName}
+    try{var _hb=document.getElementById('hdrBrand');var _bt=buildTag();if(_hb&&_bt)_hb.textContent=_hb.textContent+' · '+_bt}catch(e){}
     S.tab=(p.role==='owner'||p.role==='admin')?'home':'sale';
     var ht=hashTab();
     if(!ht){try{ht=localStorage.getItem('qeshta.tab')||''}catch(e){}}
@@ -1213,7 +1214,7 @@ function heldAutoRefresh(){
 }
 function viewHeld(){
   var tab=S.heldTab||null;
-  if(!tab){try{tab=localStorage.getItem('qeshta.held.tab')||'all'}catch(e){tab='all'}}
+  if(!tab)tab='all';
   S.heldTab=tab;
   var its=(S.menu&&S.menu.items)||[];
   var held=heldLoad().map(function(o){
@@ -1881,8 +1882,9 @@ function printerIp(){
   if(v)return v;
   var b=S.prof&&S.prof.branches&&S.prof.branches.printer_ip;
   if(b&&String(b).indexOf('192.168.123.')!==0)return b;
-  return DEF_PRINTER;
+  return '';
 }
+function buildTag(){try{var b=(window.QSH&&QSH.build)||'';var a=String(b).split('.');return a.length>1?a[a.length-1]:String(b)}catch(e){return ''}}
 function setPrinterIp(v){try{if(v)localStorage.setItem('qeshta.pos.printer.ip',v);else localStorage.removeItem('qeshta.pos.printer.ip')}catch(e){}}
 function printerQueue(){var v=null;try{v=localStorage.getItem('qeshta.pos.printer.queue')}catch(e){}return v||'XP-80'}
 function drawerPin(){var v=null;try{v=localStorage.getItem('qeshta.pos.drawer.pin')}catch(e){}var n=Number(v);return (n===2||n===5)?n:2}
@@ -2135,6 +2137,7 @@ function printMsg(st){
 }
 function printJob(kind,orderId,branchId,printerIp,cv,drawer,onStatus){
   var st={state:'sending'};
+  if(!printerIp){st.state='noprinter';st.error='الفرع ده مالوش طابعة متظبطة';try{toastMsg('الفرع ده مالوش طابعة متظبطة — مفيش طباعة')}catch(e){};if(onStatus)onStatus(st);return Promise.resolve(st)}
   onStatus(st);
   return api('/rest/v1/rpc/pos_print_job',{method:'POST',body:{p_kind:kind,p_order_id:orderId||null,p_branch_id:branchId||null,p_printer_ip:printerIp||null,p_width:cv.width,p_height:cv.height,p_raster_b64:rasterPng(cv),p_drawer:!!drawer}})
     .then(function(jid){
