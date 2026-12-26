@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4648">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4649">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-26.4648";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-26.4649";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <button type=\"button\" id=\"qshNewBtn\" style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border:0;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px\">تحديث</button><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -6139,7 +6139,7 @@ function loadMenuTree(){
 </style>
 <script>
 function qshFmt(iso){var p=String(iso||'').split('-');return (p.length===3&&p[0].length===4)?(p[2]+'/'+p[1]+'/'+p[0]):String(iso||'')}
-function qshD2(txt){var m=/^\s*(\d{1,2})\s*[\/\-\.]\s*(\d{1,2})\s*[\/\-\.]\s*(\d{4})\s*$/.exec(String(txt||''));if(!m)return '';var d=+m[1],mo=+m[2],y=+m[3];if(mo>12&&d<=12){var t=d;d=mo;mo=t}if(!(d>=1&&d<=31&&mo>=1&&mo<=12))return '';return y+'-'+('0'+mo).slice(-2)+'-'+('0'+d).slice(-2)}
+function qshD2(txt){var s=String(txt||'').trim();var mi=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);if(mi){var D=+mi[3],M=+mi[2],Y=+mi[1];if(D>=1&&D<=31&&M>=1&&M<=12)return Y+'-'+('0'+M).slice(-2)+'-'+('0'+D).slice(-2);return ''}var m=/^(\d{1,2})\s*[\/\-\.]\s*(\d{1,2})\s*[\/\-\.]\s*(\d{2,4})$/.exec(s);if(!m)return '';var d=+m[1],mo=+m[2],y=+m[3];if(y<100)y+=2000;if(mo>12&&d<=12){var t=d;d=mo;mo=t}if(!(d>=1&&d<=31&&mo>=1&&mo<=12))return '';return y+'-'+('0'+mo).slice(-2)+'-'+('0'+d).slice(-2)}
 function qshDateFields(){
   var all0=document.querySelectorAll('input[type=date]:not([data-dx])');
   var pars=[];
@@ -6164,9 +6164,17 @@ function qshDateFields(){
     inp.parentNode.insertBefore(box,inp);
     box.appendChild(txt);box.appendChild(b2);b2.appendChild(cal);b2.appendChild(inp);
     inp.setAttribute('title','اختار من التقويم');
+    txt.oninput=function(){
+      var iso=qshD2(txt.value);
+      if(iso){txt.style.borderColor='';inp.value=iso;}
+    };
     txt.onchange=function(){
       var iso=qshD2(txt.value);
-      if(!iso){txt.style.borderColor='#c00';return}
+      if(!iso){
+        txt.style.borderColor='#c00';
+        try{toastMsg('التاريخ مش مفهوم — اكتبه زي 24/12/2026')}catch(e){try{alert('التاريخ مش مفهوم — اكتبه زي 24/12/2026')}catch(x){}}
+        return;
+      }
       txt.style.borderColor='';txt.value=qshFmt(iso);inp.value=iso;
       try{inp.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}
     };
