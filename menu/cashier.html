@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4616">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4617">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -4529,25 +4529,25 @@ setTimeout(function(){QSH.check()},1500);
   function css(el,s){el.style.cssText=s}
   function build(){
     pad=document.createElement('div'); pad.id='qshPad';
-    css(pad,'position:fixed;inset-inline:0;bottom:0;z-index:99998;background:#fff;border-top:1px solid #dbe6e5;box-shadow:0 -6px 22px rgba(0,0,0,.15);padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));display:none;direction:rtl;font-family:Tahoma,Arial,sans-serif');
+    css(pad,'position:fixed;inset-inline:0;bottom:0;box-sizing:border-box;max-height:100vh;overflow:auto;z-index:99998;background:#fff;border-top:1px solid #dbe6e5;box-shadow:0 -6px 22px rgba(0,0,0,.15);padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));display:none;direction:rtl;font-family:Tahoma,Arial,sans-serif');
     var g=document.createElement('div');
-    css(g,'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:430px;margin:0 auto');
+    css(g,'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:430px;margin:0 auto');
     var keys=['1','2','3','4','5','6','7','8','9','clear','0','ok'];
     keys.forEach(function(k){
       var b=document.createElement('button'); b.type='button'; b.setAttribute('data-k',k);
       b.textContent=(k==='clear'?'مسح':(k==='ok'?'تأكيد':k));
-      css(b,'padding:16px 0;font-size:26px;font-weight:800;border-radius:12px;border:1px solid #dbe6e5;background:#f6fbfa;color:#0b4a4f;cursor:pointer;touch-action:manipulation;min-height:58px');
-      if(k==='ok')css(b,'padding:16px 0;font-size:22px;font-weight:800;border-radius:12px;border:1px solid #0b4a4f;background:#0b4a4f;color:#fff;cursor:pointer;min-height:58px');
-      if(k==='clear')css(b,'padding:16px 0;font-size:20px;font-weight:800;border-radius:12px;border:1px solid #dbe6e5;background:#fff;color:#b3261e;cursor:pointer;min-height:58px');
+      css(b,'padding:10px 0;font-size:23px;font-weight:800;border-radius:12px;border:1px solid #dbe6e5;background:#f6fbfa;color:#0b4a4f;cursor:pointer;touch-action:manipulation;height:46px!important;min-height:46px!important;line-height:1');
+      if(k==='ok')css(b,'padding:10px 0;font-size:21px;font-weight:800;border-radius:12px;border:1px solid #0b4a4f;background:#0b4a4f;color:#fff;cursor:pointer;height:46px!important;min-height:46px!important;line-height:1');
+      if(k==='clear')css(b,'padding:10px 0;font-size:19px;font-weight:800;border-radius:12px;border:1px solid #dbe6e5;background:#fff;color:#b3261e;cursor:pointer;height:46px!important;min-height:46px!important;line-height:1');
       g.appendChild(b);
     });
     pad.appendChild(g);
     var row=document.createElement('div');
     css(row,'display:flex;gap:8px;max-width:430px;margin:0 auto 10px');
     var kb=document.createElement('button'); kb.type='button'; kb.id='qshPadKb'; kb.textContent='\u2328 كيبورد';
-    css(kb,'flex:1;padding:15px 0;font-size:20px;font-weight:800;border-radius:12px;border:2px solid #0b4a4f;background:#0b4a4f;color:#fff;cursor:pointer;min-height:58px');
+    css(kb,'flex:1;padding:11px 0;font-size:19px;font-weight:800;border-radius:12px;border:2px solid #0b4a4f;background:#0b4a4f;color:#fff;cursor:pointer;height:46px!important;min-height:46px!important;line-height:1');
     var hide=document.createElement('button'); hide.type='button'; hide.id='qshPadX'; hide.textContent='إغلاق';
-    css(hide,'flex:0 0 32%;padding:15px 0;font-size:16px;font-weight:700;border-radius:12px;border:1px solid #dbe6e5;background:#fff;color:#555;cursor:pointer;min-height:58px');
+    css(hide,'flex:0 0 32%;padding:11px 0;font-size:16px;font-weight:700;border-radius:12px;border:1px solid #dbe6e5;background:#fff;color:#555;cursor:pointer;height:46px!important;min-height:46px!important;line-height:1');
     row.appendChild(kb); row.appendChild(hide); pad.insertBefore(row, g);
     document.body.appendChild(pad);
     pad.addEventListener('click',function(e){
