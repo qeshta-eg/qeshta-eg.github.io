@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4622">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4623">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -3136,6 +3136,7 @@ function dayRows(d,extra,blocks,dayTot){
   rows.push({t:'lr',a:'إجمالي المبيعات (قبل المرتجع)',l:nf(dayTot.gross)+' ج.م',sz:24,b:1});
   rows.push({t:'lr',a:'إجمالي المرتجعات',l:String(dayTot.refunds_count)+' — '+nf(dayTot.refunds_total)+' ج.م',sz:22});
   rows.push({t:'lr',a:'إجمالي الملغي',l:String(dayTot.canceled_count)+' — '+nf(dayTot.canceled_total)+' ج.م',sz:22});
+  rows.push({t:'lr',a:'أكواد الخصم',l:String((window.__qshCodes&&window.__qshCodes.codes)||0)+' — '+nf((window.__qshCodes&&window.__qshCodes.amount)||0)+' ج.م',sz:22});
   rows.push({t:'lr',a:'صافي اليوم',l:nf(dayTot.net)+' ج.م',sz:26,b:1});
   if(window.__qshTop&&window.__qshTop.length){rows.push({t:'hr'},{t:'c',a:'أعلى الأصناف',sz:22,b:1});window.__qshTop.forEach(function(x,i){rows.push({t:'lr',a:(i+1)+'. '+x.name,l:nf(x.q)+' × · '+nf(x.v)})})}
   rows.push({t:'hr'},{t:'c',a:'قفله: '+((S.prof&&(S.prof.full_name||S.prof.username))||''),sz:18});
@@ -3218,7 +3219,9 @@ function doPrintDayReport(d,extra,blocks,dayTot){var _bid=(S.prof&&S.prof.branch
     return;
   }
 }
-api('/rest/v1/rpc/pos_day_top_items',{method:'POST',body:{p_branch:_bid,p_day:_day}}).then(function(tp){window.__qshTop=tp||[];_draw()}).catch(function(){window.__qshTop=[];_draw()})}
+var _tp=api('/rest/v1/rpc/pos_day_top_items',{method:'POST',body:{p_branch:_bid,p_day:_day}}).then(function(tp){window.__qshTop=tp||[]}).catch(function(){window.__qshTop=[]});
+var _cd=api('/rest/v1/rpc/pos_day_codes',{method:'POST',body:{p_branch:_bid,p_day:_day}}).then(function(cd){window.__qshCodes=cd||null}).catch(function(){window.__qshCodes=null});
+Promise.all([_tp,_cd]).then(function(){_draw()})}
 function reopenDay(btn){
   if(!confirm('تفتح اليوم تاني؟'))return;
   if(btn){btn.disabled=true;btn.textContent='...'}
