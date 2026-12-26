@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4623">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4624">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -350,7 +350,7 @@ body.sale-lock{height:100dvh;overflow:hidden;overscroll-behavior:none}
  .items .it span{font-size:11.5px!important;max-height:3.5em!important}
  .items .it b{font-size:10px!important}
  .sale .chips.tiles{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
- .sale .chips.tiles button span{font-size:11.5px!important;padding:3px 3px!important}
+ .sale .chips.tiles button span{font-size:14px!important;padding:6px 5px!important}
 }
 .items .it em{font-size:10px!important;left:5px!important;top:5px!important;padding:0 4px!important}
 #cartL{display:flex;flex-direction:column;min-height:0;height:100%}
@@ -428,7 +428,7 @@ label,.note{font-weight:400!important;line-height:1.6!important}
 .items .it.hasimg{overflow:hidden!important;min-height:0!important;padding:0!important}
 .items .it span,.tiles button span,.it.hasimg span{display:block!important;-webkit-line-clamp:unset!important;-webkit-box-orient:initial!important;max-height:none!important;overflow:visible!important;line-height:1.35!important;padding:4px 5px 6px!important;font-size:clamp(11px,1.55vw,13px)!important;white-space:normal!important;word-break:break-word!important;text-align:center!important;text-overflow:clip!important}
 .items .it.hasimg span{padding:5px 5px 6px!important;font-size:clamp(11px,1.5vw,13.5px)!important}
-.itcard b{font-size:15px!important;line-height:1.35!important;max-height:none!important;overflow:visible!important}
+.itcard b{font-size:15px!important;line-height:1.25!important;max-height:none!important}
 .items .it:not(.hasimg){position:relative!important}
 .items .it:not(.hasimg)::before{content:'';position:absolute;left:50%;bottom:6%;transform:translateX(-50%);width:52%;height:44%;background:var(--qshlogo,url('../logo.webp')) center/contain no-repeat;opacity:.55;pointer-events:none;z-index:0}
 .items .it:not(.hasimg) span,.items .it:not(.hasimg) b{position:relative;z-index:2}
@@ -4623,5 +4623,17 @@ var t=null;function kick(){clearTimeout(t);t=setTimeout(fit,150)}
 try{new MutationObserver(kick).observe(document.body,{childList:true,subtree:true})}catch(e){}
 window.addEventListener('resize',kick);setTimeout(fit,700);})();
 </script>
+
+<style id="qshCash464">
+/* كروت المنتجات: الاسم والسعر في سطر واحد */
+.itcard{flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:64px!important}
+.itcard b{flex:1 1 auto!important;min-width:0!important;font-size:15px!important;font-weight:800!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-height:none!important}
+.itcard .pr{flex:0 0 auto!important;font-size:16px!important;font-weight:800!important;white-space:nowrap!important}
+/* كروت الأقسام: اللوجو واضح وكبير + اسم القسم على الشريط */
+.tiles button{background-size:contain!important;background-repeat:no-repeat!important;background-position:center 34%!important;background-color:#fff!important}
+.tiles button span{font-size:14px!important;padding:6px 5px!important;font-weight:800!important;letter-spacing:0!important}
+@media (max-width:1100px){.tiles button span{font-size:13px!important}}
+@media (min-width:1500px){.tiles button span{font-size:15px!important}}
+</style>
 </body>
 </html>
