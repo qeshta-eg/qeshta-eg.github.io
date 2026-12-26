@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4641">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4642">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -3507,55 +3507,120 @@ function stockToggleLine(st){
     (own?'<button class="mini" id="stkToggle" type="button">'+(on?'اقفله':'افتحه')+'</button>':'')+'</div>';
 }
 function stockBack(h){return '<div style="margin:0 0 10px"><button class="mini" id="stkBack" type="button">← رجوع للمخزون</button></div>'+h}
+var RC={cats:[],groups:[],items:[],recipes:{},pick:null,filter:'',flavors:[]};
+var RC_FDEF=['مكسرات','مانجو','فراولة','نوتيلا','لوتس','بستاشيو','مكس خريطة'];
 function stockRecipes(){
-  body(stockBack('<h2 style="margin-top:0">مكونات الأصناف</h2><div class="note">اختار صنف، وحدد كل خامة داخلة فيه والكمية للوحدة الواحدة المباعة. مثال: قشطوطة نوتيلا = 0.05 كيلو نوتيلا + 0.10 كيلو كريمة. الصنف اللي مالوش مكونات بيتباع عادي من غير خصم.</div><div id="rcBox"><div class="note">بيحمّل…</div></div>'));
+  body(stockBack('<h2 style="margin-top:0">مكونات الأصناف</h2><div class="note">بحث بالاسم، والأصناف مقسمة بالأقسام. ● = الصنف ليه مكونات، ○ = لسه فاضي. دوس على أي صنف تكتب أو تعدّل مكوناته.</div><div id="rcTop"><div class="note">بيحمّل…</div></div><div id="rcEdit"></div>'));
   if($('stkBack'))$('stkBack').onclick=viewInventory;
-  var _rdy=STOCK_ROWS.length?Promise.resolve():api('/rest/v1/rpc/pos_stock_list',{method:'POST',body:{}}).then(function(r){STOCK_ROWS=(r||[]).slice()}).catch(function(){STOCK_ROWS=[]});
-  _rdy.then(function(){return api('/rest/v1/items?select=id,name_ar&order=name_ar&limit=2000')}).catch(function(){return []}).then(function(its){
-    STK_ITEMS=its||[];
-    var box=$('rcBox');if(!box)return;
-    box.innerHTML='<label>الصنف</label><select id="rcItem"><option value="">— اختار صنف —</option>'+STK_ITEMS.map(function(i){return '<option value="'+i.id+'">'+esc(i.name_ar)+'</option>'}).join('')+'</select><div id="rcList" style="margin-top:12px"></div>';
-    $('rcItem').onchange=function(){var v=this.value;if(!v){$('rcList').innerHTML='';return}rcLoad(v)};
-  }).catch(function(e){var box=$('rcBox');if(box)box.innerHTML='<div class="err">'+esc(arErr(e))+'</div>'});
+  var stk=STOCK_ROWS.length?Promise.resolve():api('/rest/v1/rpc/pos_stock_list',{method:'POST',body:{}}).then(function(r){STOCK_ROWS=(r||[]).slice()}).catch(function(){STOCK_ROWS=[]});
+  Promise.all([
+    stk,
+    api('/rest/v1/categories?select=id,name_ar,sort_order&order=sort_order&limit=500').catch(function(){return []}),
+    api('/rest/v1/groups?select=id,category_id,name_ar,sort_order&order=sort_order&limit=2000').catch(function(){return []}),
+    api('/rest/v1/items?select=id,group_id,name_ar,unit,flavors,active&order=name_ar&limit=3000').catch(function(){return []}),
+    api('/rest/v1/rpc/pos_recipes_all',{method:'POST',body:{}}).catch(function(){return []})
+  ]).then(function(r){
+    RC.cats=r[1]||[];RC.groups=r[2]||[];RC.items=r[3]||[];RC.recipes={};
+    (r[4]||[]).forEach(function(x){if(x&&x.item_id)RC.recipes[x.item_id]=1});
+    rcDraw();
+  }).catch(function(e){var t=$('rcTop');if(t)t.innerHTML='<div class="err">'+esc(arErr(e))+'</div>'});
+}
+function rcDraw(){
+  var top=$('rcTop');if(!top)return;
+  var q=(RC.filter||'').trim();
+  var items=RC.items.filter(function(i){return !q||String(i.name_ar||'').indexOf(q)>=0});
+  var withR=Object.keys(RC.recipes).length;
+  var h='<div class="bg2" style="margin:0 0 10px"><div><label>بحث بالاسم</label><input id="rcFind" value="'+esc(RC.filter||'')+'" placeholder="اكتب اسم الصنف"></div>'+
+    '<div><label>العدد</label><div class="note" style="margin:6px 0 0">بيعرض <b>'+items.length+'</b> من <b>'+RC.items.length+'</b> صنف · أصناف عليها مكونات: <b>'+withR+'</b></div></div></div>';
+  var gmap={};RC.groups.forEach(function(g){gmap[g.id]=g});
+  var cmap={};RC.cats.forEach(function(c){cmap[c.id]=c});
+  var byCat={},order=[];
+  items.forEach(function(i){
+    var g=gmap[i.group_id]||null;
+    var cid=(g&&g.category_id)||'none';
+    if(!byCat[cid]){byCat[cid]=[];order.push(cid)}
+    byCat[cid].push(i);
+  });
+  order.forEach(function(cid){
+    var cname=(cmap[cid]&&cmap[cid].name_ar)||'بدون قسم';
+    h+='<div style="margin:12px 0 6px;font-weight:800;color:#0b4a4f">'+esc(cname)+'</div><div style="display:flex;flex-wrap:wrap;gap:6px">';
+    byCat[cid].forEach(function(i){
+      var has=RC.recipes[i.id];
+      h+='<button type="button" class="mini" data-rcp="'+i.id+'" style="min-height:38px;font-size:13px;'+(has?'border-color:#0a7a3d;color:#0a7a3d;font-weight:800':'')+'">'+(has?'● ':'○ ')+esc(i.name_ar)+'</button>';
+    });
+    h+='</div>';
+  });
+  if(!items.length)h+='<div class="msg">مفيش صنف بالاسم ده.</div>';
+  top.innerHTML=h;
+  var f=$('rcFind');
+  if(f){f.oninput=function(){RC.filter=this.value;rcDraw();var g=$('rcFind');if(g){g.focus();try{g.setSelectionRange(g.value.length,g.value.length)}catch(e){}}}};
+  Array.prototype.forEach.call(top.querySelectorAll('[data-rcp]'),function(b){b.onclick=function(){rcPick(b.getAttribute('data-rcp'))}});
+}
+function rcPick(id){
+  RC.pick=id;
+  var it=RC.items.filter(function(x){return x.id===id})[0]||{};
+  var fl=[];
+  try{if(it.flavors&&it.flavors.length)fl=it.flavors.slice()}catch(e){}
+  if(!fl.length&&/flavor/i.test(String(it.name_ar||'')))fl=RC_FDEF.slice();
+  RC.flavors=fl;
+  var e=$('rcEdit');if(!e)return;
+  e.innerHTML='<div class="card" style="margin-top:14px"><h3 style="margin:0 0 2px">'+esc(it.name_ar||'')+'</h3><div class="note" style="margin:0 0 8px">'+(fl.length?'الصنف ده ليه طعمات — تحدد مكوّن أساس لكل الطعمات، ومكوّن زيادة لطعم معيّن.':'اكتب مكونات الصنف.')+'</div><div id="rcList"><div class="note">بيحمّل…</div></div></div>';
+  e.scrollIntoView({block:'start'});
+  rcLoad(id);
 }
 function rcLoad(itemId){
   var box=$('rcList');if(!box)return;box.innerHTML='<div class="note">بيحمّل…</div>';
   api('/rest/v1/rpc/pos_recipe_get',{method:'POST',body:{p_item:itemId}}).catch(function(){return []}).then(function(rows){
     rows=rows||[];
     var UN=[['piece','قطعة'],['g','جرام'],['kg','كيلو']];
-    var h='<div class="scroll"><table><tr><th>الخامة</th><th>الكمية</th><th>الوحدة</th><th>الخامة مسجلة</th><th></th></tr>'+
+    var FLO=RC.flavors||[];
+    var h='<div class="scroll"><table><tr><th>الخامة</th><th>الطعم</th><th>الكمية</th><th>الوحدة</th><th>مسجلة</th><th></th></tr>'+
       (rows.length?rows.map(function(r){
         var cur=String(r.unit||r.stock_unit||'piece');
+        var fo='<option value="">كل الطعم (أساس)</option>'+FLO.map(function(f){return '<option value="'+esc(f)+'"'+(String(r.flavor||'')===f?' selected':'')+'>'+esc(f)+'</option>'}).join('');
         return '<tr><td><b>'+esc(r.name)+'</b></td>'+
-          '<td><input data-rq="'+r.stock_id+'" type="number" step="0.001" min="0" dir="ltr" value="'+esc(r.qty)+'" style="width:86px;padding:6px;text-align:center;font-family:inherit"></td>'+
-          '<td><select data-ru="'+r.stock_id+'" style="padding:6px;font-family:inherit">'+UN.map(function(u){return '<option value="'+u[0]+'"'+(cur===u[0]?' selected':'')+'>'+u[1]+'</option>'}).join('')+'</select></td>'+
+          '<td><select data-rf="'+r.stock_id+'|'+esc(r.flavor||'')+'" style="padding:6px;font-family:inherit">'+fo+'</select></td>'+
+          '<td><input data-rq="'+r.stock_id+'|'+esc(r.flavor||'')+'" type="number" step="0.001" min="0" dir="ltr" value="'+esc(r.qty)+'" style="width:84px;padding:6px;text-align:center;font-family:inherit"></td>'+
+          '<td><select data-ru="'+r.stock_id+'|'+esc(r.flavor||'')+'" style="padding:6px;font-family:inherit">'+UN.map(function(u){return '<option value="'+u[0]+'"'+(cur===u[0]?' selected':'')+'>'+u[1]+'</option>'}).join('')+'</select></td>'+
           '<td style="font-size:12px;color:#5b6b6b">'+esc(stockUnitAr(r.stock_unit))+'</td>'+
-          '<td style="white-space:nowrap"><button class="mini" data-rsave="'+r.stock_id+'">حفظ</button> <button class="mini" data-rcdel="'+r.stock_id+'">مسح</button></td></tr>';
-      }).join(''):'<tr><td colspan="5" class="note">مفيش مكونات للصنف ده — بيتباع عادي من غير خصم.</td></tr>')+
+          '<td style="white-space:nowrap"><button class="mini" data-rsave="'+r.stock_id+'|'+esc(r.flavor||'')+'">حفظ</button> <button class="mini" data-rcdel="'+r.stock_id+'|'+esc(r.flavor||'')+'">مسح</button></td></tr>';
+      }).join(''):'<tr><td colspan="6" class="note">مفيش مكونات للصنف ده — بيتباع عادي من غير خصم.</td></tr>')+
       '</table></div>';
-    h+='<div class="note" style="margin:8px 0 0">الكمية للوحدة الواحدة المباعة. لو الخامة مسجلة بالكيلو تقدر تكتبها بالجرام وهتتحول لوحدها (1000 جرام = 1 كيلو).</div>';
+    h+='<div class="note" style="margin:8px 0 0">الكمية للوحدة الواحدة المباعة. تقدر تكتبها بالجرام وهي تتحول لوحدها لو الخامة مسجلة بالكيلو.</div>';
     h+='<div class="bg2" style="margin-top:10px"><div><label>الخامة</label><select id="rcStock">'+STOCK_ROWS.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+' ('+esc(stockUnitAr(s.unit))+')</option>'}).join('')+'</select></div>'+
-       '<div><label>الكمية</label><input id="rcQty" type="number" step="0.001" min="0" dir="ltr" placeholder="0.05"></div>'+
+       '<div><label>الطعم</label><select id="rcFlavor"><option value="">كل الطعم (أساس)</option>'+FLO.map(function(f){return '<option value="'+esc(f)+'">'+esc(f)+'</option>'}).join('')+'</select></div></div>'+
+       '<div class="bg2"><div><label>الكمية</label><input id="rcQty" type="number" step="0.001" min="0" dir="ltr" placeholder="0.05"></div>'+
        '<div><label>الوحدة</label><select id="rcUnit"><option value="piece">قطعة</option><option value="g">جرام</option><option value="kg">كيلو</option></select></div></div>'+
        '<div id="rcErr" class="err hide"></div><button class="btn" id="rcAdd" type="button" style="margin-top:10px">أضف مكوّن</button>';
     box.innerHTML=h;
-    Array.prototype.forEach.call(box.querySelectorAll('[data-rsave]'),function(b){b.onclick=function(){
-      var sid=b.getAttribute('data-rsave');
-      var qi=box.querySelector('[data-rq="'+sid+'"]'),us=box.querySelector('[data-ru="'+sid+'"]');
+    var saveRow=function(key){
+      var qi=box.querySelector('[data-rq="'+key+'"]'),us=box.querySelector('[data-ru="'+key+'"]'),fs=box.querySelector('[data-rf="'+key+'"]');
       var q=parseFloat(qi&&qi.value);
       if(!(q>0)){alert('الكمية لازم أكبر من صفر');return}
-      b.disabled=true;b.textContent='...';
-      api('/rest/v1/rpc/pos_recipe_set',{method:'POST',body:{p_item:itemId,p_stock:sid,p_qty:q,p_unit:(us&&us.value)||'piece'}}).then(function(){toast('المكوّن اتعدّل');rcLoad(itemId)}).catch(function(e){b.disabled=false;b.textContent='حفظ';alert(arErr(e))});
-    }});
+      var parts=key.split('|');
+      var sid=parts[0],oldFl=parts[1]||'';
+      var newFl=(fs&&fs.value)||'';
+      if(newFl!==oldFl){
+        api('/rest/v1/rpc/pos_recipe_set',{method:'POST',body:{p_item:itemId,p_stock:sid,p_qty:0,p_flavor:oldFl}}).then(function(){
+          return api('/rest/v1/rpc/pos_recipe_set',{method:'POST',body:{p_item:itemId,p_stock:sid,p_qty:q,p_unit:(us&&us.value)||'piece',p_flavor:newFl}});
+        }).then(function(){toast('المكوّن اتعدّل');rcLoad(itemId)}).catch(function(e){alert(arErr(e))});
+        return;
+      }
+      api('/rest/v1/rpc/pos_recipe_set',{method:'POST',body:{p_item:itemId,p_stock:sid,p_qty:q,p_unit:(us&&us.value)||'piece',p_flavor:newFl}}).then(function(){toast('المكوّن اتعدّل');rcLoad(itemId)}).catch(function(e){alert(arErr(e))});
+    };
+    Array.prototype.forEach.call(box.querySelectorAll('[data-rsave]'),function(b){b.onclick=function(){saveRow(b.getAttribute('data-rsave'))}});
     Array.prototype.forEach.call(box.querySelectorAll('[data-rcdel]'),function(b){b.onclick=function(){
       if(!confirm('تمسح المكوّن ده من الصنف؟'))return;
-      api('/rest/v1/rpc/pos_recipe_set',{method:'POST',body:{p_item:itemId,p_stock:b.getAttribute('data-rcdel'),p_qty:0}}).then(function(){rcLoad(itemId)}).catch(function(e){alert(arErr(e))});
+      var parts=b.getAttribute('data-rcdel').split('|');
+      api('/rest/v1/rpc/pos_recipe_set',{method:'POST',body:{p_item:itemId,p_stock:parts[0],p_qty:0,p_flavor:parts[1]||''}}).then(function(){rcLoad(itemId)}).catch(function(e){alert(arErr(e))});
     }});
     if($('rcAdd'))$('rcAdd').onclick=function(){
-      var sid=$('rcStock').value,q=parseFloat($('rcQty').value),un=$('rcUnit').value||'piece';
+      var sid=$('rcStock').value,q=parseFloat($('rcQty').value),un=$('rcUnit').value||'piece',fvn=($('rcFlavor')&&$('rcFlavor').value)||'';
       var er=$('rcErr');er.classList.add('hide');
       if(!sid||!(q>0)){er.textContent='اختار الخامة واكتب كمية أكبر من صفر';er.classList.remove('hide');return}
-      api('/rest/v1/rpc/pos_recipe_set',{method:'POST',body:{p_item:itemId,p_stock:sid,p_qty:q,p_unit:un}}).then(function(){toast('المكوّن اتضاف');rcLoad(itemId)}).catch(function(e){er.textContent=arErr(e);er.classList.remove('hide')});
+      api('/rest/v1/rpc/pos_recipe_set',{method:'POST',body:{p_item:itemId,p_stock:sid,p_qty:q,p_unit:un,p_flavor:fvn}}).then(function(){
+        RC.recipes[itemId]=1;toast('المكوّن اتضاف');rcLoad(itemId);rcDraw();
+      }).catch(function(e){er.textContent=arErr(e);er.classList.remove('hide')});
     };
   });
 }
