@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4621">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4622">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -3177,9 +3177,13 @@ function printDayReport(d,extra,bid0){
         if(c&&c.status==='closed'&&c.closed_at){var cc=new Date(tsOK(c.closed_at));if(!isNaN(cc.getTime())&&cc>base)end=cc}
         return api('/rest/v1/pos_day_closes?branch_id=eq.'+bid+'&day=lt.'+day+'&status=eq.closed&select=closed_at&order=day.desc&limit=1').catch(function(){return []}).then(function(pv){
           if(pv&&pv[0]&&pv[0].closed_at){var p=new Date(tsOK(pv[0].closed_at));if(!isNaN(p.getTime())&&p>base)start=p}
-          if(!end)end=new Date(start.getTime()+24*3600e3);
-          if(end<=start)end=new Date(start.getTime()+24*3600e3);
-          return [start.toISOString(),end.toISOString()];
+          var nx=new Date(new Date(day+'T09:00:00+02:00').getTime()+24*3600e3).toISOString();
+          return api('/rest/v1/shifts?branch_id=eq.'+bid+'&opened_at=gte.'+encodeURIComponent(day+'T09:00:00+02:00')+'&opened_at=lt.'+encodeURIComponent(nx)+'&select=opened_at&order=opened_at.asc&limit=1').catch(function(){return []}).then(function(sh){
+            if(sh&&sh[0]&&sh[0].opened_at){var f=new Date(sh[0].opened_at);if(!isNaN(f.getTime())&&f>start)start=f}
+            if(!end)end=new Date(start.getTime()+24*3600e3);
+            if(end<=start)end=new Date(start.getTime()+24*3600e3);
+            return [start.toISOString(),end.toISOString()];
+          });
         });
       });
     }
