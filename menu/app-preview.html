@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4648-preview">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4649-preview">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | معاينة لوحة التحكم</title>
@@ -6140,6 +6140,18 @@ function loadMenuTree(){
 function qshFmt(iso){var p=String(iso||'').split('-');return (p.length===3&&p[0].length===4)?(p[2]+'/'+p[1]+'/'+p[0]):String(iso||'')}
 function qshD2(txt){var m=/^\s*(\d{1,2})\s*[\/\-\.]\s*(\d{1,2})\s*[\/\-\.]\s*(\d{4})\s*$/.exec(String(txt||''));if(!m)return '';var d=+m[1],mo=+m[2],y=+m[3];if(mo>12&&d<=12){var t=d;d=mo;mo=t}if(!(d>=1&&d<=31&&mo>=1&&mo<=12))return '';return y+'-'+('0'+mo).slice(-2)+'-'+('0'+d).slice(-2)}
 function qshDateFields(){
+  var all0=document.querySelectorAll('input[type=date]:not([data-dx])');
+  var pars=[];
+  Array.prototype.forEach.call(all0,function(inp){var p=inp.parentNode;if(p&&pars.indexOf(p)<0)pars.push(p)});
+  pars.forEach(function(p){
+    var ds=p.querySelectorAll('input[type=date]:not([data-dx])');
+    if(ds.length===2&&!p.querySelector('label')){
+      var l1=document.createElement('label');l1.className='dxl';l1.textContent='من تاريخ';
+      ds[0].parentNode.insertBefore(l1,ds[0]);
+      var l2=document.createElement('label');l2.className='dxl';l2.style.marginInlineStart='10px';l2.textContent='إلى تاريخ';
+      ds[1].parentNode.insertBefore(l2,ds[1]);
+    }
+  });
   var list=document.querySelectorAll('input[type=date]');
   Array.prototype.forEach.call(list,function(inp){
     if(inp.getAttribute('data-dx'))return;
