@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4638">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4639">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -3440,7 +3440,7 @@ function refreshPerms(){
   var old=JSON.stringify(S_PERMS||{});
   try{loadPerms().then(function(){if(JSON.stringify(S_PERMS||{})!==old&&typeof render==='function'){try{render()}catch(e){}}}).catch(function(){})}catch(e){}
 }
-var STOCK_ROWS=[],STOCK_BRS=[];
+var STOCK_ROWS=[],STOCK_BRS=[],STK_STATE=null,STK_ITEMS=null;
 function viewInventory(){
   var isOwn=S.prof&&(S.prof.role==='owner'||S.prof.role==='admin');
   if(!isOwn&&!can('stock')){body('<div class="err">مالكش صلاحية المخزون — كلّم المالك يفعّلها لك من «المستخدمين».</div>');return}
@@ -3450,8 +3450,8 @@ function viewInventory(){
 function loadStock(){
   var isOwn=S.prof&&(S.prof.role==='owner'||S.prof.role==='admin');
   var pb=isOwn?api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order').catch(function(){return []}):Promise.resolve([]);
-  return Promise.all([api('/rest/v1/rpc/pos_stock_list',{method:'POST',body:{}}),pb]).then(function(r){
-    STOCK_ROWS=(r[0]||[]).slice();STOCK_BRS=(r[1]||[]).slice();drawStock();
+  return Promise.all([api('/rest/v1/rpc/pos_stock_list',{method:'POST',body:{}}),pb,api('/rest/v1/rpc/pos_stock_state',{method:'POST',body:{}}).catch(function(){return null})]).then(function(r){
+    STOCK_ROWS=(r[0]||[]).slice();STOCK_BRS=(r[1]||[]).slice();STK_STATE=r[2]||null;drawStock();
   }).catch(function(e){body('<h2 style="margin-top:0">المخزون</h2><div class="err">'+esc(arErr(e))+'</div>')});
 }
 var STOCK_UNITS=[['kilo','كيلو'],['piece','قطعة'],['saj','صاج'],['bag','كيس'],['tray','برنيكة'],['bucket','جردل'],['bottle','إزازة']];
@@ -3461,9 +3461,13 @@ function drawStock(){
   var outN=STOCK_ROWS.filter(function(x){return !!x.out}).length;
   var lowN=STOCK_ROWS.filter(function(x){return !!x.low}).length;
   var h='<h2 style="margin-top:0">المخزون</h2>';
+  h+=stockToggleLine(STK_STATE);
   h+='<div class="note">اسم الصنف حر ومش مربوط بأصناف المنيو. الوحدة كيلو/قطعة/صاج/كيس/برنيكة/جردل/إزازة. الكمية صفر = «نفذ». «قرب يخلص» بس لما الكمية توصل لحد التنبيه أو أقل (وحد التنبيه أكبر من صفر).</div>';
   h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px"><button class="btn" id="sAdd" style="margin:0">+ إضافة صنف مخزون</button>'+
      '<button class="btn sec" id="sPaste" style="margin:0">لصق قائمة</button>'+
+     '<button class="btn sec" id="sRec" style="margin:0">مكونات الأصناف</button>'+
+     '<button class="btn sec" id="sMoves" style="margin:0">حركة المخزون</button>'+
+     '<button class="btn sec" id="sUse" style="margin:0">تقرير الاستهلاك</button>'+
      (outN?'<span class="pill" style="background:#b3261e;color:#fff;font-weight:800">نفذ: '+outN+'</span>':'')+
      (lowN?'<span class="pill" style="background:#fdecea;color:#b3261e;font-weight:800">قرب يخلص: '+lowN+'</span>':'')+'</div>';
   if(!STOCK_ROWS.length){h+='<div class="msg">مفيش أصناف مخزون مسجلة لسه. اضغط «+ إضافة صنف مخزون».</div>'}
@@ -3486,8 +3490,83 @@ function drawStock(){
   body(h);
   if($('sAdd'))$('sAdd').onclick=function(){stockForm(null)};
   if($('sPaste'))$('sPaste').onclick=function(){stockPaste()};
+  if($('sRec'))$('sRec').onclick=function(){stockRecipes()};
+  if($('sMoves'))$('sMoves').onclick=function(){stockMoves()};
+  if($('sUse'))$('sUse').onclick=function(){stockUse()};
+  if($('stkToggle'))$('stkToggle').onclick=function(){var on=!!(STK_STATE&&STK_STATE.auto_deduct);if(on&&!confirm('تقفل الخصم التلقائي؟ البيع مش هيخصم من المخزن.'))return;api('/rest/v1/rpc/pos_stock_toggle',{method:'POST',body:{p_on:!on}}).then(function(){toast(on?'الخصم التلقائي اتقفل':'الخصم التلقائي اتفتح');loadStock()}).catch(function(e){alert(arErr(e))})};
   Array.prototype.forEach.call(document.querySelectorAll('[data-stk]'),function(b){b.onclick=function(){stockForm(b.getAttribute('data-stk'))}});
 }
+
+/* ---- stock v2: recipes + auto-deduct switch ---- */
+var STK_STATE=null,STK_ITEMS=null;
+function stockToggleLine(st){
+  var on=!!(st&&st.auto_deduct);
+  var own=S.prof&&(S.prof.role==='owner'||S.prof.role==='admin');
+  return '<div style="margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1.5px solid '+(on?'#0a7a3d':'#d5e3e2')+';background:'+(on?'#e8f5ee':'#f6f7f7')+';font-weight:800;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap">'+
+    '<span>الخصم التلقائي: '+(on?'مفتوح':'مقفول')+(on?'':' — البيع مش بيخصم من المخزن')+'</span>'+
+    (own?'<button class="mini" id="stkToggle" type="button">'+(on?'اقفله':'افتحه')+'</button>':'')+'</div>';
+}
+function stockBack(h){return '<div style="margin:0 0 10px"><button class="mini" id="stkBack" type="button">← رجوع للمخزون</button></div>'+h}
+function stockRecipes(){
+  body(stockBack('<h2 style="margin-top:0">مكونات الأصناف</h2><div class="note">اختار صنف، وحدد كل خامة داخلة فيه والكمية للوحدة الواحدة المباعة. مثال: قشطوطة نوتيلا = 0.05 كيلو نوتيلا + 0.10 كيلو كريمة. الصنف اللي مالوش مكونات بيتباع عادي من غير خصم.</div><div id="rcBox"><div class="note">بيحمّل…</div></div>'));
+  if($('stkBack'))$('stkBack').onclick=viewInventory;
+  api('/rest/v1/items?select=id,name_ar&order=name_ar&limit=2000').catch(function(){return []}).then(function(its){
+    STK_ITEMS=its||[];
+    var box=$('rcBox');if(!box)return;
+    box.innerHTML='<label>الصنف</label><select id="rcItem"><option value="">— اختار صنف —</option>'+STK_ITEMS.map(function(i){return '<option value="'+i.id+'">'+esc(i.name_ar)+'</option>'}).join('')+'</select><div id="rcList" style="margin-top:12px"></div>';
+    $('rcItem').onchange=function(){var v=this.value;if(!v){$('rcList').innerHTML='';return}rcLoad(v)};
+  }).catch(function(e){var box=$('rcBox');if(box)box.innerHTML='<div class="err">'+esc(arErr(e))+'</div>'});
+}
+function rcLoad(itemId){
+  var box=$('rcList');if(!box)return;box.innerHTML='<div class="note">بيحمّل…</div>';
+  api('/rest/v1/rpc/pos_recipe_get',{method:'POST',body:{p_item:itemId}}).catch(function(){return []}).then(function(rows){
+    rows=rows||[];
+    var h='<div class="scroll"><table><tr><th>الخامة</th><th>الكمية للوحدة</th><th>الوحدة</th><th></th></tr>'+
+      (rows.length?rows.map(function(r){return '<tr><td><b>'+esc(r.name)+'</b></td><td dir="ltr" style="text-align:right">'+esc(nf(r.qty))+'</td><td>'+esc(stockUnitAr(r.unit))+'</td><td><button class="mini" data-rcdel="'+r.stock_id+'">مسح</button></td></tr>'}).join(''):'<tr><td colspan="4" class="note">مفيش مكونات — الصنف بيتباع من غير خصم.</td></tr>')+
+      '</table></div>';
+    h+='<div class="bg2" style="margin-top:10px"><div><label>الخامة</label><select id="rcStock">'+STOCK_ROWS.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+' ('+esc(stockUnitAr(s.unit))+')</option>'}).join('')+'</select></div>'+
+       '<div><label>الكمية للوحدة</label><input id="rcQty" type="number" step="0.001" min="0" dir="ltr" placeholder="0.05"></div></div>'+
+       '<div id="rcErr" class="err hide"></div><button class="btn" id="rcAdd" type="button" style="margin-top:10px">أضف مكوّن</button>';
+    box.innerHTML=h;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-rcdel]'),function(b){b.onclick=function(){
+      api('/rest/v1/rpc/pos_recipe_set',{method:'POST',body:{p_item:itemId,p_stock:b.getAttribute('data-rcdel'),p_qty:0}}).then(function(){rcLoad(itemId)}).catch(function(e){alert(arErr(e))});
+    }});
+    if($('rcAdd'))$('rcAdd').onclick=function(){
+      var sid=$('rcStock').value,q=parseFloat($('rcQty').value);
+      var er=$('rcErr');er.classList.add('hide');
+      if(!sid||!(q>0)){er.textContent='اختار الخامة واكتب كمية أكبر من صفر';er.classList.remove('hide');return}
+      api('/rest/v1/rpc/pos_recipe_set',{method:'POST',body:{p_item:itemId,p_stock:sid,p_qty:q}}).then(function(){toast('المكوّن اتضاف');rcLoad(itemId)}).catch(function(e){er.textContent=arErr(e);er.classList.remove('hide')});
+    };
+  });
+}
+function stockMoves(){
+  body(stockBack('<h2 style="margin-top:0">حركة المخزون</h2><div class="note">كل حركة على المخزن: بيع (خصم)، إضافة، تالف، جرد يدوي.</div><div id="mvBox"><div class="note">بيحمّل…</div></div>'));
+  if($('stkBack'))$('stkBack').onclick=viewInventory;
+  api('/rest/v1/rpc/pos_stock_moves_list',{method:'POST',body:{p_limit:200}}).catch(function(){return []}).then(function(rows){
+    rows=rows||[];
+    var kAr={sale:'بيع',in:'إضافة',out:'صرف',waste:'تالف',count:'جرد'};
+    var h=rows.length?'<div class="scroll"><table><tr><th>الوقت</th><th>النوع</th><th>الخامة</th><th>الكمية</th><th>أوردر</th><th>ملاحظة</th></tr>'+
+      rows.map(function(r){return '<tr><td style="font-size:12px">'+esc(tm(r.at))+'</td><td>'+esc(kAr[r.kind]||r.kind)+'</td><td>'+esc(r.name)+'</td><td dir="ltr" style="text-align:right">'+esc(nf(r.qty))+' '+esc(stockUnitAr(r.unit))+'</td><td>'+esc(r.order_no?'#'+r.order_no:'—')+'</td><td style="font-size:12px">'+esc(r.note||'—')+'</td></tr>'}).join('')+'</table></div>':'<div class="msg">مفيش حركات لسه.</div>';
+    var b=$('mvBox');if(b)b.innerHTML=h;
+  });
+}
+function stockUse(){
+  var per=window.__stkPer||'day';
+  body(stockBack('<h2 style="margin-top:0">تقرير الاستهلاك</h2><div class="note">كام خامة اتستهلكت في الفترة (من حركات البيع).</div>'+
+    '<div class="smtabs">'+[['day','النهاردة'],['week','آخر 7 أيام'],['month','آخر 30 يوم']].map(function(x){return '<button type="button" class="smtab'+(per===x[0]?' on':'')+'" data-useper="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div><div id="usBox"><div class="note">بيحمّل…</div></div>'));
+  if($('stkBack'))$('stkBack').onclick=viewInventory;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-useper]'),function(b){b.onclick=function(){window.__stkPer=b.getAttribute('data-useper');stockUse()}});
+  var to=new Date(),from=new Date();
+  if(per==='week')from.setDate(from.getDate()-7); else if(per==='month')from.setDate(from.getDate()-30); else from.setHours(0,0,0,0);
+  api('/rest/v1/rpc/pos_stock_consumption',{method:'POST',body:{p_from:from.toISOString(),p_to:to.toISOString()}}).catch(function(){return null}).then(function(r){
+    var box=$('usBox');if(!box)return;
+    if(!r||!r.items){box.innerHTML='<div class="err">مش قادر أقرا التقرير دلوقتي.</div>';return}
+    var rows=r.items.filter(function(x){return Number(x.sale)>0||Number(x.waste)>0||Number(x.in_qty)>0});
+    box.innerHTML=rows.length?'<div class="scroll"><table><tr><th>الخامة</th><th>استهلاك البيع</th><th>إضافات</th><th>تالف</th><th>المتبقي</th></tr>'+
+      rows.map(function(x){return '<tr><td><b>'+esc(x.name)+'</b></td><td dir="ltr" style="text-align:right">'+esc(nf(x.sale))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.in_qty))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.waste))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.qty_now))+' '+esc(stockUnitAr(x.unit))+'</td></tr>'}).join('')+'</table></div>':'<div class="msg">مفيش حركة في الفترة دي.</div>';
+  });
+}
+
 function stockParseLine(line,defUnit){
   var s=String(line||'').replace(/[\u200e\u200f\u202a\u202b\u202c\u202d\u202e]/g,'').replace(/\u00a0/g,' ').trim();
   if(!s)return null;
