@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4646">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4647">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -615,7 +615,7 @@ function loadScope(){
   if(!b){S.scope=null;return Promise.resolve(null)}
   return api('/rest/v1/rpc/pos_my_scope',{method:'POST',body:{p_branch:b}}).then(function(r){S.scope=r||null;return S.scope}).catch(function(){S.scope=null;return null});
 }
-function body(h){var b=$('body');if(b)b.innerHTML=scopeNote()+h}
+function body(h){var b=$('body');if(b)b.innerHTML=scopeNote()+h;try{setTimeout(qshDateFields,0)}catch(e){} }
 function fail(e){body('<div class="err">'+esc(arErr(e))+'</div>')}
 
 /* ---------- sale (cashier) ---------- */
@@ -2209,7 +2209,7 @@ function viewCall(){
       h+='</div>';
     });
     h+='</div>';
-    h+='<div class="note" style="margin:10px 0 0">طلبات مركز الاتصال بس (channel = callcenter) في نافذة الشيفت '+b0.d0+' → '+b0.d1+' (11ص→3ص).</div>';
+    h+='<div class="note" style="margin:10px 0 0">طلبات مركز الاتصال بس (channel = callcenter) في نافذة الشيفت '+qshFmt(b0.d0)+' → '+qshFmt(b0.d1)+' (11ص→3ص).</div>';
     host.innerHTML=h;
     Array.prototype.forEach.call(host.querySelectorAll('[data-cc]'),function(x){x.onclick=function(){orderDetail(x.getAttribute('data-cc'))}});
     Array.prototype.forEach.call(host.querySelectorAll('[data-ccedit]'),function(b){b.onclick=function(ev){ev.stopPropagation();orderDetail(b.getAttribute('data-ccedit'))}});
@@ -2833,11 +2833,11 @@ var SHORT={home:'الرئيسية',orders:'الطلبات',call:'الاتصال'
 var APP='https://qeshta-eg.github.io/orders/', ATT='https://qeshta-attendance.pages.dev/admin.html';
 var NAV=[['الرئيسية',[['home','الرئيسية']]],['التقارير',[['repsales','تقارير المبيعات'],['repstock','تقارير المخزون'],['repbiz','تقارير الأعمال'],['repanalytics','تقارير التحليلات'],['shifts','تقارير الشفتات'],['dayclose','إقفال اليوم'],['paper','ورق ناقص']]],['الطلبات',[['orders','كل الطلبات']]],['مركز الاتصال',[['call','الكول سنتر']]],['العملاء',[['customers','العملاء']]],['قائمة المنتجات',[['menu','الأقسام'],['menusubs','الأصناف'],['menuprd','المنتجات'],['codes','أكواد الخصم']]],['التسويق',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],['الحضور',[['attend','الحضور'],['attendadm','الحضور والانصراف']]],['إدارة',[['users','المستخدمين'],['branches','الفروع والطابعات'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['posdrivers','طيارين الفرع'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['codes','أكواد الخصم'],['account','حسابي']]]];
 var SIDE=[
+ ['الرئيسية','🏠',[['home','الرئيسية']]],
  ['الملخص','▤',[['summary','الملخص']]],
  ['الطلبات','🧾',[['orders','كل الطلبات']]],
  ['مركز الاتصال','☎',[['call','الكول سنتر']]],
  ['العملاء','👥',[['customers','العملاء']]],
- ['الرئيسية','🏠',[['home','الرئيسية']]],
  ['التقارير','📊',[['repsales','تقارير المبيعات'],['repstock','تقارير المخزون'],['repbiz','تقارير الأعمال'],['repanalytics','تقارير التحليلات'],['shifts','تقارير الشفتات'],['dayclose','إقفال اليوم'],['paper','ورق ناقص']]],
  ['المخزون','📦',[['inventory','المخزون']]],
  ['قائمة المنتجات','🍽',[['menu','الأقسام'],['menusubs','الأصناف'],['menuprd','المنتجات'],['codes','أكواد الخصم'],['cust','العملاء والخصم']]],
@@ -3062,7 +3062,7 @@ function viewSummary(){
   body(h);
   bindSub();
   var b=smBounds();
-  $('smRange').textContent='من '+b.d0+' إلى '+b.d1+' (شيفت 11ص → 3ص)'+(S.prof&&S.prof.branch_id?(' · فرع '+(S.prof.branches&&S.prof.branches.name_ar||'')):' · كل الفروع');
+  $('smRange').textContent='من '+qshFmt(b.d0)+' إلى '+qshFmt(b.d1)+' (شيفت 11ص → 3ص)'+(S.prof&&S.prof.branch_id?(' · فرع '+(S.prof.branches&&S.prof.branches.name_ar||'')):' · كل الفروع');
   bindCtl();
   var cb=SUM.cmp?smBounds(SUM.cmpDate||SUM.date):null;
   Promise.all([smFetch(b.from,b.to),cb?smFetch(cb.from,cb.to):Promise.resolve(null),smLists(b.from,b.to)]).then(function(r){
@@ -3204,7 +3204,7 @@ function viewCallCenter(host){
     var cmpSub=function(c,p,fmt){return cb?('المقارنة: '+fmt(p)+' · '+smDelta(c,p)):null};
     var h='<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:0 0 14px">'+
       '<div><label style="margin:0 0 4px">الفرع</label><select id="ccBr" style="min-width:180px"><option value="">كل الفروع</option>'+brs.map(function(x){return '<option value="'+x.id+'"'+(CCB.br===x.id?' selected':'')+'>'+esc(x.name_ar||'')+'</option>'}).join('')+'</select></div>'+
-      '<div class="note" style="margin:0 0 10px">من '+b.d0+' إلى '+b.d1+' (شيفت 11ص → 3ص)'+(cb?(' · مقارنة مع '+cb.d0):'')+'</div></div>';
+      '<div class="note" style="margin:0 0 10px">من '+qshFmt(b.d0)+' إلى '+qshFmt(b.d1)+' (شيفت 11ص → 3ص)'+(cb?(' · مقارنة مع '+cb.d0):'')+'</div></div>';
     h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 14px">'+
       card('الطلبات النشطة',nf(cur.act),cmpSub(cur.act,prev?prev.act:0,nf)||'مركز الاتصال')+
       card('الطلبات المغلقة',nf(cur.pend),cmpSub(cur.pend,prev?prev.pend:0,nf)||'مركز الاتصال')+
@@ -3857,9 +3857,9 @@ function viewHome(){
     var h=repTabs('home')+'<h2 style="margin-top:0">الرئيسية</h2>';
     h+='<div class="ofilter">'+
       '<select id="hBr"><option value="">كل الفروع</option>'+brs.map(function(b){return '<option value="'+esc(b.name_ar)+'"'+(HOME.branch===b.name_ar?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join('')+'</select>'+
-      '<input type="date" id="hFrom" value="'+HOME.from+'"><input type="date" id="hTo" value="'+HOME.to+'">'+
+      '<label class="dxl">من تاريخ</label><input type="date" id="hFrom" value="'+HOME.from+'"><label class="dxl" style="margin-inline-start:10px">إلى تاريخ</label><input type="date" id="hTo" value="'+HOME.to+'">'+
       '<button class="mini" id="hGo">تحديث</button></div>';
-    h+='<div class="card" style="margin-bottom:12px"><div class="note">إجمالي الفترة ('+HOME.from+' → '+HOME.to+')</div>'+
+    h+='<div class="card" style="margin-bottom:12px"><div class="note">إجمالي الفترة: من '+qshFmt(HOME.from>HOME.to?HOME.to:HOME.from)+' إلى '+qshFmt(HOME.from>HOME.to?HOME.from:HOME.to)+'</div>'+
        '<div style="font-size:34px;font-weight:900;margin:6px 0">'+money(HOME.branch?shown:tot)+'</div>'+
        '<div class="note">'+(HOME.branch?'الفرع المختار':'كل الفروع')+' · '+nf(HOME.branch?list.reduce(function(a,b){return a+b.orders},0):orders)+' طلب</div></div>';
     if(list.length){
@@ -3886,7 +3886,7 @@ function viewHome(){
     }
     body(h);
     if($('hBr'))$('hBr').onchange=function(){HOME.branch=this.value;viewHome()};
-    if($('hGo'))$('hGo').onclick=function(){HOME.from=$('hFrom').value||HOME.from;HOME.to=$('hTo').value||HOME.to;viewHome()};
+    if($('hGo'))$('hGo').onclick=function(){HOME.from=$('hFrom').value||HOME.from;HOME.to=$('hTo').value||HOME.to;if(HOME.from>HOME.to){var _t=HOME.from;HOME.from=HOME.to;HOME.to=_t}viewHome()};
   }).catch(fail);
 }
 // Minimal pure-JS .xlsx writer (no deps). Works in node and browsers.
@@ -4089,7 +4089,7 @@ function viewDaily(){
     var br=r[0]||[],rows=r[1]||[],by={};rows.forEach(function(x){var o=by[x.branch]||(by[x.branch]={orders_count:0,total_sales:0,cash_sales:0,card_sales:0,wallet_sales:0,discounts:0});o.orders_count+=+x.orders_count||0;o.total_sales+=+x.total_sales||0;o.cash_sales+=+x.cash_sales||0;o.card_sales+=+x.card_sales||0;o.wallet_sales+=+x.wallet_sales||0;o.discounts+=+x.discounts||0});
     if(DAYBR)br=br.filter(function(b){return b.id===DAYBR});
     var T={o:0,t:0,c:0,k:0,w:0,d:0};
-    var h=repTabs('reports')+'<h2 style="margin-top:0">تقرير الفروع والأصناف</h2><div class="dayb"><select id="dBr" style="min-height:44px;padding:8px 10px;border:1.5px solid var(--bd);border-radius:12px;background:#fff;font-family:inherit"><option value="">كل الفروع</option>'+((r[0]||[]).map(function(b){return '<option value="'+b.id+'"'+(DAYBR===b.id?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join(''))+'</select><label style="font-weight:700;font-size:13px">من</label><input type="date" id="dI" value="'+DAY+'"><label style="font-weight:700;font-size:13px">إلى</label><input type="date" id="dT" value="'+DAYTO+'"><button class="mini" id="dP">اليوم اللي قبله</button><button class="mini" id="dN">اليوم اللي بعده</button><button class="mini" id="dX">تصدير Excel</button></div>';
+    var h=repTabs('reports')+'<h2 style="margin-top:0">تقرير الفروع والأصناف</h2><div class="dayb"><select id="dBr" style="min-height:44px;padding:8px 10px;border:1.5px solid var(--bd);border-radius:12px;background:#fff;font-family:inherit"><option value="">كل الفروع</option>'+((r[0]||[]).map(function(b){return '<option value="'+b.id+'"'+(DAYBR===b.id?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join(''))+'</select><label class="dxl">من تاريخ</label><input type="date" id="dI" value="'+DAY+'"><label class="dxl">إلى تاريخ</label><input type="date" id="dT" value="'+DAYTO+'"><button class="mini" id="dP">اليوم اللي قبله</button><button class="mini" id="dN">اليوم اللي بعده</button><button class="mini" id="dX">تصدير Excel</button></div>';
     h+='<div class="scroll"><table class="rtbl"><tr><th>الفرع</th><th>الطلبات</th><th>الإجمالي</th><th>كاش</th><th>إنستاباي</th><th>محفظة</th><th>خصومات</th></tr>';
     br.forEach(function(b){var x=by[b.name_ar]||{};T.o+=+x.orders_count||0;T.t+=+x.total_sales||0;T.c+=+x.cash_sales||0;T.k+=+x.card_sales||0;T.w+=+x.wallet_sales||0;T.d+=+x.discounts||0;
       h+='<tr><td>'+esc(b.name_ar)+'</td><td>'+nf(x.orders_count)+'</td><td><b>'+money(x.total_sales)+'</b></td><td>'+money(x.cash_sales)+'</td><td>'+money(x.card_sales)+'</td><td>'+money(x.wallet_sales)+'</td><td>'+money(x.discounts)+'</td></tr>'});
@@ -6126,5 +6126,54 @@ function loadMenuTree(){
 }
 </script>
 </body>
-</body>
+
+<style>
+.dxw{display:inline-flex;align-items:center;gap:4px;position:relative}
+.dxt{width:120px;text-align:center;font-family:inherit;font-size:15px;padding:10px 8px;border:1.5px solid #d5e3e2;border-radius:10px;background:#fff;direction:ltr}
+.dxb{position:relative;display:inline-flex;align-items:center}
+.dxc{min-height:40px;padding:0 9px;border:1.5px solid #d5e3e2;background:#fff;border-radius:10px;cursor:pointer;font-size:15px}
+.dxb input[type=date]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;cursor:pointer!important;margin:0!important;padding:0!important;border:0!important;min-height:0!important}
+.dxl{font-weight:800;font-size:13px;color:#0b4a4f;margin-inline-end:2px}
+</style>
+<script>
+function qshFmt(iso){var p=String(iso||'').split('-');return (p.length===3&&p[0].length===4)?(p[2]+'/'+p[1]+'/'+p[0]):String(iso||'')}
+function qshD2(txt){var m=/^\s*(\d{1,2})\s*[\/\-\.]\s*(\d{1,2})\s*[\/\-\.]\s*(\d{4})\s*$/.exec(String(txt||''));if(!m)return '';var d=+m[1],mo=+m[2],y=+m[3];if(mo>12&&d<=12){var t=d;d=mo;mo=t}if(!(d>=1&&d<=31&&mo>=1&&mo<=12))return '';return y+'-'+('0'+mo).slice(-2)+'-'+('0'+d).slice(-2)}
+function qshDateFields(){
+  var all0=document.querySelectorAll('input[type=date]:not([data-dx])');
+  var pars=[];
+  Array.prototype.forEach.call(all0,function(inp){var p=inp.parentNode;if(p&&pars.indexOf(p)<0)pars.push(p)});
+  pars.forEach(function(p){
+    var ds=p.querySelectorAll('input[type=date]:not([data-dx])');
+    if(ds.length===2&&!p.querySelector('label')){
+      var l1=document.createElement('label');l1.className='dxl';l1.textContent='من تاريخ';
+      ds[0].parentNode.insertBefore(l1,ds[0]);
+      var l2=document.createElement('label');l2.className='dxl';l2.style.marginInlineStart='10px';l2.textContent='إلى تاريخ';
+      ds[1].parentNode.insertBefore(l2,ds[1]);
+    }
+  });
+  var list=document.querySelectorAll('input[type=date]');
+  Array.prototype.forEach.call(list,function(inp){
+    if(inp.getAttribute('data-dx'))return;
+    inp.setAttribute('data-dx','1');
+    var box=document.createElement('span');box.className='dxw';
+    var txt=document.createElement('input');txt.type='text';txt.dir='ltr';txt.setAttribute('inputmode','numeric');txt.placeholder='يوم/شهر/سنة';txt.className='dxt';txt.value=qshFmt(inp.value);
+    var b2=document.createElement('span');b2.className='dxb';
+    var cal=document.createElement('button');cal.type='button';cal.className='dxc';cal.textContent='📅';
+    inp.parentNode.insertBefore(box,inp);
+    box.appendChild(txt);box.appendChild(b2);b2.appendChild(cal);b2.appendChild(inp);
+    inp.setAttribute('title','اختار من التقويم');
+    txt.onchange=function(){
+      var iso=qshD2(txt.value);
+      if(!iso){txt.style.borderColor='#c00';return}
+      txt.style.borderColor='';txt.value=qshFmt(iso);inp.value=iso;
+      try{inp.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}
+    };
+    txt.onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();txt.blur()}};
+    inp.addEventListener('change',function(){txt.value=qshFmt(inp.value)});
+    inp.addEventListener('input',function(){txt.value=qshFmt(inp.value)});
+  });
+}
+
+</script>
+</body></body>
 </html>
