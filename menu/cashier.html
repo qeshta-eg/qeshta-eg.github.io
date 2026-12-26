@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4630">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4631">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -1273,7 +1273,7 @@ function viewHeld(){
   Array.prototype.forEach.call(document.querySelectorAll('[data-ht]'),function(b){
     b.onclick=function(){S.heldTab=b.getAttribute('data-ht');try{localStorage.setItem('qeshta.held.tab',S.heldTab)}catch(e){};viewHeld()};
   });
-  var day=cairoDay(new Date());
+  var day=bizDay();
   var ccP=(tab==='call'&&S.prof.branch_id)?api('/rest/v1/rpc/pos_branch_channel_orders',{method:'POST',body:{p_branch:S.prof.branch_id,p_channel:'callcenter'}}).catch(function(){return null}):Promise.resolve(null);
   var oq='/rest/v1/orders?select=id,order_no,call_no,created_at,total,status,channel,payment_method,order_type&order=created_at.desc&limit=400';
   if(S.prof.branch_id)oq+='&branch_id=eq.'+S.prof.branch_id;else oq+='&cashier_id=eq.'+S.prof.id;
@@ -1296,7 +1296,7 @@ function viewHeld(){
         return pQ.catch(function(){return []}).then(function(ps){
           var nm={};(ps||[]).forEach(function(p){nm[p.id]=p.full_name||p.username});
           Object.keys(rmap).forEach(function(k){rmap[k].by=nm[rmap[k].byId]||null});
-    var todayRows=(rows||[]).filter(function(o){return cairoDay(new Date(o.created_at))===day});
+    var todayRows=(rows||[]).filter(function(o){return cairoDay(new Date(new Date(o.created_at).getTime()-9*3600e3))===day});
     var paid=todayRows.filter(function(o){return o.status==='completed'||o.status==='paid'||o.status==='delivered'}).map(function(o){
       return {kind:'paid',id:o.id,no:o.order_no,call:o.call_no,at:o.created_at,total:o.total,pay:o.payment_method,status:o.status,order_type:o.order_type,channel:o.channel};
     });
@@ -3023,7 +3023,7 @@ function viewShift(){
     if($('bBack'))$('bBack').onclick=function(e){if(e&&e.preventDefault)e.preventDefault();backToSale()};
     Array.prototype.forEach.call(document.querySelectorAll('#body .shx'),function(b){b.onclick=function(e){if(e&&e.preventDefault)e.preventDefault();backToSale()}});
     if(!$('bDay')){
-      api('/rest/v1/pos_day_closes?branch_id=eq.'+(S.prof.branch_id||'')+'&day=eq.'+cairoDay(new Date())+'&status=eq.closed&select=day').then(function(dc){
+      api('/rest/v1/pos_day_closes?branch_id=eq.'+(S.prof.branch_id||'')+'&day=eq.'+bizDay()+'&status=eq.closed&select=day').then(function(dc){
         var bx=$('dayBox');if(!bx)return;
         var rr=(dc&&dc[0])||null;if(!rr)return;
         bx.innerHTML='<div class="note"><b>اليوم مقفول</b></div><button class="btn sec" id="bReopenS" type="button">إعادة فتح اليوم</button>';
@@ -4034,7 +4034,7 @@ function viewOrders(){
     api('/rest/v1/orders?select=id,order_no,call_no,created_at,total,discount_total,payment_method,status,branch_id,customer_name,customer_phone,branches(name_ar),cashier:profiles!cashier_id(full_name)&order=created_at.desc&limit=1000').then(function(all){
       var rows=all||[];
       var tabs=[['all','الكل'],['today','اليوم'],['new','معلق'],['active','نشط'],['cancel','ملغي'],['returned','مرتجع']];
-      var today=cairoDay(new Date());
+      var today=bizDay();
       function match(o){
         var st=(o.status||'').toLowerCase();
         var d=String(o.created_at||'').slice(0,10);
