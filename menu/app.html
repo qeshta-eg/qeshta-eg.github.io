@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-26.4653";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-26.4654";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -3540,31 +3540,48 @@ function rcDraw(){
   var q=(RC.filter||'').trim();
   var items=RC.items.filter(function(i){return !q||String(i.name_ar||'').indexOf(q)>=0});
   var withR=Object.keys(RC.recipes).length;
-  var h='<div class="bg2" style="margin:0 0 10px"><div><label>بحث بالاسم</label><input id="rcFind" value="'+esc(RC.filter||'')+'" placeholder="اكتب اسم الصنف"></div>'+
-    '<div><label>العدد</label><div class="note" style="margin:6px 0 0">بيعرض <b>'+items.length+'</b> من <b>'+RC.items.length+'</b> صنف · أصناف عليها مكونات: <b>'+withR+'</b></div></div></div>';
   var gmap={};RC.groups.forEach(function(g){gmap[g.id]=g});
   var cmap={};RC.cats.forEach(function(c){cmap[c.id]=c});
   var byCat={},order=[];
   items.forEach(function(i){
     var g=gmap[i.group_id]||null;
     var cid=(g&&g.category_id)||'none';
-    if(!byCat[cid]){byCat[cid]=[];order.push(cid)}
-    byCat[cid].push(i);
+    var gid=i.group_id||'nog';
+    if(!byCat[cid]){byCat[cid]={g:{},go:[]};order.push(cid)}
+    if(!byCat[cid].g[gid]){byCat[cid].g[gid]=[];byCat[cid].go.push(gid)}
+    byCat[cid].g[gid].push(i);
   });
-  order.forEach(function(cid){
-    var cname=(cmap[cid]&&cmap[cid].name_ar)||'بدون قسم';
-    h+='<div style="margin:12px 0 6px;font-weight:800;color:#0b4a4f">'+esc(cname)+'</div><div style="display:flex;flex-wrap:wrap;gap:6px">';
-    byCat[cid].forEach(function(i){
-      var has=RC.recipes[i.id];
-      h+='<button type="button" class="mini" data-rcp="'+i.id+'" style="min-height:38px;font-size:13px;'+(has?'border-color:#0a7a3d;color:#0a7a3d;font-weight:800':'')+'">'+(has?'● ':'○ ')+esc(i.name_ar)+'</button>';
+  var h='<div class="bg2" style="margin:0 0 10px"><div><label>بحث بالاسم</label><input id="rcFind" value="'+esc(RC.filter||'')+'" placeholder="اكتب اسم الصنف"></div>'+
+    '<div><label>العدد</label><div class="note" style="margin:6px 0 0">بيعرض <b>'+items.length+'</b> من <b>'+RC.items.length+'</b> صنف · أصناف عليها مكونات: <b>'+withR+'</b></div></div></div>';
+  if(!q&&order.length>1){
+    h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px">';
+    order.forEach(function(cid){
+      var cn=0;byCat[cid].go.forEach(function(gid){cn+=byCat[cid].g[gid].length});
+      h+='<button type="button" class="mini" data-rcjump="'+esc(cid)+'" style="min-height:34px">'+esc((cmap[cid]&&cmap[cid].name_ar)||'بدون قسم')+' ('+cn+')</button>';
     });
     h+='</div>';
+  }
+  order.forEach(function(cid){
+    var cname=(cmap[cid]&&cmap[cid].name_ar)||'بدون قسم';
+    var cn=0;byCat[cid].go.forEach(function(gid){cn+=byCat[cid].g[gid].length});
+    h+='<div id="rcC_'+esc(cid)+'" style="margin:18px 0 4px;padding:8px 12px;border-radius:12px;background:#e6f1f0;border:1.5px solid #cfe3e1;font-weight:800;color:#0b4a4f;font-size:15px">'+esc(cname)+' <span style="font-weight:600;font-size:12px;color:#5b6b6b">· '+cn+' صنف · '+byCat[cid].go.length+' قسم فرعي</span></div>';
+    byCat[cid].go.forEach(function(gid){
+      var g=gmap[gid]||null;
+      var gname=(g&&g.name_ar)||'بدون قسم فرعي';
+      h+='<div style="margin:10px 0 5px;font-weight:700;color:#14555c;font-size:13px">'+esc(gname)+' <span style="font-weight:500;color:#7b8b8b;font-size:11px">('+byCat[cid].g[gid].length+')</span></div><div style="display:flex;flex-wrap:wrap;gap:6px">';
+      byCat[cid].g[gid].forEach(function(i){
+        var has=RC.recipes[i.id];
+        h+='<button type="button" class="mini" data-rcp="'+i.id+'" style="min-height:38px;font-size:13px;'+(has?'border-color:#0a7a3d;color:#0a7a3d;font-weight:800':'')+'">'+(has?'● ':'○ ')+esc(i.name_ar)+'</button>';
+      });
+      h+='</div>';
+    });
   });
   if(!items.length)h+='<div class="msg">مفيش صنف بالاسم ده.</div>';
   top.innerHTML=h;
   var f=$('rcFind');
-  if(f){f.oninput=function(){RC.filter=this.value;rcDraw();var g=$('rcFind');if(g){g.focus();try{g.setSelectionRange(g.value.length,g.value.length)}catch(e){}}}};
+  if(f){f.oninput=function(){RC.filter=this.value;rcDraw();var g=$('rcFind');if(g){g.focus();try{g.setSelectionRange(g.value.length,g.value.length)}catch(e){}}}}
   Array.prototype.forEach.call(top.querySelectorAll('[data-rcp]'),function(b){b.onclick=function(){rcPick(b.getAttribute('data-rcp'))}});
+  Array.prototype.forEach.call(top.querySelectorAll('[data-rcjump]'),function(b){b.onclick=function(){var el=$('rcC_'+b.getAttribute('data-rcjump'));if(el)el.scrollIntoView({block:'start'})}});
 }
 function rcPick(id){
   RC.pick=id;
