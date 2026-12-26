@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4646-preview">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4647-preview">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | معاينة لوحة التحكم</title>
@@ -2833,11 +2833,11 @@ var SHORT={home:'الرئيسية',orders:'الطلبات',call:'الاتصال'
 var APP='https://qeshta-eg.github.io/orders/', ATT='https://qeshta-attendance.pages.dev/admin.html';
 var NAV=[['الرئيسية',[['home','الرئيسية']]],['التقارير',[['repsales','تقارير المبيعات'],['repstock','تقارير المخزون'],['repbiz','تقارير الأعمال'],['repanalytics','تقارير التحليلات'],['shifts','تقارير الشفتات'],['dayclose','إقفال اليوم'],['paper','ورق ناقص']]],['الطلبات',[['orders','كل الطلبات']]],['مركز الاتصال',[['call','الكول سنتر']]],['العملاء',[['customers','العملاء']]],['قائمة المنتجات',[['menu','الأقسام'],['menusubs','الأصناف'],['menuprd','المنتجات'],['codes','أكواد الخصم']]],['التسويق',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],['الحضور',[['attend','الحضور'],['attendadm','الحضور والانصراف']]],['إدارة',[['users','المستخدمين'],['branches','الفروع والطابعات'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['posdrivers','طيارين الفرع'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['codes','أكواد الخصم'],['account','حسابي']]]];
 var SIDE=[
+ ['الرئيسية','🏠',[['home','الرئيسية']]],
  ['الملخص','▤',[['summary','الملخص']]],
  ['الطلبات','🧾',[['orders','كل الطلبات']]],
  ['مركز الاتصال','☎',[['call','الكول سنتر']]],
  ['العملاء','👥',[['customers','العملاء']]],
- ['الرئيسية','🏠',[['home','الرئيسية']]],
  ['التقارير','📊',[['repsales','تقارير المبيعات'],['repstock','تقارير المخزون'],['repbiz','تقارير الأعمال'],['repanalytics','تقارير التحليلات'],['shifts','تقارير الشفتات'],['dayclose','إقفال اليوم'],['paper','ورق ناقص']]],
  ['المخزون','📦',[['inventory','المخزون']]],
  ['قائمة المنتجات','🍽',[['menu','الأقسام'],['menusubs','الأصناف'],['menuprd','المنتجات'],['codes','أكواد الخصم'],['cust','العملاء والخصم']]],
@@ -6080,6 +6080,52 @@ var t=null;function kick(){clearTimeout(t);t=setTimeout(fit,150)}
 try{new MutationObserver(kick).observe(document.body,{childList:true,subtree:true})}catch(e){}
 window.addEventListener('resize',kick);setTimeout(fit,700);})();
 </script>
+<style>
+:root{--side-bg:#cfe8e5;--side-bd:#b6d8d4}
+.side{background:var(--side-bg)!important;border-color:var(--side-bd)!important}
+.mnuCat{margin:16px 0 6px;font-weight:800;font-size:17px;color:#0b4a4f}
+.mnuG{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border:1.5px solid #b6d8d4;border-radius:12px;margin:6px 0;background:#fff;cursor:pointer;font-weight:800;font-size:15.5px;color:#173f3e}
+.mnuG.open{background:#eaf4f3;border-color:#0b4a4f}
+.mnuG .mnuChev{font-style:normal;font-size:14px;color:#7b8a89;transition:transform .15s}
+.mnuG.open .mnuChev{transform:rotate(180deg);color:#0b4a4f}
+.mnuItems{margin:0 0 8px;padding-inline-start:14px}
+.mnuI{padding:8px 12px;border-bottom:1px dashed #e8eeee;font-size:14.5px}
+</style>
+<script>
+function loadMenuTree(){
+  var box=document.getElementById('mnuTree'); if(!box) return;
+  Promise.all([
+    api('/rest/v1/categories?select=id,name_ar,sort_order&order=sort_order&limit=500').catch(function(){return []}),
+    api('/rest/v1/groups?select=id,category_id,name_ar,sort_order&order=sort_order&limit=2000').catch(function(){return []}),
+    api('/rest/v1/items?select=id,group_id,name_ar,active&order=name_ar&limit=3000').catch(function(){return []})
+  ]).then(function(r){
+    var cats=r[0]||[],grps=r[1]||[],its=r[2]||[];
+    var byG={},byC={};
+    its.forEach(function(i){ if(i.active===false) return; if(!byG[i.group_id])byG[i.group_id]=[]; byG[i.group_id].push(i); });
+    grps.forEach(function(g){ if(!byC[g.category_id])byC[g.category_id]=[]; byC[g.category_id].push(g); });
+    var h='';
+    cats.forEach(function(c){
+      var gs=byC[c.id]||[]; if(!gs.length) return;
+      h+='<div class="mnuCat">'+esc(c.name_ar)+'</div>';
+      gs.forEach(function(g){
+        var is=byG[g.id]||[];
+        h+='<div class="mnuG" data-g="'+esc(g.id)+'"><span>'+esc(g.name_ar)+'</span><i class="mnuChev">&#9662;</i></div>';
+        h+='<div class="mnuItems" id="mnu-'+esc(g.id)+'" style="display:none">'+(is.length?is.map(function(i){return '<div class="mnuI">'+esc(i.name_ar)+'</div>'}).join(''):'<div class="mnuI" style="color:#999">مفيش أصناف</div>')+'</div>';
+      });
+    });
+    box.innerHTML=h||'<div class="msg">مفيش أصناف في المنيو.</div>';
+    Array.prototype.forEach.call(box.querySelectorAll('.mnuG'),function(el){
+      el.onclick=function(){
+        var id=el.getAttribute('data-g');
+        var it=document.getElementById('mnu-'+id);
+        var open=el.classList.toggle('open');
+        if(it) it.style.display=open?'block':'none';
+      };
+    });
+  }).catch(function(e){box.innerHTML='<div class="err">'+esc(arErr(e))+'</div>'});
+}
+</script>
+</body>
 <div id="pvBadge" style="position:fixed;bottom:14px;left:10px;z-index:99999;background:#b45309;color:#fff;font-family:inherit;font-weight:800;font-size:13px;padding:6px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none">معاينة — مش الحي</div>
 <style>
 :root{--side-bg:#cfe8e5;--side-bd:#b6d8d4}
