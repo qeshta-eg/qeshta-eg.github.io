@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4617">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4618">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -3542,7 +3542,7 @@ function viewDayClose(){
     (r[1]||[]).forEach(function(x){cl[x.branch_id]=x});
     (r[2]||[]).forEach(function(x){(op[x.branch_id]=op[x.branch_id]||[]).push(x)});
     var h='<h2 style="margin:0 0 4px">إقفال اليوم</h2>'+
-      '<div class="note" style="margin-bottom:10px">يوم العمل: '+esc(d)+' (من 9 الصبح لـ3 الفجر). الإقفال بيطبع تقرير اليوم على طابعة الفرع، ومش بيتم غير لما كل ورديات الفرع تكون مقفولة.</div>';
+      '<div class="note" style="margin-bottom:10px">يوم العمل: '+esc(d)+' — بيبدأ من لحظة قفل اليوم اللي فات. الإقفال بيطبع تقرير اليوم على طابعة الفرع، ومش بيتم غير لما كل ورديات الفرع تكون مقفولة.</div>';
     if(!brs.length){body(h+'<div class="err">مفيش فروع.</div>');return}
     brs.forEach(function(b){
       var c=cl[b.id],o=op[b.id]||[];
