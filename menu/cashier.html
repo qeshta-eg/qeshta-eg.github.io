@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-25.4613">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4614">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-25.4613';
+var QSH_BUILD='2026-12-26.4614';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -1523,7 +1523,7 @@ function saleLoad(){
   try{
     var d=JSON.parse(localStorage.getItem(SALESK)||'null');
     if(!d||!d.lines||!d.lines.length)return;
-    if(d.pay)SF.pay=d.pay;if(d.type)SF.type=d.type;if(d.note)SF.note=d.note;if(d.disc>0&&!SF.disc)SF.disc={amount:d.disc,pct:null};
+    SF.pay='cash';if(d.type)SF.type=d.type;if(d.note)SF.note=d.note;if(d.disc>0&&!SF.disc)SF.disc={amount:d.disc,pct:null};
     var its=(S.menu&&S.menu.items)||[];
     cart=d.lines.map(function(x){
       var it=its.filter(function(i){return i.id===x.id})[0];
@@ -1911,7 +1911,7 @@ function drawCart(){
       .then(function(o){
         var _code=SF.code;SF.code=null;
         if(_code){api('/rest/v1/rpc/pos_code_attach',{method:'POST',body:{p_order:o.id,p_code:_code}}).then(function(){var m=document.createElement('div');m.className='msg';m.textContent='كود '+_code+' اتسجل — مستني تأكيد المدير من موبايله';var cc=$('cartL');if(cc)cc.insertBefore(m,cc.firstChild);setTimeout(function(){if(m.parentNode)m.parentNode.removeChild(m)},12000)}).catch(function(e){var m=document.createElement('div');m.className='err';m.textContent='كود الخصم: '+arErr(e);var cc=$('cartL');if(cc)cc.insertBefore(m,cc.firstChild)})}
-        cart=[];SF.note='';SF.disc=null;SF.mgr=null;saleClear();drawCart();render();try{bridgeQueued(o,snap)}catch(e){};setTimeout(function(){try{printKitchen(o,snap)}catch(e){}},1200);
+        SF.pay='cash';cart=[];SF.note='';SF.disc=null;SF.mgr=null;saleClear();drawCart();render();try{bridgeQueued(o,snap)}catch(e){};setTimeout(function(){try{printKitchen(o,snap)}catch(e){}},1200);
         var n=document.createElement('div');n.className='msg';n.textContent='تم. رقم النداء '+(o.call_no||'')+' | فاتورة '+o.order_no+' | '+money(o.total);
         var c=$('cartL');c.insertBefore(n,c.firstChild);setTimeout(function(){if(n.parentNode)n.parentNode.removeChild(n)},6000);
       })
