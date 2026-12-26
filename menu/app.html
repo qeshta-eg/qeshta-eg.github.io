@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4650">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4651">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-26.4650";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-26.4651";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <button type=\"button\" id=\"qshNewBtn\" style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border:0;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px\">تحديث</button><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -6160,10 +6160,19 @@ function qshDateFields(){
     var box=document.createElement('span');box.className='dxw';
     var txt=document.createElement('input');txt.type='text';txt.dir='ltr';txt.setAttribute('inputmode','numeric');txt.placeholder='يوم/شهر/سنة';txt.className='dxt';txt.value=qshFmt(inp.value);
     var b2=document.createElement('span');b2.className='dxb';
-    var cal=document.createElement('button');cal.type='button';cal.className='dxc';cal.textContent='📅';
+    var cal=document.createElement('button');cal.type='button';cal.className='dxc';cal.textContent='📅';cal.setAttribute('aria-label','اختار من التقويم');
     inp.parentNode.insertBefore(box,inp);
     box.appendChild(txt);box.appendChild(b2);b2.appendChild(cal);b2.appendChild(inp);
-    inp.setAttribute('title','اختار من التقويم');
+    inp.style.cssText='position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0;margin:0';
+    cal.onclick=function(ev){
+      try{ev.preventDefault();ev.stopPropagation()}catch(e){}
+      var opened=false;
+      try{ if(inp.showPicker){inp.showPicker();opened=true} }catch(e){opened=false}
+      if(!opened){
+        try{inp.style.pointerEvents='auto';inp.focus();inp.click();inp.style.pointerEvents='none';opened=true}catch(x){}
+      }
+      if(!opened){try{toastMsg('التقويم مش فاتح — اكتب التاريخ بإيدك زي 24/12/2026')}catch(x){}}
+    };
     txt.oninput=function(){
       var iso=qshD2(txt.value);
       if(iso){txt.style.borderColor='';inp.value=iso;}
