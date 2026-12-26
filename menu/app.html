@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-26.4656";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-26.4657";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -3526,7 +3526,7 @@ function stockRecipes(){
     stk,
     api('/rest/v1/categories?select=id,name_ar,sort_order&order=sort_order&limit=500').catch(function(){return []}),
     api('/rest/v1/groups?select=id,category_id,name_ar,sort_order&order=sort_order&limit=2000').catch(function(){return []}),
-    api('/rest/v1/items?select=id,group_id,name_ar,unit,flavors,active&order=name_ar&limit=3000').catch(function(){return []}),
+    api('/rest/v1/items?select=id,group_id,name_ar,unit,flavors,active,sort_order&order=sort_order,name_ar&limit=3000').catch(function(){return []}),
     api('/rest/v1/rpc/pos_recipes_all',{method:'POST',body:{}}).catch(function(){return []})
   ]).then(function(r){
     RC.cats=r[1]||[];RC.groups=r[2]||[];RC.items=r[3]||[];RC.recipes={};
@@ -3537,20 +3537,26 @@ function stockRecipes(){
 }
 function rcDraw(){
   var top=$('rcTop');if(!top)return;
+  function so(a,b){
+    var x=(a&&a.sort_order!=null)?a.sort_order:9999, y=(b&&b.sort_order!=null)?b.sort_order:9999;
+    if(x!==y) return x-y;
+    var na=String((a&&a.name_ar)||''), nb=String((b&&b.name_ar)||'');
+    try{return na.localeCompare(nb,'ar')}catch(e){return na<nb?-1:(na>nb?1:0)}
+  }
   var q=(RC.filter||'').trim();
-  var items=RC.items.filter(function(i){return !q||String(i.name_ar||'').indexOf(q)>=0});
+  var items=RC.items.filter(function(i){return !q||String(i.name_ar||'').indexOf(q)>=0}).slice().sort(so);
   var withR=0;Object.keys(RC.recipes).forEach(function(k){var v=RC.recipes[k];if(v&&(v.length||v===1))withR++});
-  var gmap={};RC.groups.forEach(function(g){gmap[g.id]=g});
-  var cmap={};RC.cats.forEach(function(c){cmap[c.id]=c});
-  var byCat={},order=[];
-  items.forEach(function(i){
-    var g=gmap[i.group_id]||null;
-    var cid=(g&&g.category_id)||'none';
-    var gid=i.group_id||'nog';
-    if(!byCat[cid]){byCat[cid]={g:{},go:[]};order.push(cid)}
-    if(!byCat[cid].g[gid]){byCat[cid].g[gid]=[];byCat[cid].go.push(gid)}
-    byCat[cid].g[gid].push(i);
-  });
+  var gmap={},cmap={};
+  RC.groups.forEach(function(g){gmap[g.id]=g});
+  RC.cats.forEach(function(c){cmap[c.id]=c});
+  var byG={};
+  items.forEach(function(i){var gid=i.group_id||'nog';if(!byG[gid])byG[gid]=[];byG[gid].push(i)});
+  var gs=RC.groups.slice().sort(so), cs=RC.cats.slice().sort(so);
+  var cGroups={},order=[];
+  gs.forEach(function(g){ if(byG[g.id]&&byG[g.id].length){ if(!cGroups[g.category_id])cGroups[g.category_id]=[]; cGroups[g.category_id].push(g.id) } });
+  cs.forEach(function(c){ if(cGroups[c.id]&&cGroups[c.id].length) order.push(c.id) });
+  Object.keys(cGroups).forEach(function(cid){ if(order.indexOf(cid)<0) order.push(cid) });
+  if(byG['nog']&&order.indexOf('none')<0) order.push('none');
   function ingTxt(id){
     var rs=RC.recipes[id];
     if(!rs||!rs.length||rs===1)return '<span style="color:#9aa9a9">مفيش مكونات لسه</span>';
@@ -3559,10 +3565,19 @@ function rcDraw(){
       return esc((r.name||'')+(qy?' '+qy:'')+(r.unit?' '+stockUnitAr(r.unit):'')+(r.flavor?' ('+r.flavor+')':''));
     }).join(' · ');
   }
+  function dispName(i){
+    var g=gmap[i.group_id]||null;
+    var gn=String((g&&g.name_ar)||'').replace(/\u0640/g,'').trim();
+    var nm=String(i.name_ar||'');
+    if(!gn) return nm;
+    var a=gn.replace(/^ال/,''), b=nm.replace(/\u0640/g,'').replace(/^ال/,'');
+    if(b.indexOf(a)===0) return nm;
+    return gn+' '+nm;
+  }
   function rowHtml(i){
     var has=RC.recipes[i.id]&&RC.recipes[i.id]!==1&&RC.recipes[i.id].length;
     return '<div style="display:flex;align-items:center;gap:10px;padding:11px 12px;border-top:1px dashed #e8eeee">'+
-      '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;color:#123b3f">'+esc(i.name_ar)+'</div>'+
+      '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;color:#123b3f">'+esc(dispName(i))+'</div>'+
       '<div style="font-size:12px;margin-top:3px;color:'+(has?'#0a7a3d':'#9aa9a9')+'">'+ingTxt(i.id)+'</div></div>'+
       '<button type="button" class="mini" data-rcp="'+i.id+'" style="flex:0 0 auto">تعديل</button></div>';
   }
@@ -3576,7 +3591,8 @@ function rcDraw(){
   }else{
     order.forEach(function(cid){
       var cname=(cmap[cid]&&cmap[cid].name_ar)||'بدون قسم';
-      var cn=0;byCat[cid].go.forEach(function(gid){cn+=byCat[cid].g[gid].length});
+      var gl=cGroups[cid]||(byG['nog']?['nog']:[]);
+      var cn=0;gl.forEach(function(gid){cn+=(byG[gid]||[]).length});
       var openC=(RC.openCat===cid);
       h+='<div class="card" style="margin:0 0 8px;padding:0;overflow:hidden">'+
         '<div data-rcat="'+esc(cid)+'" style="display:flex;align-items:center;gap:10px;padding:14px 14px;cursor:pointer;font-weight:800;color:#0b4a4f;font-size:15px;background:'+(openC?'#e6f1f0':'#fff')+'">'+
@@ -3584,17 +3600,17 @@ function rcDraw(){
         '<span class="note">'+cn+' منتج</span></div>';
       if(openC){
         h+='<div style="padding:0 12px 8px">';
-        byCat[cid].go.forEach(function(gid){
+        gl.forEach(function(gid){
           var g=gmap[gid]||null;
           var gname=(g&&g.name_ar)||'بدون قسم فرعي';
           var openG=(RC.openGrp===gid);
           h+='<div style="border-top:1px solid #eef3f2">'+
             '<div data-rgrp="'+esc(gid)+'" style="display:flex;align-items:center;gap:10px;padding:12px 4px;cursor:pointer;font-weight:700;color:#14555c;font-size:14px">'+
             '<span style="font-size:12px;color:#5b6b6b;width:12px">'+(openG?'▾':'▸')+'</span><span style="flex:1">'+esc(gname)+'</span>'+
-            '<span class="note">'+byCat[cid].g[gid].length+'</span></div>';
+            '<span class="note">'+(byG[gid]||[]).length+'</span></div>';
           if(openG){
             h+='<div style="padding:0 0 6px">';
-            byCat[cid].g[gid].forEach(function(i){h+=rowHtml(i)});
+            (byG[gid]||[]).forEach(function(i){h+=rowHtml(i)});
             h+='</div>';
           }
           h+='</div>';
