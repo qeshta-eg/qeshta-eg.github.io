@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4620">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4621">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -3171,13 +3171,14 @@ function printDayReport(d,extra,bid0){
   }
   function legacy(){
     function win(){
-      var start=new Date(day+'T09:00:00+02:00');
+      var base=new Date(day+'T09:00:00+02:00'),start=base,end=null;
       return api('/rest/v1/pos_day_closes?branch_id=eq.'+bid+'&day=eq.'+day+'&select=closed_at,status').catch(function(){return []}).then(function(cs){
         var c=(cs&&cs[0])||null;
-        if(c&&c.status==='closed'&&c.closed_at){var cc=new Date(tsOK(c.closed_at));if(!isNaN(cc.getTime())&&cc>start)start=cc}
-        var end=new Date(start.getTime()+24*3600e3);
-        return api('/rest/v1/pos_day_closes?branch_id=eq.'+bid+'&day=gt.'+day+'&status=eq.closed&select=closed_at&order=closed_at.asc&limit=1').catch(function(){return []}).then(function(nx){
-          if(nx&&nx[0]&&nx[0].closed_at){var n2=new Date(tsOK(nx[0].closed_at));if(!isNaN(n2.getTime())&&n2>start&&n2<end)end=n2}
+        if(c&&c.status==='closed'&&c.closed_at){var cc=new Date(tsOK(c.closed_at));if(!isNaN(cc.getTime())&&cc>base)end=cc}
+        return api('/rest/v1/pos_day_closes?branch_id=eq.'+bid+'&day=lt.'+day+'&status=eq.closed&select=closed_at&order=day.desc&limit=1').catch(function(){return []}).then(function(pv){
+          if(pv&&pv[0]&&pv[0].closed_at){var p=new Date(tsOK(pv[0].closed_at));if(!isNaN(p.getTime())&&p>base)start=p}
+          if(!end)end=new Date(start.getTime()+24*3600e3);
+          if(end<=start)end=new Date(start.getTime()+24*3600e3);
           return [start.toISOString(),end.toISOString()];
         });
       });
