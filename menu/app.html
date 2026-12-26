@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4640">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4641">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -3510,7 +3510,8 @@ function stockBack(h){return '<div style="margin:0 0 10px"><button class="mini" 
 function stockRecipes(){
   body(stockBack('<h2 style="margin-top:0">مكونات الأصناف</h2><div class="note">اختار صنف، وحدد كل خامة داخلة فيه والكمية للوحدة الواحدة المباعة. مثال: قشطوطة نوتيلا = 0.05 كيلو نوتيلا + 0.10 كيلو كريمة. الصنف اللي مالوش مكونات بيتباع عادي من غير خصم.</div><div id="rcBox"><div class="note">بيحمّل…</div></div>'));
   if($('stkBack'))$('stkBack').onclick=viewInventory;
-  api('/rest/v1/items?select=id,name_ar&order=name_ar&limit=2000').catch(function(){return []}).then(function(its){
+  var _rdy=STOCK_ROWS.length?Promise.resolve():api('/rest/v1/rpc/pos_stock_list',{method:'POST',body:{}}).then(function(r){STOCK_ROWS=(r||[]).slice()}).catch(function(){STOCK_ROWS=[]});
+  _rdy.then(function(){return api('/rest/v1/items?select=id,name_ar&order=name_ar&limit=2000')}).catch(function(){return []}).then(function(its){
     STK_ITEMS=its||[];
     var box=$('rcBox');if(!box)return;
     box.innerHTML='<label>الصنف</label><select id="rcItem"><option value="">— اختار صنف —</option>'+STK_ITEMS.map(function(i){return '<option value="'+i.id+'">'+esc(i.name_ar)+'</option>'}).join('')+'</select><div id="rcList" style="margin-top:12px"></div>';
