@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4639">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4640">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -3521,21 +3521,40 @@ function rcLoad(itemId){
   var box=$('rcList');if(!box)return;box.innerHTML='<div class="note">بيحمّل…</div>';
   api('/rest/v1/rpc/pos_recipe_get',{method:'POST',body:{p_item:itemId}}).catch(function(){return []}).then(function(rows){
     rows=rows||[];
-    var h='<div class="scroll"><table><tr><th>الخامة</th><th>الكمية للوحدة</th><th>الوحدة</th><th></th></tr>'+
-      (rows.length?rows.map(function(r){return '<tr><td><b>'+esc(r.name)+'</b></td><td dir="ltr" style="text-align:right">'+esc(nf(r.qty))+'</td><td>'+esc(stockUnitAr(r.unit))+'</td><td><button class="mini" data-rcdel="'+r.stock_id+'">مسح</button></td></tr>'}).join(''):'<tr><td colspan="4" class="note">مفيش مكونات — الصنف بيتباع من غير خصم.</td></tr>')+
+    var UN=[['piece','قطعة'],['g','جرام'],['kg','كيلو']];
+    var h='<div class="scroll"><table><tr><th>الخامة</th><th>الكمية</th><th>الوحدة</th><th>الخامة مسجلة</th><th></th></tr>'+
+      (rows.length?rows.map(function(r){
+        var cur=String(r.unit||r.stock_unit||'piece');
+        return '<tr><td><b>'+esc(r.name)+'</b></td>'+
+          '<td><input data-rq="'+r.stock_id+'" type="number" step="0.001" min="0" dir="ltr" value="'+esc(r.qty)+'" style="width:86px;padding:6px;text-align:center;font-family:inherit"></td>'+
+          '<td><select data-ru="'+r.stock_id+'" style="padding:6px;font-family:inherit">'+UN.map(function(u){return '<option value="'+u[0]+'"'+(cur===u[0]?' selected':'')+'>'+u[1]+'</option>'}).join('')+'</select></td>'+
+          '<td style="font-size:12px;color:#5b6b6b">'+esc(stockUnitAr(r.stock_unit))+'</td>'+
+          '<td style="white-space:nowrap"><button class="mini" data-rsave="'+r.stock_id+'">حفظ</button> <button class="mini" data-rcdel="'+r.stock_id+'">مسح</button></td></tr>';
+      }).join(''):'<tr><td colspan="5" class="note">مفيش مكونات للصنف ده — بيتباع عادي من غير خصم.</td></tr>')+
       '</table></div>';
+    h+='<div class="note" style="margin:8px 0 0">الكمية للوحدة الواحدة المباعة. لو الخامة مسجلة بالكيلو تقدر تكتبها بالجرام وهتتحول لوحدها (1000 جرام = 1 كيلو).</div>';
     h+='<div class="bg2" style="margin-top:10px"><div><label>الخامة</label><select id="rcStock">'+STOCK_ROWS.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+' ('+esc(stockUnitAr(s.unit))+')</option>'}).join('')+'</select></div>'+
-       '<div><label>الكمية للوحدة</label><input id="rcQty" type="number" step="0.001" min="0" dir="ltr" placeholder="0.05"></div></div>'+
+       '<div><label>الكمية</label><input id="rcQty" type="number" step="0.001" min="0" dir="ltr" placeholder="0.05"></div>'+
+       '<div><label>الوحدة</label><select id="rcUnit"><option value="piece">قطعة</option><option value="g">جرام</option><option value="kg">كيلو</option></select></div></div>'+
        '<div id="rcErr" class="err hide"></div><button class="btn" id="rcAdd" type="button" style="margin-top:10px">أضف مكوّن</button>';
     box.innerHTML=h;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-rsave]'),function(b){b.onclick=function(){
+      var sid=b.getAttribute('data-rsave');
+      var qi=box.querySelector('[data-rq="'+sid+'"]'),us=box.querySelector('[data-ru="'+sid+'"]');
+      var q=parseFloat(qi&&qi.value);
+      if(!(q>0)){alert('الكمية لازم أكبر من صفر');return}
+      b.disabled=true;b.textContent='...';
+      api('/rest/v1/rpc/pos_recipe_set',{method:'POST',body:{p_item:itemId,p_stock:sid,p_qty:q,p_unit:(us&&us.value)||'piece'}}).then(function(){toast('المكوّن اتعدّل');rcLoad(itemId)}).catch(function(e){b.disabled=false;b.textContent='حفظ';alert(arErr(e))});
+    }});
     Array.prototype.forEach.call(box.querySelectorAll('[data-rcdel]'),function(b){b.onclick=function(){
+      if(!confirm('تمسح المكوّن ده من الصنف؟'))return;
       api('/rest/v1/rpc/pos_recipe_set',{method:'POST',body:{p_item:itemId,p_stock:b.getAttribute('data-rcdel'),p_qty:0}}).then(function(){rcLoad(itemId)}).catch(function(e){alert(arErr(e))});
     }});
     if($('rcAdd'))$('rcAdd').onclick=function(){
-      var sid=$('rcStock').value,q=parseFloat($('rcQty').value);
+      var sid=$('rcStock').value,q=parseFloat($('rcQty').value),un=$('rcUnit').value||'piece';
       var er=$('rcErr');er.classList.add('hide');
       if(!sid||!(q>0)){er.textContent='اختار الخامة واكتب كمية أكبر من صفر';er.classList.remove('hide');return}
-      api('/rest/v1/rpc/pos_recipe_set',{method:'POST',body:{p_item:itemId,p_stock:sid,p_qty:q}}).then(function(){toast('المكوّن اتضاف');rcLoad(itemId)}).catch(function(e){er.textContent=arErr(e);er.classList.remove('hide')});
+      api('/rest/v1/rpc/pos_recipe_set',{method:'POST',body:{p_item:itemId,p_stock:sid,p_qty:q,p_unit:un}}).then(function(){toast('المكوّن اتضاف');rcLoad(itemId)}).catch(function(e){er.textContent=arErr(e);er.classList.remove('hide')});
     };
   });
 }
