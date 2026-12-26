@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4614">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4615">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -1878,7 +1878,7 @@ function drawCart(){
       '<b class="pr">'+money(lineOf(l))+'</b><button class="nt'+(l.note?' has':'')+'" data-n="'+ix+'" title="ملاحظة على الصنف">✎</button><button class="x" data-d="'+ix+'">حذف</button></div>'+(l.flavor?'<div class="lnfl">'+esc(l.flavor)+'</div>':'')+(l.note?'<div class="lnnote">'+esc(l.note)+'</div>':'')+'</div>';
   }).join('')+'</div>';
   var md=manDisc(t);
-  h+='<div class="sum"><div>المجموع <b>'+money(t.sub)+'</b></div>'+(t.disc>0?'<div>خصم العروض <b>'+money(t.disc)+'</b></div>':'')+(md>0?'<div>خصم مدير <button class="mini" id="dDel" type="button">مسح</button> <b>'+money(md)+'</b></div>':'')+(SF.code?'<div>كود خصم <b dir="ltr">'+esc(SF.code)+'</b> <button class="mini" id="cdDel" type="button">مسح</button></div>':'')+(SF.note?'<div>ملاحظة: '+esc(SF.note)+'</div>':'')+'<div class="gt">الإجمالي <b>'+money(t.tot-md)+'</b></div></div>';
+  h+='<div class="sum"><div>المجموع <b>'+money(t.sub)+'</b></div>'+(t.disc>0?'<div>خصم العروض <b>'+money(t.disc)+'</b></div>':'')+(md>0?'<div>خصم مدير <button class="mini" id="dDel" type="button">مسح</button> <b>'+money(md)+'</b></div>':'')+(SF.code?'<div>كود خصم <b dir="ltr">'+esc(SF.code)+'</b>'+(SF.codeAmt>0?' <b>'+money(SF.codeAmt)+'</b>':'')+' <button class="mini" id="cdDel" type="button">مسح</button></div>':'')+(SF.note?'<div>ملاحظة: '+esc(SF.note)+'</div>':'')+'<div class="gt">الإجمالي <b>'+money(Math.max(t.tot-md-(SF.codeAmt||0),0))+'</b></div></div>';
   h+='<div class="seg pay"><button data-pay="cash" class="'+(SF.pay==='cash'?'on':'')+'">Cash</button><button data-pay="card" class="'+(SF.pay==='card'?'on':'')+'">إنستاباي</button><button data-pay="wallet" class="'+(SF.pay==='wallet'?'on':'')+'">محفظة</button></div>';
   var noShift=!S.branchShift;
   if(noShift&&!S._shChk){S._shChk=1;setTimeout(function(){S._shChk=0;openShiftFor().then(function(o){if(o&&o.shift_id&&o.shift_id!==S.branchShift){S.branchShift=o.shift_id;try{drawCart()}catch(e){}}})},250)}
@@ -1895,7 +1895,7 @@ function drawCart(){
   $('bClr').onclick=function(){cart=[];drawCart()};
   if($('reprice'))$('reprice').onclick=function(){cart.forEach(function(l){var n=newItem(l.it.id);if(n)l.it=n});drawCart()};
   if($('dDel'))$('dDel').onclick=function(){SF.disc=null;SF.mgr=null;drawCart()};
-  if($('cdDel'))$('cdDel').onclick=function(){SF.code=null;drawCart()};
+  if($('cdDel'))$('cdDel').onclick=function(){SF.code=null;SF.codePct=null;SF.codeAmt=0;drawCart()};
   $('bPay').onclick=function(){
     var b=this;
     if(!S.branchShift){openShiftFor().then(function(o){if(o&&o.shift_id){S.branchShift=o.shift_id;drawCart();var nb=$('bPay');if(nb)nb.click()}else{toastMsg('افتح شيفت الأول عشان تقدر تبيع')}}).catch(function(){});return}
@@ -1909,11 +1909,20 @@ function drawCart(){
     var snap=cart.map(function(l){return {it:l.it,qty:l.qty,pct:itemPct(l.it),line:lineOf(l),note:l.note||'',flavor:l.flavor||''}});
     api('/rest/v1/rpc/create_order',{method:'POST',body:{p_items:cart.map(function(l){return {item_id:l.it.id,qty:l.qty,note:l.note||null,flavor:l.flavor||null}}),p_payment:SF.pay,p_notes:SF.note||null,p_manual_discount:md2,p_manager_user:SF.mgr?SF.mgr.u:null,p_manager_pass:SF.mgr?SF.mgr.p:null,p_order_type:'pickup',p_shift_id:(S.branchShift||null)}})
       .then(function(o){
-        var _code=SF.code;SF.code=null;
-        if(_code){api('/rest/v1/rpc/pos_code_attach',{method:'POST',body:{p_order:o.id,p_code:_code}}).then(function(){var m=document.createElement('div');m.className='msg';m.textContent='كود '+_code+' اتسجل — مستني تأكيد المدير من موبايله';var cc=$('cartL');if(cc)cc.insertBefore(m,cc.firstChild);setTimeout(function(){if(m.parentNode)m.parentNode.removeChild(m)},12000)}).catch(function(e){var m=document.createElement('div');m.className='err';m.textContent='كود الخصم: '+arErr(e);var cc=$('cartL');if(cc)cc.insertBefore(m,cc.firstChild)})}
-        SF.pay='cash';cart=[];SF.note='';SF.disc=null;SF.mgr=null;saleClear();drawCart();render();try{bridgeQueued(o,snap)}catch(e){};setTimeout(function(){try{printKitchen(o,snap)}catch(e){}},1200);
-        var n=document.createElement('div');n.className='msg';n.textContent='تم. رقم النداء '+(o.call_no||'')+' | فاتورة '+o.order_no+' | '+money(o.total);
-        var c=$('cartL');c.insertBefore(n,c.firstChild);setTimeout(function(){if(n.parentNode)n.parentNode.removeChild(n)},6000);
+        var _code=SF.code;SF.code=null;SF.codePct=null;SF.codeAmt=0;
+        var done=function(){
+          SF.pay='cash';cart=[];SF.note='';SF.disc=null;SF.mgr=null;saleClear();drawCart();render();try{bridgeQueued(o,snap)}catch(e){};setTimeout(function(){try{printKitchen(o,snap)}catch(e){}},1200);
+          var n=document.createElement('div');n.className='msg';n.textContent='تم. رقم النداء '+(o.call_no||'')+' | فاتورة '+o.order_no+' | '+money(o.total);
+          var c=$('cartL');c.insertBefore(n,c.firstChild);setTimeout(function(){if(n.parentNode)n.parentNode.removeChild(n)},6000);
+        };
+        var say=function(cls,txt){var m=document.createElement('div');m.className=cls;m.textContent=txt;var cc=$('cartL');if(cc)cc.insertBefore(m,cc.firstChild);setTimeout(function(){if(m.parentNode)m.parentNode.removeChild(m)},12000)};
+        if(!_code){done();return}
+        api('/rest/v1/rpc/pos_code_attach',{method:'POST',body:{p_order:o.id,p_code:_code}}).then(function(r){
+          var amt=r&&r.amount?Number(r.amount):0;
+          if(r&&r.applied){o.discount_total=Number(o.discount_total||0)+amt;o.total=Math.max(Number(o.total||0)-amt,0);say('msg','كود '+_code+' — الخصم اطبق: '+money(amt))}
+          else say('msg','كود '+_code+' اتسجل — مستني تأكيد المدير من موبايله');
+          done();
+        }).catch(function(e){say('err','كود الخصم: '+arErr(e)+' — الفاتورة اتعملت من غير خصم');done()});
       })
       .catch(function(e){b.disabled=false;b.textContent='ادفع وطبع الفاتورة';var x=$('serr');x.textContent=arErr(e);x.classList.remove('hide')});
   };
@@ -2771,9 +2780,9 @@ function openPinBox(opts){
 function askCode(){
   var m=document.createElement('div');m.className='mdl';
   m.innerHTML='<div class="mdlcard" style="max-width:400px;text-align:right"><h3 style="margin:0 0 6px">كود خصم</h3>'+
-    '<div class="note" style="margin:0 0 10px">اكتب كود العميل. الخصم بيتطبق بعد تأكيد المدير من موبايله.</div>'+
+    '<div class="note" style="margin:0 0 10px">اكتب كود العميل — الشاشة هتقولك على طول: الخصم اطبق بكام، ولا الكود مرفوض وليه.</div>'+
     '<input id="cdIn" dir="ltr" autocapitalize="characters" autocomplete="off" style="width:100%;padding:12px;font-size:19px;font-weight:800;letter-spacing:2px;text-align:center;border:1.5px solid #d5e3e2;border-radius:10px;font-family:inherit" placeholder="CODE">'+
-    '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="cdOk" type="button" style="margin:0">سجّل الكود</button><button class="btn sec" id="cdX" type="button" style="margin:0">رجوع</button></div></div>';
+    '<div id="cdRes" class="note" style="margin-top:8px;display:none;font-weight:800"></div>'+'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="cdOk" type="button" style="margin:0">سجّل الكود</button><button class="btn sec" id="cdX" type="button" style="margin:0">رجوع</button></div></div>';
   document.body.appendChild(m);
   var close=function(){if(m.parentNode)m.parentNode.removeChild(m)};
   m.onclick=function(ev){if(ev.target===m)close()};
@@ -2782,7 +2791,32 @@ function askCode(){
   m.querySelector('#cdOk').onclick=function(){
     var v=String(inp.value||'').trim().toUpperCase();
     if(!v){SF.code=null;close();toastMsg('اتشال كود الخصم');render();return}
-    SF.code=v;close();toastMsg('الكود '+v+' اتسجل — الخصم بيتطبق بعد تأكيد المدير');render();
+    var res=m.querySelector('#cdRes'),btn=m.querySelector('#cdOk');
+    btn.disabled=true;btn.textContent='بيتأكد...';res.style.display='block';res.style.background='#eef6f6';res.style.color='#0a5c5b';res.textContent='بنراجع الكود...';
+    api('/rest/v1/rpc/pos_code_check',{method:'POST',body:{p_code:v,p_branch:(S.prof&&S.prof.branch_id)||null,p_subtotal:cartTot().sub}}).then(function(r){
+      r=r||{};
+      if(r.ok){
+        SF.code=r.code||v;SF.codePct=r.percent||null;SF.codeAmt=Number(r.amount||0);
+        if(r.pre_approved){
+          res.style.background='#e8f5ee';res.style.color='#0a7a3d';
+          res.innerHTML='<b>الخصم اطبق: '+nf(r.percent)+'% = '+money(Number(r.amount||0))+'</b>';
+          setTimeout(function(){close();drawCart();render();toastMsg('الخصم اطبق: '+nf(r.percent)+'%')},900);
+          return;
+        }
+        res.style.background='#fff7ed';res.style.color='#8a4b00';
+        res.innerHTML='<b>الكود صح — خصم '+nf(r.percent)+'%</b><br>مستني تأكيد المدير من موبايله عشان يطبق.';
+        btn.textContent='تم';
+        setTimeout(function(){close();drawCart();render()},1800);
+        return;
+      }
+      SF.code=null;SF.codePct=null;SF.codeAmt=0;
+      res.style.background='#fdecea';res.style.color='#b3261e';
+      res.innerHTML='<b>الكود مش بيتقبل</b><br>'+esc(r.reason||'مش عارف السبب — جرب تاني')+(r.suggest?'<br>يمكن تقصد: <b dir="ltr">'+esc(r.suggest)+'</b>':'');
+      btn.disabled=false;btn.textContent='سجّل الكود';drawCart();
+    }).catch(function(e){
+      res.style.display='block';res.style.background='#fdecea';res.style.color='#b3261e';res.textContent='مش عارف أتأكد من الكود: '+arErr(e);
+      btn.disabled=false;btn.textContent='سجّل الكود';
+    });
   };
   inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();m.querySelector('#cdOk').click()}};
 }
@@ -4557,6 +4591,16 @@ setTimeout(function(){QSH.check()},1500);
   document.addEventListener('focusout',function(e){},true);
 })();
 
+</script>
+<style>
+.items .it span{font-size:15px!important;font-weight:800!important;line-height:1.12!important;white-space:nowrap!important;max-height:none!important;overflow:hidden!important;text-overflow:ellipsis!important;width:100%!important;display:block!important;letter-spacing:-.2px!important}
+.items .it b{font-size:14px!important;font-weight:800!important;white-space:nowrap!important}
+</style>
+<script>
+(function(){function fit(){var ns=document.querySelectorAll('.items .it span');for(var i=0;i<ns.length;i++){var s=ns[i];var L=String(s.textContent||'').trim().length;var fs=L<=10?15:(L<=13?13.5:(L<=17?12.5:11.5));s.style.fontSize=fs+'px'}}
+var t=null;function kick(){clearTimeout(t);t=setTimeout(fit,150)}
+try{new MutationObserver(kick).observe(document.body,{childList:true,subtree:true})}catch(e){}
+window.addEventListener('resize',kick);setTimeout(fit,700);})();
 </script>
 </body>
 </html>
