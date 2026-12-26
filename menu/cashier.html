@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4628">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4629">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -1646,9 +1646,11 @@ function drawSale(){
   });
   var h='<div class="sale"><div class="sl">';
   if(!SF.q){
-    h+='<div class="chips tiles">'+cats.map(function(c){var on=(SF.cat===c.id)?' on':'';var im=c.image_url?' style="background-image:url('+String(c.image_url).replace(/["()]/g,'')+')"':'';return '<button data-c="'+c.id+'" class="tile'+on+'"'+im+'><span>'+esc(c.name_ar)+'</span></button>'}).join('')+'</div>';
-    if(!SF.cat){h+='<div class="tilehint">دوس على القسم عشان تفتح أصنافه</div>'}
+    h+='<div class="mcats">'+cats.map(function(c){return '<button type="button" data-c="'+c.id+'" class="mcat"><span>'+esc(c.name_ar)+'</span><i>\u2039</i></button>'}).join('')+'</div>';
+    if(!SF.cat){h+='<div class="tilehint">دوس على اسم القسم عشان تفتح أصنافه</div>'}
     else{
+      var _cc=(m.cats||[]).filter(function(x){return x.id===SF.cat})[0];
+      h+='<div class="catbar"><b>'+esc(_cc?_cc.name_ar:'')+'</b><button type="button" class="cback" data-cback="1">كل الأقسام</button></div>';
       var gper=(window.innerWidth<=1180?6:8);
       var gplan=pagePlan(grps.length,gper);
       if(SF.gp==null)SF.gp=0;
@@ -1671,13 +1673,14 @@ function drawSale(){
   var vis=plan.length?items.slice(page.off,page.off+page.take):items;
   var navPrev=(page&&page.prev)?'<button type="button" class="it nav" data-pg="prev">\u0627\u0644\u0633\u0627\u0628\u0642</button>':'';
   var navNext=(page&&page.next)?'<button type="button" class="it nav" data-pg="next">\u0627\u0644\u062a\u0627\u0644\u064a</button>':'';
-  h+='<div class="items">'+navPrev+(!SF.q&&!SF.grp?'<div class="note">اختار قسم فرعي عشان تشوف أصنافه.</div>':items.length?vis.map(function(i){var p=itemPct(i);return '<button class="it'+(i.image_url?' hasimg':'')+'" data-i="'+i.id+'">'+(i.image_url?'<img src="'+esc(i.image_url)+'" loading="lazy">':'')+'<span>'+esc(i.name_ar)+'</span><b>'+money(priceOf(i))+(i.unit==='kilo'?' / كيلو':'')+'</b>'+(p?'<em>خصم '+nf(p)+'%</em>':'')+'</button>'}).join(''):'<div class="note">مفيش أصناف.</div>')+navNext+'</div>';
+  h+='<div class="items">'+navPrev+(!SF.q&&!SF.cat?'':!SF.q&&!SF.grp?'<div class="note">اختار قسم فرعي عشان تشوف أصنافه.</div>':items.length?vis.map(function(i){var p=itemPct(i);return '<button class="it'+(i.image_url?' hasimg':'')+'" data-i="'+i.id+'">'+(i.image_url?'<img src="'+esc(i.image_url)+'" loading="lazy">':'')+'<span>'+esc(i.name_ar)+'</span><b>'+money(priceOf(i))+(i.unit==='kilo'?' / كيلو':'')+'</b>'+(p?'<em>خصم '+nf(p)+'%</em>':'')+'</button>'}).join(''):'<div class="note">مفيش أصناف.</div>')+navNext+'</div>';
   h+='</div>';
   h+='<div class="cr"><div id="cartL"></div></div></div>'+heldBar();
   body(h);
   bindHeldBar();
   if($('sq'))$('sq').oninput=function(){SF.q=this.value.trim();SF.pg=0;var p=this.selectionStart;drawSale();var e=$('sq');e.focus();try{e.setSelectionRange(p,p)}catch(x){}};
-  Array.prototype.forEach.call(document.querySelectorAll('[data-c]'),function(b){b.onclick=function(){SF.cat=b.getAttribute('data-c');SF.grp=null;SF.pg=0;SF.gp=0;viewSave();drawSale()}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-c]'),function(b){b.onclick=function(){SF.cat=b.getAttribute('data-c');SF.grp=null;SF.pg=0;SF.gp=0;var _g0=((S.menu&&S.menu.grps)||[]).filter(function(g){return g.category_id===SF.cat})[0];if(_g0)SF.grp=_g0.id;viewSave();drawSale()}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-cback]'),function(b){b.onclick=function(e){e.preventDefault();SF.cat=null;SF.grp=null;SF.pg=0;SF.gp=0;viewSave();drawSale()}});
   Array.prototype.forEach.call(document.querySelectorAll('[data-g]'),function(b){b.onclick=function(){SF.grp=b.getAttribute('data-g')||null;SF.pg=0;viewSave();drawSale()}});
   Array.prototype.forEach.call(document.querySelectorAll('[data-gp]'),function(b){b.onclick=function(e){
     e.preventDefault();e.stopPropagation();
@@ -4668,6 +4671,18 @@ window.addEventListener('resize',kick);setTimeout(fit,700);})();
 .itcard{min-height:96px!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:8px!important}
 .itcard b{flex:1 1 auto!important;min-width:0!important;font-size:17px!important;font-weight:700!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-height:none!important}
 .itcard .pr{flex:0 0 auto!important;font-size:17px!important;font-weight:800!important;white-space:nowrap!important}
+</style>
+
+<style id="qshCash4629">
+.mcats{display:flex!important;flex-direction:column!important;gap:6px!important;flex:0 1 auto!important;min-height:0!important;overflow-y:auto!important;padding-bottom:6px!important}
+.mcats .mcat{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;width:100%!important;min-height:46px!important;padding:0 14px!important;border:1.5px solid #cfe0de!important;background:#fff!important;border-radius:12px!important;font-family:inherit!important;font-weight:800!important;font-size:17px!important;color:#0b4a4f!important;cursor:pointer!important;text-align:right!important;white-space:nowrap!important;overflow:hidden!important}
+.mcats .mcat span{flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;text-align:right!important}
+.mcats .mcat i{font-style:normal!important;color:#7b8a89!important;font-size:20px!important;line-height:1!important;flex:0 0 auto!important}
+.mcats .mcat:active{background:#eaf4f3!important}
+.catbar{display:flex!important;align-items:center!important;gap:10px!important;margin:0 0 8px!important;background:#0b4a4f!important;color:#fff!important;border-radius:12px!important;padding:6px 10px!important;min-height:44px!important;flex:0 0 auto!important}
+.catbar b{font-size:17px!important;font-weight:800!important;flex:1 1 auto!important;min-width:0!important;text-align:right!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.catbar .cback{flex:0 0 auto!important;min-height:34px!important;padding:0 12px!important;border:0!important;border-radius:999px!important;background:rgba(255,255,255,.18)!important;color:#fff!important;font-family:inherit!important;font-weight:700!important;font-size:13px!important;cursor:pointer!important}
+@media(max-width:900px){.mcats .mcat{min-height:44px!important;font-size:16px!important}}
 </style>
 </body>
 </html>
