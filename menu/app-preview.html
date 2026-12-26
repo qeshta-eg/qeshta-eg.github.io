@@ -6087,8 +6087,8 @@ window.addEventListener('resize',kick);setTimeout(fit,700);})();
 .mnuCat{margin:16px 0 6px;font-weight:800;font-size:17px;color:#0b4a4f}
 .mnuG{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border:1.5px solid #b6d8d4;border-radius:12px;margin:6px 0;background:#fff;cursor:pointer;font-weight:800;font-size:15.5px;color:#173f3e}
 .mnuG.open{background:#eaf4f3;border-color:#0b4a4f}
-.mnuG .mnuChev{font-style:normal;font-size:18px;color:#7b8a89;transition:transform .15s}
-.mnuG.open .mnuChev{transform:rotate(-90deg);color:#0b4a4f}
+.mnuG .mnuChev{font-style:normal;font-size:14px;color:#7b8a89;transition:transform .15s}
+.mnuG.open .mnuChev{transform:rotate(180deg);color:#0b4a4f}
 .mnuItems{margin:0 0 8px;padding-inline-start:14px}
 .mnuI{padding:8px 12px;border-bottom:1px dashed #e8eeee;font-size:14.5px}
 </style>
@@ -6110,7 +6110,7 @@ function loadMenuTree(){
       h+='<div class="mnuCat">'+esc(c.name_ar)+'</div>';
       gs.forEach(function(g){
         var is=byG[g.id]||[];
-        h+='<div class="mnuG" data-g="'+esc(g.id)+'"><span>'+esc(g.name_ar)+'</span><i class="mnuChev">&#8249;</i></div>';
+        h+='<div class="mnuG" data-g="'+esc(g.id)+'"><span>'+esc(g.name_ar)+'</span><i class="mnuChev">&#9662;</i></div>';
         h+='<div class="mnuItems" id="mnu-'+esc(g.id)+'" style="display:none">'+(is.length?is.map(function(i){return '<div class="mnuI">'+esc(i.name_ar)+'</div>'}).join(''):'<div class="mnuI" style="color:#999">مفيش أصناف</div>')+'</div>';
       });
     });
