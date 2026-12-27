@@ -253,6 +253,12 @@ function Resolve-Queue {
 function Queue-State {
   param([string]$Name)
   if ($Name -eq "") { return "no name" }
+  if ($null -eq $script:QStVal) { $script:QStVal = @{} }
+  if ($null -eq $script:QStAt) { $script:QStAt = @{} }
+  $qk = Normalize-QueueName $Name
+  if ($script:QStVal.ContainsKey($qk) -and $script:QStAt.ContainsKey($qk)) {
+    try { if (((Get-Date) - [datetime]$script:QStAt[$qk]).TotalSeconds -lt 30.0) { return [string]$script:QStVal[$qk] } } catch {}
+  }
   $list = Get-PrinterList
   if ($list.Count -eq 0) { return "" }
   $norm = Normalize-QueueName $Name
@@ -260,9 +266,11 @@ function Queue-State {
     if ((Normalize-QueueName ([string]$p.Name)) -ne $norm) { continue }
     $st = ""
     try { $st = [string]$p.Status } catch { $st = "" }
-    if ($st -eq "" -or $st -eq "Normal" -or $st -eq "Idle" -or $st -eq "Printing" -or $st -eq "Unknown" -or $st -eq "0" -or $st -eq "3") { return "" }
+    if ($st -eq "" -or $st -eq "Normal" -or $st -eq "Idle" -or $st -eq "Printing" -or $st -eq "Unknown" -or $st -eq "0" -or $st -eq "3") { $st = "" }
+    try { $script:QStAt[$qk] = Get-Date; $script:QStVal[$qk] = $st } catch {}
     return $st
   }
+  try { $script:QStAt[$qk] = Get-Date; $script:QStVal[$qk] = "not installed" } catch {}
   return "not installed"
 }
 
@@ -291,6 +299,7 @@ function Pick-LiveQueue {
 
 function Refresh-Queue {
   param([switch]$Force)
+  if ($Force) { $script:QStAt = @{}; $script:QStVal = @{} }
   if ($null -eq $script:QueueAt) { $script:QueueAt = [datetime]::MinValue }
   $age = 99999.0
   try { $age = ((Get-Date) - [datetime]$script:QueueAt).TotalSeconds } catch { $age = 99999.0 }
@@ -602,6 +611,31 @@ function Test-Tcp {
   }
 }
 
+function Wake-Printer {
+  param([string]$Tag = "")
+  if ($script:PrinterAwake) { return $true }
+  try {
+    Log-Line ("JOB " + $Tag + " printer is marked asleep - waking it")
+    for ($w = 0; $w -lt 4; $w++) {
+      Keep-Alive -Force
+      if ($script:PrinterAwake) { Log-Line ("JOB " + $Tag + " printer answered - sending now"); return $true }
+      Start-Sleep -Milliseconds 800
+    }
+  } catch { }
+  return $false
+}
+function Send-Fast {
+  param([string]$Ip, [byte[]]$Bytes, [string]$Tag = "")
+  $e = Send-ToTcp $Ip 9100 $Bytes
+  if ($e -eq "") { return "" }
+  if (-not $script:PrinterAwake) {
+    [void](Wake-Printer $Tag)
+    $e2 = Send-ToTcp $Ip 9100 $Bytes
+    if ($e2 -eq "") { return "" }
+    return ($e + " | retry: " + $e2)
+  }
+  return $e
+}
 function Keep-Alive {
   param([switch]$Force)
   if ($null -eq $script:KeepAt) { $script:KeepAt = [datetime]::MinValue }
@@ -616,7 +650,7 @@ function Keep-Alive {
   if ($ip -eq "") { return }
   $probe = [byte[]](16, 4, 1)
   $e = ""
-  try { $e = Send-ToTcp $ip 9100 $probe 2000 } catch { $e = $_.Exception.Message }
+  try { $e = Send-ToTcp $ip 9100 $probe 600 } catch { $e = $_.Exception.Message }
   if ($e -eq "") {
     if (-not $script:PrinterAwake) { Log-Line ("keep-alive: printer " + $ip + " answered again") }
     $script:PrinterAwake = $true
@@ -729,7 +763,7 @@ function Poll-Orders {
         $via = "queue"
         if ($ip -ne "") {
           $via = "LAN " + $ip + ":9100"
-          $err = Send-ToTcp $ip 9100 $bytes
+          $err = Send-Fast $ip $bytes "sale"
           if ($err -ne "") {
             Log-Line ("ORDER " + $no + " (" + $id + ") " + $via + " failed: " + $err + " - falling back to Windows queue")
             $via = "queue " + $script:ResolvedQueue + " (LAN failed)"
@@ -822,16 +856,6 @@ function Poll-Jobs {
         try { $ip = [string]$j.printer_ip } catch { $ip = "" }
         $ip = $ip.Trim()
         if ($ip -eq "") { try { $ip = [string]$script:BranchIp[[string]$br] } catch { $ip = "" } }
-        if ($ip -ne "" -and -not $script:PrinterAwake) {
-          try {
-            Log-Line ("JOB " + $kind + " (" + $jid + ") printer is marked asleep - waking it first")
-            for ($w = 0; $w -lt 4; $w++) {
-              Keep-Alive -Force
-              if ($script:PrinterAwake) { Log-Line ("JOB " + $kind + " (" + $jid + ") printer answered - sending now"); break }
-              Start-Sleep -Milliseconds 800
-            }
-          } catch { }
-        }
         $err = ""
         $via = "queue"
         if ($kind -eq "drawer") {
@@ -839,7 +863,7 @@ function Poll-Jobs {
           try { $dst = Queue-State ([string]$script:ResolvedQueue); if ($dst -ne "") { Log-Line ("JOB drawer (" + $jid + ") queue '" + $script:ResolvedQueue + "' is '" + $dst + "'") } } catch {}
           if ($ip -ne "") {
             $via = "LAN " + $ip + ":9100"
-            $err = Send-ToTcp $ip 9100 $bytes
+            $err = Send-Fast $ip $bytes $kind
             if ($err -ne "") {
               Log-Line ("JOB drawer (" + $jid + ") LAN " + $ip + " failed: " + $err + " - sending the pulse through the Windows queue")
               $via = "queue " + $script:ResolvedQueue + " (drawer pulse)"
@@ -878,7 +902,7 @@ function Poll-Jobs {
             if ($qst -ne "" -and $ip -ne "") {
               Log-Line ("JOB " + $kind + " (" + $jid + ") queue '" + $qres + "' is '" + $qst + "' - trying LAN " + $ip + " first")
               $via = "LAN " + $ip + ":9100"
-              $err = Send-ToTcp $ip 9100 $bytes
+              $err = Send-Fast $ip $bytes $kind
               if ($err -ne "") {
                 $err = "queue '" + $qres + "' " + $qst + " | LAN " + $ip + ": " + $err
                 Log-Line ("JOB " + $kind + " (" + $jid + ") LAN failed too - trying the queue anyway")
@@ -900,7 +924,7 @@ function Poll-Jobs {
               try { Refresh-Queue -Force } catch {}
               if ($ip -ne "") {
                 $via = "LAN " + $ip + ":9100"
-                $e2 = Send-ToTcp $ip 9100 $bytes
+                $e2 = Send-Fast $ip $bytes $kind
                 if ($e2 -eq "") { $err = "" } else { $err = $err + " | LAN " + $ip + ": " + $e2 }
               }
             }
@@ -908,7 +932,7 @@ function Poll-Jobs {
           else {
             if ($ip -ne "") {
               $via = "LAN " + $ip + ":9100"
-              $err = Send-ToTcp $ip 9100 $bytes
+              $err = Send-Fast $ip $bytes $kind
             } else {
               $err = "no printer configured"
             }
