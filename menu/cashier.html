@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-27.4634">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-27.4640">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-27.4634';
+var QSH_BUILD='2026-12-27.4640';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -983,6 +983,7 @@ function viewSettings(){
   out+='<div class="setrow"><div><b>نسخة التطبيق</b><div class="note" style="margin:0">إنت شغال على نسخة '+esc(curB)+(newer?' · فيه نسخة أحدث ('+esc(QSH.latest)+')':'')+'</div></div>'
      +'<button class="btnp" type="button" data-set="update" style="'+(newer?'background:var(--t);color:#fff;border-color:var(--t)':'')+'">'+(newer?'تحديث متاح':'تحديث')+'</button></div>';
   out+='<div class="setrow"><div><b>الأجهزة</b><div class="note" style="margin:0">الطابعة: '+esc(printerQueue())+' · آي بي: '+esc(printerIp())+'</div></div><button class="btnp" type="button" data-set="printer">تغيير</button></div>';
+  out+='<div class="setrow"><div><b>إعادة طباعة تقرير اليوم</b><div class="note" style="margin:0">يطبع أرقام اليوم المقفول المحفوظة من غير ما يقفل حاجة</div></div><button class="btnp" type="button" data-set="dayrep">طباعة</button></div>';
   out+='<div class="setrow"><div><b>طابعة المطبخ</b><div class="note" id="kQNote" style="margin:0">'+esc(kitchenQueueName()||'مش محددة — لو الشبكة فشلت مش هيطبع')+'</div></div><button class="btnp" type="button" data-set="kqueue">تغيير</button></div>';
   out+='<div class="setrow" data-sact="drawer" style="cursor:pointer"><div><b>فتح الدرج</b><div class="note" style="margin:0">يفتح درج الكاش من غير طلب</div></div><span class="note" style="margin:0;color:#0b4a4f;font-weight:800">افتح</span></div>';
   out+='<div class="setrow"><div><b>منفذ الدرج</b><div class="note" id="dPinNote" style="margin:0">pin '+drawerPin()+' — لو الدرج مش بيفتح جرّب 5</div></div><button class="btnp" type="button" data-set="dpin">تغيير</button></div>';
@@ -995,6 +996,7 @@ function viewSettings(){
     b.onclick=function(){
       var k=b.getAttribute('data-set');
       if(k==='shift'){setTab('shift');render();return}
+      if(k==='dayrep'){reprintDayReport();return}
       if(k==='sync'){S.menu=null;loadMenu().then(function(){toastMsg('اتزامنت الأصناف');viewSettings()}).catch(function(){toastMsg('المزامنة فشلت')});return}
       if(k==='update'){
         b.disabled=true;b.textContent='بيدور...';
@@ -1471,6 +1473,7 @@ function viewSettings(){
   out+='<div class="setrow"><div><b>نسخة التطبيق</b><div class="note" style="margin:0">إنت شغال على نسخة '+esc(curB)+(newer?' · فيه نسخة أحدث ('+esc(QSH.latest)+')':'')+'</div></div>'
      +'<button class="btnp" type="button" data-set="update" style="'+(newer?'background:var(--t);color:#fff;border-color:var(--t)':'')+'">'+(newer?'تحديث متاح':'تحديث')+'</button></div>';
   out+='<div class="setrow"><div><b>الأجهزة</b><div class="note" style="margin:0">الطابعة: '+esc(printerQueue())+' · آي بي: '+esc(printerIp())+'</div></div><button class="btnp" type="button" data-set="printer">تغيير</button></div>';
+  out+='<div class="setrow"><div><b>إعادة طباعة تقرير اليوم</b><div class="note" style="margin:0">يطبع أرقام اليوم المقفول المحفوظة من غير ما يقفل حاجة</div></div><button class="btnp" type="button" data-set="dayrep">طباعة</button></div>';
   out+='<div class="setrow"><div><b>طابعة المطبخ</b><div class="note" id="kQNote" style="margin:0">'+esc(kitchenQueueName()||'مش محددة — لو الشبكة فشلت مش هيطبع')+'</div></div><button class="btnp" type="button" data-set="kqueue">تغيير</button></div>';
   out+='<div class="setrow" data-sact="drawer" style="cursor:pointer"><div><b>فتح الدرج</b><div class="note" style="margin:0">يفتح درج الكاش من غير طلب</div></div><span class="note" style="margin:0;color:#0b4a4f;font-weight:800">افتح</span></div>';
   out+='<div class="setrow"><div><b>منفذ الدرج</b><div class="note" id="dPinNote" style="margin:0">pin '+drawerPin()+' — لو الدرج مش بيفتح جرّب 5</div></div><button class="btnp" type="button" data-set="dpin">تغيير</button></div>';
@@ -1483,6 +1486,7 @@ function viewSettings(){
     b.onclick=function(){
       var k=b.getAttribute('data-set');
       if(k==='shift'){setTab('shift');render();return}
+      if(k==='dayrep'){reprintDayReport();return}
       if(k==='sync'){S.menu=null;loadMenu().then(function(){toastMsg('اتزامنت الأصناف');viewSettings()}).catch(function(){toastMsg('المزامنة فشلت')});return}
       if(k==='update'){
         b.disabled=true;b.textContent='بيدور...';
@@ -3189,42 +3193,60 @@ function printDayReport(d,extra,bid0){
     }
     doPrintDayReport(d,extra,blocks,tot);
   }
-  function legacy(){
-    function win(){
-      var base=new Date(day+'T09:00:00+02:00'),start=base,end=null;
-      return api('/rest/v1/pos_day_closes?branch_id=eq.'+bid+'&day=eq.'+day+'&select=closed_at,status').catch(function(){return []}).then(function(cs){
-        var c=(cs&&cs[0])||null;
-        if(c&&c.status==='closed'&&c.closed_at){var cc=new Date(tsOK(c.closed_at));if(!isNaN(cc.getTime())&&cc>base)end=cc}
-        return api('/rest/v1/pos_day_closes?branch_id=eq.'+bid+'&day=lt.'+day+'&status=eq.closed&select=closed_at&order=day.desc&limit=1').catch(function(){return []}).then(function(pv){
-          if(pv&&pv[0]&&pv[0].closed_at){var p=new Date(tsOK(pv[0].closed_at));if(!isNaN(p.getTime())&&p>base)start=p}
-          var nx=new Date(new Date(day+'T09:00:00+02:00').getTime()+24*3600e3).toISOString();
-          return api('/rest/v1/shifts?branch_id=eq.'+bid+'&opened_at=gte.'+encodeURIComponent(day+'T09:00:00+02:00')+'&opened_at=lt.'+encodeURIComponent(nx)+'&select=opened_at&order=opened_at.asc&limit=1').catch(function(){return []}).then(function(sh){
-            if(sh&&sh[0]&&sh[0].opened_at){var f=new Date(sh[0].opened_at);if(!isNaN(f.getTime())&&f>start)start=f}
-            if(!end)end=new Date(start.getTime()+24*3600e3);
-            if(end<=start)end=new Date(start.getTime()+24*3600e3);
-            return [start.toISOString(),end.toISOString()];
-          });
-        });
-      });
-    }
-    win().then(function(w){
-      var s0=encodeURIComponent(w[0]),s1=encodeURIComponent(w[1]);
-      var q1=api('/rest/v1/orders?branch_id=eq.'+bid+'&created_at=gte.'+s0+'&created_at=lt.'+s1+'&select=id,order_no,call_no,shift_id,status,total,payment_method&limit=2000').catch(function(){return []});
-      var q2=api('/rest/v1/order_refunds?branch_id=eq.'+bid+'&created_at=gte.'+s0+'&created_at=lt.'+s1+'&select=order_id,amount,shift_id&limit=2000').catch(function(){return []});
-      var q3=api('/rest/v1/shifts?branch_id=eq.'+bid+'&select=id,shift_name,opened_at,closed_at,opening_cash,profiles(full_name)&order=opened_at&limit=200').catch(function(){return []});
-      return Promise.all([q1,q2,q3]).then(function(dd){
-        build(dd[0]||[],dd[1]||[],dd[2]||[]);
-      });
-    }).catch(function(){doPrintDayReport(d,extra,[],{orders_count:Number(d.orders_count||0),gross:Number(d.total_sales||0)+Number(d.refunds||0),refunds_count:0,refunds_total:Number(d.refunds||0),net:Number(d.total_sales||0),cash:Number(d.cash_sales||0),canceled_count:0,canceled_total:0})});
-  }
   loadCuts().catch(function(){});
-  api('/rest/v1/rpc/pos_day_data',{method:'POST',body:{p_branch:bid,p_day:day}}).then(function(r){
-    var o=cutFilter((r&&r.orders)||[],bid),f=(r&&r.refunds)||[],sh=(r&&r.shifts)||[];
-    var keepIds={};o.forEach(function(x){if(x.id)keepIds[x.id]=1});
-    f=f.filter(function(x){return keepIds[x.order_id]});
-    if(!o.length&&!f.length){legacy();return}
-    build(o,f,sh);
-  }).catch(legacy);
+  var _tries=0;
+  function fetchDay(){
+    _tries++;
+    return api('/rest/v1/rpc/pos_day_data',{method:'POST',body:{p_branch:bid,p_day:day}}).then(function(r){
+      var o=(r&&r.orders)||[],f=(r&&r.refunds)||[],sh=(r&&r.shifts)||[];
+      if(!o.length&&!f.length){dayReportFail('مفيش أي أوردر مسجل في يوم '+day+' — التقرير ما اطبعش.',bid,day);return}
+      var keepIds={};o.forEach(function(x){if(x.id)keepIds[x.id]=1});
+      f=f.filter(function(x){return keepIds[x.order_id]});
+      build(o,f,sh);
+    }).catch(function(){
+      if(_tries<3){setTimeout(fetchDay,900*_tries);return}
+      dayReportFail('مش قادر أجيب بيانات اليوم من السيرفر — التقرير ما اطبعش.',bid,day);
+    });
+  }
+  fetchDay();
+}
+function dayReportFail(msg,bid,day){
+  try{closeModal()}catch(e){}
+  try{var old=document.getElementById('dayFail');if(old&&old.parentNode)old.parentNode.removeChild(old)}catch(e){}
+  var ov=document.createElement('div');ov.id='dayFail';
+  ov.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML='<div style="background:#fff;border-radius:14px;max-width:420px;padding:18px;text-align:center;direction:rtl;font:600 15px system-ui">'
+    +'<div style="font-size:17px;font-weight:800;margin-bottom:8px">التقرير ما اطبعش</div>'
+    +'<div style="font-weight:500;color:#7a3b3b;margin-bottom:14px">'+esc(msg)+'</div>'
+    +'<button id="dfRetry" type="button" style="margin-left:8px;padding:10px 16px;border-radius:10px;border:0;background:#8a2b2b;color:#fff;font-weight:800">إعادة المحاولة</button>'
+    +'<button id="dfClose" type="button" style="padding:10px 16px;border-radius:10px;border:1px solid #ccc;background:#fff;font-weight:800">قفل</button></div>';
+  try{document.body.appendChild(ov)}catch(e){}
+  var rb=document.getElementById('dfClose');if(rb)rb.onclick=function(){try{ov.parentNode.removeChild(ov)}catch(e){}};
+  var rt=document.getElementById('dfRetry');if(rt)rt.onclick=function(){try{ov.parentNode.removeChild(ov)}catch(e){};printDayReport({day:day},0,bid)};
+}
+function reprintDayReport(){
+  var bid=(S.prof&&S.prof.branch_id)||'';
+  var day=bizDay();
+  toastMsg('بجيب أرقام اليوم المحفوظة...');
+  api('/rest/v1/pos_day_closes?branch_id=eq.'+bid+'&day=eq.'+day+'&select=*').then(function(rows){
+    var r=(rows||[])[0];
+    if(!r){toastMsg('مفيش أرقام محفوظة لليوم ده');return}
+    if(String(r.status||'')!=='closed'){toastMsg('اليوم ده مش مقفول — اطبع التقرير من شاشة الإقفال');return}
+    var gross=Number(r.total_sales||0)+Number(r.refunds||0);
+    var bym={};
+    if(Number(r.cash_sales||0))bym.cash=Number(r.cash_sales||0);
+    if(Number(r.card_sales||0))bym.card=Number(r.card_sales||0);
+    if(Number(r.wallet_sales||0))bym.wallet=Number(r.wallet_sales||0);
+    var rr=[{t:'hr'},{t:'c',a:'تقرير محفوظ · يوم '+r.day,sz:24,b:1},
+      {t:'lr',a:'عدد الطلبات',l:String(Number(r.orders_count||0)),sz:22},
+      {t:'lr',a:'إجمالي المبيعات (قبل المرتجع)',l:nf(gross)+' ج.م',sz:24,b:1},
+      {t:'lr',a:'إجمالي المرتجعات',l:nf(Number(r.refunds||0))+' ج.م',sz:22},
+      {t:'lr',a:'صافي اليوم',l:nf(Number(r.total_sales||0))+' ج.م',sz:24,b:1},
+      {t:'c',a:'طرق الدفع',sz:20,b:1}];
+    methodLines(bym,20).forEach(function(x){rr.push(x)});
+    var tot={byMethod:bym,orders_count:Number(r.orders_count||0),gross:gross,refunds_count:0,refunds_total:Number(r.refunds||0),net:Number(r.total_sales||0),cash:Number(r.cash_sales||0),canceled_count:0,canceled_total:0};
+    doPrintDayReport({day:r.day},0,[{rows:rr}],tot);
+  }).catch(function(){toastMsg('مش قادر أجيب الأرقام المحفوظة — جرّب تاني')});
 }
 function doPrintDayReport(d,extra,blocks,dayTot){var _bid=(S.prof&&S.prof.branch_id)||'',_day=(d&&d.day)||cairoDay(new Date());function _draw(){var cv=rcCanvas(dayRows(d,extra,blocks,dayTot)),ip=printerIp();
   if((1)){
