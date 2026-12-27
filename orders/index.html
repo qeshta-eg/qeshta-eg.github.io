@@ -875,7 +875,11 @@ body.standalone .no-standalone{display:none!important}
 .bkph img{width:100%;height:100%;object-fit:cover;display:block}
 </style>
 <style>[data-unified-view][hidden],#unified-home[hidden],#unified-viewbar[hidden],.unified-open #rejbox{display:none!important}#unified-home h1{font-size:23px;margin:14px 0 4px}#unified-home p{margin:0 0 10px;color:var(--muted);font-size:14px}#unified-groups,#unified-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}#unified-groups button,#unified-tiles button,#unified-back{min-height:44px;border-radius:10px;background:white;border:1px solid var(--line);color:var(--teal);font:inherit;font-size:14px;font-weight:700;padding:6px 10px;cursor:pointer}#unified-groups button[aria-pressed=true]{background:var(--teal);color:white}#unified-tiles button{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:7px;text-align:start}#unified-back{margin-bottom:10px}#unified-viewbar{position:sticky;top:54px;z-index:4;background:var(--bg,#e8f6f6)}@media(min-width:700px){#unified-groups,#unified-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
-</style><style>#unified-pos{min-width:0}#unified-pos .scroll{overflow:auto;border-radius:12px}#unified-pos .scroll table{min-width:max-content}#unified-pos .scroll td,#unified-pos .scroll th{white-space:nowrap}#unified-pos .dayb{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}#unified-pos .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}#unified-pos .kpi{background:white;border:1px solid var(--line);padding:12px;border-radius:12px}#unified-pos .kpi small,#unified-pos .kpi b{display:block}#unified-pos .pill{border-radius:99px;padding:2px 8px;background:#eee}#unified-pos .pill.o{background:#e2f4e9;color:#13552f}#unified-pos .card{padding:12px}#unified-pos input:not([type=checkbox]),#unified-pos select{max-width:100%;min-height:44px}#unified-pos label{display:block;margin:9px 0 4px}#unified-pos button{min-height:44px;cursor:pointer}#unified-pos .cb{display:flex;gap:8px;align-items:center}</style></head>
+</style><style>#unified-pos{min-width:0}#unified-pos .scroll{overflow:auto;border-radius:12px}#unified-pos .scroll table{min-width:max-content}#unified-pos .scroll td,#unified-pos .scroll th{white-space:nowrap}#unified-pos .dayb{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}#unified-pos .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}#unified-pos .kpi{background:white;border:1px solid var(--line);padding:12px;border-radius:12px}#unified-pos .kpi small,#unified-pos .kpi b{display:block}#unified-pos .pill{border-radius:99px;padding:2px 8px;background:#eee}#unified-pos .pill.o{background:#e2f4e9;color:#13552f}#unified-pos .card{padding:12px}#unified-pos input:not([type=checkbox]),#unified-pos select{max-width:100%;min-height:44px}#unified-pos label{display:block;margin:9px 0 4px}#unified-pos button{min-height:44px;cursor:pointer}#unified-pos .cb{display:flex;gap:8px;align-items:center}</style><style id="scroll-fix">/* إصلاح السكرول: أي قفل سكرول قديم مايمنعش تمرير الصفحة */
+html,body{overflow-y:auto!important;height:auto!important}
+.wrap{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+@media(max-width:1100px){#unified-pos .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}}
+</style></head>
 <body>
 
 <script>window.qeshtaOwnerSession=(function(){
@@ -920,7 +924,7 @@ body.standalone .no-standalone{display:none!important}
 <div id="app" class="hide">
   <header class="bar"><div class="in">
     <img src="icon-192.png" alt="">
-    <div class="t"><b>لوحة تحكم قشطة</b><span id="upd">—</span></div>
+    <div class="t"><b>لوحة تحكم قشطة</b><span id="upd">—</span><span id="qshbuild" style="font-size:10.5px;opacity:.65;direction:ltr;display:block">build 2026-12-27.2140</span></div>
     <button class="x" id="tomenu" style="background:var(--gold);color:#082a2b">المنيو</button>
     <button class="x" id="out">خروج</button>
   </div></header>
@@ -1216,6 +1220,7 @@ window.PhotoKit = (function(){
   }
 
   function close(){
+    document.documentElement.style.overflow = "";
     if (!ov) return;
     ov.hidden = true;
     imgEl.removeAttribute("src");
@@ -1529,6 +1534,7 @@ function unifiedTiles(){var groups=$('#unified-groups'),tiles=$('#unified-tiles'
  tiles.replaceChildren(...unifiedGroups[unifiedGroup][1].map(function(pair){var b=document.createElement('button');b.type='button';b.textContent=pair[1];b.dataset.view=pair[0];var a=document.createElement('span');a.setAttribute('aria-hidden','true');a.textContent='‹';b.append(a);b.onclick=function(){if(pair[2]){window.open(pair[2],'_blank','noopener');return}location.hash=pair[0]==='menu'?'menu':'s='+pair[0]};return b}));
 }
 function applyHash(){
+ try{document.documentElement.style.overflow="";document.body.style.overflow="";}catch(e){}
  var HIDDEN=['bset','cart','drivers','driver-ratings','puzzle','branch-data','notifications','attendance','visits','social','visits-total','customers','value','avg','top-count','top-value','detail','report','day','numbers-help'];var key=hashParams().s||'', valid=unifiedGroups.findIndex(function(g){return g[1].some(function(t){return t[0]===key})});if(valid<0&&HIDDEN.indexOf(key)>=0){valid=0}
  if(valid<0||key==='menu')key='';else unifiedGroup=valid;
  if(key!==unifiedSelected&&token){unifiedSelected=key;if(key==='bookings7')bkoPanel(7);if(typeof window.qeshtaPOSView==='function')window.qeshtaPOSView(key.indexOf('pos-')===0?key.slice(4):null);if(key==='notifications'&&window.__pushRefresh)window.__pushRefresh()}
