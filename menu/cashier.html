@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4631">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-26.4632">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -4353,6 +4353,7 @@ else{try{save(null)}catch(e){}show(false)}
   var SK='qeshta.pos.session.cashier.v1';
   var COL=['#7fd6d9','#40adb3','#e8a33d','#b39ddb','#ef9a9a','#a5d6a7','#bcaaa4','#90caf9'];
   var BOX=document.getElementById('qShare');
+  function bizDay(d){return new Date(d.getTime()-9*3600e3+2*3600e3).toISOString().slice(0,10)}
   if(!BOX)return;
   var LAST={day:[],week:[],month:[],me:''};
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -4459,9 +4460,9 @@ else{try{save(null)}catch(e){}show(false)}
   function load(){
     var s=sess();
     if(!s||!s.access_token){BOX.classList.add('hide');return}
-    var t=new Date(),to=cairoDay(t);
+    var t=new Date(),to=bizDay(t);
     var d1=new Date(t.getTime()-6*864e5);
-    var wk=cairoDay(d1);
+    var wk=bizDay(d1);
     var mo=to.slice(0,8)+'01';
     var H={apikey:K,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'};
     var rpc=function(a,b){
@@ -4488,7 +4489,7 @@ else{try{save(null)}catch(e){}show(false)}
       LAST.day=addZeros(res[0]||[]);LAST.week=addZeros(res[1]||[]);LAST.month=addZeros(res[2]||[]);
       LAST.me=(res[3]&&res[3][0]&&res[3][0].branches)?res[3][0].branches.name_ar:'';
       paintStrip();
-    }).catch(function(){BOX.classList.add('hide')});
+    }).catch(function(){BOX.classList.remove('hide');BOX.innerHTML='<span class="qempty">الترتيب مش متاح دلوقتي — بيحاول تاني</span>'});
   }
   if((location.hash||'')==='#race'){setTimeout(function(){if((location.hash||'')==='#race')openPage()},1200)}
   document.addEventListener('click',function(e){
