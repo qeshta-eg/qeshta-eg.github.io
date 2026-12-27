@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-27.4640">
+<meta charset="utf-8"><meta name="qsh-build" content="2026-12-27.4641">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-27.4640';
+var QSH_BUILD='2026-12-27.4641';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -3139,7 +3139,7 @@ function dayBlock(title,sub,st){
   var r=[{t:'hr'},{t:'c',a:title,sz:24,b:1}];
   if(sub)r.push({t:'lr',a:'الكاشير',l:sub,sz:22});
   r.push({t:'lr',a:'عدد الطلبات',l:String(st.orders_count),sz:22});
-  r.push({t:'lr',a:'إجمالي الشفت (قبل المرتجع)',l:nf(st.gross)+' ج.م',sz:24,b:1});
+  r.push({t:'lr',a:'إجمالي الشفت',l:nf(st.gross)+' ج.م',sz:24,b:1});
   r.push({t:'lr',a:'مرتجع',l:String(st.refunds_count)+' — '+nf(st.refunds_total)+' ج.م',sz:22});
   r.push({t:'lr',a:'ملغي',l:String(st.canceled_count)+' — '+nf(st.canceled_total)+' ج.م',sz:22});
   r.push({t:'lr',a:'صافي الشفت',l:nf(st.net)+' ج.م',sz:24,b:1});
@@ -3156,7 +3156,7 @@ function dayRows(d,extra,blocks,dayTot){
   (blocks||[]).forEach(function(b){b.rows.forEach(function(x){rows.push(x)})});
   rows.push({t:'hr'},{t:'c',a:'إجمالي اليوم',sz:26,b:1});
   rows.push({t:'lr',a:'عدد الطلبات',l:String(dayTot.orders_count),sz:22});
-  rows.push({t:'lr',a:'إجمالي المبيعات (قبل المرتجع)',l:nf(dayTot.gross)+' ج.م',sz:24,b:1});
+  rows.push({t:'lr',a:'إجمالي المبيعات',l:nf(dayTot.gross)+' ج.م',sz:24,b:1});
   rows.push({t:'lr',a:'إجمالي المرتجعات',l:String(dayTot.refunds_count)+' — '+nf(dayTot.refunds_total)+' ج.م',sz:22});
   rows.push({t:'lr',a:'إجمالي الملغي',l:String(dayTot.canceled_count)+' — '+nf(dayTot.canceled_total)+' ج.م',sz:22});
   rows.push({t:'lr',a:'أكواد الخصم',l:String((window.__qshCodes&&window.__qshCodes.codes)||0)+' — '+nf((window.__qshCodes&&window.__qshCodes.amount)||0)+' ج.م',sz:22});
@@ -3239,7 +3239,7 @@ function reprintDayReport(){
     if(Number(r.wallet_sales||0))bym.wallet=Number(r.wallet_sales||0);
     var rr=[{t:'hr'},{t:'c',a:'تقرير محفوظ · يوم '+r.day,sz:24,b:1},
       {t:'lr',a:'عدد الطلبات',l:String(Number(r.orders_count||0)),sz:22},
-      {t:'lr',a:'إجمالي المبيعات (قبل المرتجع)',l:nf(gross)+' ج.م',sz:24,b:1},
+      {t:'lr',a:'إجمالي المبيعات',l:nf(gross)+' ج.م',sz:24,b:1},
       {t:'lr',a:'إجمالي المرتجعات',l:nf(Number(r.refunds||0))+' ج.م',sz:22},
       {t:'lr',a:'صافي اليوم',l:nf(Number(r.total_sales||0))+' ج.م',sz:24,b:1},
       {t:'c',a:'طرق الدفع',sz:20,b:1}];
