@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-28.4677";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-28.4678";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -3852,10 +3852,10 @@ function rcDraw(){
         flavorSel('data-bflavor',(base&&base.flavor)||'',FLL)+
         '</div>'+
       '</div>'+
-      '<div data-fls style="flex:2 1 340px;display:flex;flex-wrap:wrap;gap:6px">';
+      '<div data-fls style="display:contents">';
     fls.forEach(function(r){
       var fname=r.stock_id||sByName[String(r.name||'')]||'';
-      h+='<div data-fl data-flv="'+esc(r.flavor||'')+'" style="flex:1 1 250px;min-width:230px;border:1.5px solid #ded0f2;background:#faf7ff;border-radius:12px;padding:8px 10px">'+
+      h+='<div data-fl data-flv="'+esc(r.flavor||'')+'" style="flex:1 1 240px;min-width:200px;border:1.5px solid #ded0f2;background:#faf7ff;border-radius:12px;padding:8px 10px">'+
         '<div style="font-size:11px;font-weight:800;color:#6b4ea8;margin:0 0 6px">الفليفر: <b>'+esc(r.flavor||'كل الطعمات')+'</b></div>'+
         '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">'+stockSel(fname,'data-flstock')+
         '<input data-flqty type="number" step="'+stepOf(r.unit)+'" min="0" dir="ltr" value="'+esc(r.qty||'')+'" style="width:64px;min-width:64px;padding:5px;text-align:center;font-family:inherit;font-size:12px;border:1.5px solid #cfe3e1;border-radius:8px">'+
@@ -3863,7 +3863,7 @@ function rcDraw(){
         '<button type="button" class="mini" data-flrm="1" style="padding:4px 8px">×</button></div></div>';
     });
     h+='</div>'+
-      '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">'+
+      '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:0 0 auto">'+
       '<button type="button" class="mini" data-addfl="1" style="padding:5px 9px;font-size:12px">+ فليفر</button>'+
       '<button type="button" class="mini" data-save="1" style="padding:5px 10px;font-size:12px;border-color:#0a7a3d;color:#0a7a3d;font-weight:800">حفظ</button>'+
       '</div></div></div>';
@@ -3923,7 +3923,7 @@ function rcDraw(){
     var itemId=row.getAttribute('data-item');
     var it=RC.items.filter(function(x){return x.id===itemId})[0]||{};
     var d=document.createElement('div');d.setAttribute('data-fl','1');
-    d.style.cssText='flex:1 1 250px;min-width:230px;border:1.5px solid #ded0f2;background:#faf7ff;border-radius:12px;padding:8px 10px';
+    d.style.cssText='flex:1 1 240px;min-width:200px;border:1.5px solid #ded0f2;background:#faf7ff;border-radius:12px;padding:8px 10px';
     var fctx=(row.querySelector('[data-fl][data-flv]')||{getAttribute:function(){return ''}}).getAttribute('data-flv')||((it&&it.flavors&&it.flavors.length===1)?it.flavors[0]:'');
     d.setAttribute('data-flv',fctx);
     d.innerHTML='<div style="font-size:11px;font-weight:800;color:#6b4ea8;margin:0 0 6px">الفليفر: <b>'+esc(fctx||'كل الطعمات')+'</b></div>'+
