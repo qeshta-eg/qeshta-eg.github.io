@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-28.4671";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-28.4673";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -3461,7 +3461,8 @@ function loadStock(){
     STOCK_ROWS=(r[0]||[]).slice();STOCK_BRS=(r[1]||[]).slice();STK_STATE=r[2]||null;try{if(!STK_BRANCH)STK_BRANCH=sessionStorage.getItem('qsh.stk.br.v1')||null}catch(e){};drawStock();
   }).catch(function(e){body('<h2 style="margin-top:0">المخزون</h2><div class="err">'+esc(arErr(e))+'</div>')});
 }
-var STOCK_UNITS=[['kilo','كيلو'],['piece','قطعة'],['saj','صاج'],['bag','كيس'],['tray','برنيكة'],['bucket','جردل'],['bottle','إزازة']];
+var STOCK_UNITS=[['kilo','كيلو'],['g','جرام'],['piece','قطعة'],['saj','صاج'],['bag','كيس'],['tray','برنيكة'],['bucket','جردل'],['bottle','إزازة']];
+function unitOpts(cur){var list=STOCK_UNITS.slice(),has=false;list.forEach(function(u){if(u[0]===cur)has=true});if(cur&&!has)list.push([cur,stockUnitAr(cur)]);return list.map(function(u){return '<option value="'+u[0]+'"'+(cur===u[0]?' selected':'')+'>'+u[1]+'</option>'}).join('')}
 function stockUnitAr(u){var m={kilo:'كيلو',kg:'كيلو',g:'جرام',piece:'قطعة',saj:'صاج',bag:'كيس',tray:'برنيكة',bucket:'جردل',bottle:'إزازة'};return m[u]||u||'—'}
 function stkBranchRows(){return (STOCK_ROWS||[]).filter(function(x){return String(x.branch_id||'')===String(STK_BRANCH||'')})}
 function stkBranchName(){
@@ -3533,9 +3534,7 @@ function drawStock(){
       h+='</table></div>';
     });
   }
-  h+='<div class="card" style="margin-top:16px"><h2 style="margin-top:0">منيو رز بلبن</h2><div class="note">دوس على القسم الفرعي يفتح أصنافه.</div><div id="mnuTree"><div class="note">بيحمّل…</div></div></div>';
   body(h);
-  loadMenuTree();
   if($('stkBrChange'))$('stkBrChange').onclick=function(){STK_BRANCH=null;try{sessionStorage.removeItem('qsh.stk.br.v1')}catch(e){};STK_SUB=null;viewInventory()};
   if($('stkBrBack'))$('stkBrBack').onclick=function(){STK_BRANCH=null;try{sessionStorage.removeItem('qsh.stk.br.v1')}catch(e){};STK_SUB=null;viewInventory()};
   if($('sAdd'))$('sAdd').onclick=function(){stockForm(null)};
@@ -4167,7 +4166,7 @@ function stockForm(id){
   var h='<h2 style="margin-top:0">'+(it?'تعديل: '+esc(it.name):'إضافة صنف مخزون')+'</h2>'+
     ((S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')&&!it)?('<label>الفرع</label><select id="sB">'+STOCK_BRS.map(function(b){return '<option value="'+b.id+'">'+esc(b.name_ar)+'</option>'}).join('')+'</select>'):'')+
     '<label>اسم الصنف</label><input id="sN" value="'+esc(it?it.name:'')+'" placeholder="مثال: كنافة / سمن / بسبوسة">'+
-    '<label>الوحدة</label><select id="sU">'+STOCK_UNITS.map(function(u){return '<option value="'+u[0]+'"'+(((it&&it.unit===u[0])||(!it&&u[0]==='piece'))?' selected':'')+'>'+u[1]+'</option>'}).join('')+'</select>'+
+    '<label>الوحدة</label><select id="sU">'+unitOpts((it&&it.unit)||'piece')+'</select>'+
     '<label>الكمية الحالية</label><input id="sQ" type="number" inputmode="decimal" min="0" step="0.25" dir="ltr" value="'+esc(it?nf(it.qty):'0')+'">'+
     '<label>حد التنبيه</label><input id="sM" type="number" inputmode="decimal" min="0" step="0.25" dir="ltr" value="'+esc(it?nf(it.min_qty):'0')+'">'+
     '<label>الحالة</label><select id="sSt"><option value=""'+((it&&it.manual_state)?'':' selected')+'>تلقائي (من الكمية)</option><option value="ok"'+((it&&it.manual_state==='ok')?' selected':'')+'>تمام</option><option value="out"'+((it&&it.manual_state==='out')?' selected':'')+'>نفذ</option></select>'+
