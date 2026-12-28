@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-29.4698";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-29.4699";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -614,11 +614,19 @@ function start(){
     var ht=hashTab();
     if(!ht){try{ht=localStorage.getItem('qeshta.tab')||''}catch(e){}}
     if(ht){var mgr0=(p.role==='owner'||p.role==='admin');
-      if(mgr0?(ht==='account'||!!TABPERM[ht]):(['sale','shift','call'].indexOf(ht)>-1))S.tab=ht}
-    var htWant=ht;Promise.all([loadPerms(),loadCloseFlag(),loadScope()]).then(function(){try{if(htWant&&navOk(htWant))S.tab=htWant}catch(e){};try{applyInvHash()}catch(e){};try{ccLoadGroups()}catch(e){};initSync();show(true);render();afterRefreshToast()}).catch(function(){show(true);render();afterRefreshToast()});
+      var _al=(p.role==='callcenter')?['sale','call']:['sale','shift','call'];
+      if(mgr0?(ht==='account'||!!TABPERM[ht]):(_al.indexOf(ht)>-1))S.tab=ht}
+    var htWant=ht;Promise.all([loadPerms(),loadCloseFlag(),loadScope()]).then(function(){try{if(htWant&&navOk(htWant))S.tab=htWant}catch(e){};try{ccNoShiftTab()}catch(e){};try{applyInvHash()}catch(e){};try{ccLoadGroups()}catch(e){};initSync();show(true);render();afterRefreshToast()}).catch(function(){show(true);render();afterRefreshToast()});
   });
 }
 function isMgr(){return S.prof&&(S.prof.role==='owner'||S.prof.role==='admin')}
+/* الكول سنتر مالوش شيفت: الدور كول سنتر مايفتحش على الشيفت أبدًا، والشيفت بيتطلب بس لو دخل شاشة البيع */
+function ccNoShift(){return !!(S.prof&&S.prof.role==='callcenter')}
+function ccNoShiftTab(){
+  if(!ccNoShift())return;
+  if(S.tab==='shift'){S.tab='call';return}
+  if(S.tab!=='call'&&!can('cashier'))S.tab='call';
+}
 
 function render(){
   var p=S.prof,h='';
@@ -634,7 +642,7 @@ function render(){
   }
   var tabs=[];
   if(p.role==='cashier'){tabs.push(['sale','البيع']);tabs.push(['shift','الشيفت'])}
-  if(p.role==='callcenter'){tabs.push(['call','الكول سنتر']);tabs.push(['shift','الشيفت'])}
+  if(p.role==='callcenter'){tabs.push(['call','الكول سنتر']);if(can('cashier'))tabs.push(['shift','الشيفت'])}
   if(isMgr()){tabs.push(['reports','التقارير']);}
   if(p.role==='owner')tabs.push(['users','المستخدمين']);
   if(tabs.length>1){h+='<div class="tabs">'+tabs.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'</div>'}
@@ -2641,6 +2649,7 @@ function sendCall(brs){
 
 /* ---------- shift (cashier) ---------- */
 function viewShift(){
+  if(ccNoShift()&&!can('cashier')){S.tab='call';render();return}
   if(!S.prof.branch_id){body('<div class="err">الكاشير ده مش مربوط بفرع. كلم المدير.</div>');return}
   api('/rest/v1/shift_summary?cashier_id=eq.'+S.prof.id+'&status=eq.open&select=*').then(function(r){
     var s=r&&r[0];
