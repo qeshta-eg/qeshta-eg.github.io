@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-26.4661";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-28.4662";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -4305,6 +4305,26 @@ function dailyItems(day,bid){
   if(bid)u+='&orders.branch_id=eq.'+bid;
   return api(u).then(function(rs){return rs||[]});
 }
+var FLAVNAMES=null;
+function ensureFlavours(){
+  if(FLAVNAMES)return Promise.resolve(FLAVNAMES);
+  return api('/rest/v1/items?select=name_ar,group_id&limit=5000').then(function(rs){
+    var seen={},cnt={};
+    (rs||[]).forEach(function(i){var n=i.name_ar||'';if(!n)return;if(!seen[n]){seen[n]={};cnt[n]=0}
+      if(!seen[n][i.group_id]){seen[n][i.group_id]=1;cnt[n]++}});
+    FLAVNAMES={};
+    Object.keys(cnt).forEach(function(n){if(cnt[n]>1)FLAVNAMES[n]=1});
+    return FLAVNAMES;
+  }).catch(function(){FLAVNAMES={};return FLAVNAMES});
+}
+function itemLabel(x){
+  var cat=(x.items&&x.items.name_ar)||x.name_ar||'—';
+  var grp=(x.items&&x.items.groups&&x.items.groups.name_ar)||'';
+  if(!grp)return cat;
+  if(cat.indexOf(grp)>=0)return cat;
+  if(FLAVNAMES&&FLAVNAMES[cat])return grp+' — '+cat;
+  return cat;
+}
 function dailyCsvLines(day,br,by,T,its){
   var q=function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   var nm={},per={};
@@ -4312,8 +4332,9 @@ function dailyCsvLines(day,br,by,T,its){
   (its||[]).forEach(function(x){
     var bn=nm[(x.orders&&x.orders.branch_id)||'']||'فرع غير معروف';
     if(!per[bn])per[bn]={};
-    var k=(x.name_ar||'—')+'|'+(x.unit||'piece');
-    if(!per[bn][k])per[bn][k]={name:x.name_ar||'—',unit:x.unit||'piece',qty:0,amt:0};
+    var lbl=itemLabel(x);
+    var k=lbl+'|'+(x.unit||'piece');
+    if(!per[bn][k])per[bn][k]={name:lbl,unit:x.unit||'piece',qty:0,amt:0};
     per[bn][k].qty+=Number(x.qty||0);per[bn][k].amt+=Number(x.line_total||0);
   });
   var L=[];
@@ -4345,8 +4366,9 @@ function dailySheetRows(day,br,by,T,its){
   (its||[]).forEach(function(x){
     var bn=nm[(x.orders&&x.orders.branch_id)||'']||'فرع غير معروف';
     if(!per[bn])per[bn]={};
-    var k=(x.name_ar||'—')+'|'+(x.unit||'piece');
-    if(!per[bn][k])per[bn][k]={name:x.name_ar||'—',unit:x.unit||'piece',qty:0,amt:0};
+    var lbl=itemLabel(x);
+    var k=lbl+'|'+(x.unit||'piece');
+    if(!per[bn][k])per[bn][k]={name:lbl,unit:x.unit||'piece',qty:0,amt:0};
     per[bn][k].qty+=Number(x.qty||0);per[bn][k].amt+=Number(x.line_total||0);
   });
   var C=function(v,st){return {v:v,s:st||0}};
@@ -4378,7 +4400,7 @@ function dailySheetRows(day,br,by,T,its){
 function viewDaily(){
   if(!DAY)DAY=cairoDay(new Date());
   if(!DAYTO||DAYTO<DAY)DAYTO=DAY;
-  Promise.all([api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order'),api('/rest/v1/branch_daily?day=gte.'+DAY+'&day=lte.'+DAYTO+'&select=*')]).then(function(r){
+  Promise.all([api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order'),api('/rest/v1/branch_daily?day=gte.'+DAY+'&day=lte.'+DAYTO+'&select=*'),ensureFlavours()]).then(function(r){
     var br=r[0]||[],rows=r[1]||[],by={};rows.forEach(function(x){var o=by[x.branch]||(by[x.branch]={orders_count:0,total_sales:0,cash_sales:0,card_sales:0,wallet_sales:0,discounts:0});o.orders_count+=+x.orders_count||0;o.total_sales+=+x.total_sales||0;o.cash_sales+=+x.cash_sales||0;o.card_sales+=+x.card_sales||0;o.wallet_sales+=+x.wallet_sales||0;o.discounts+=+x.discounts||0});
     if(DAYBR)br=br.filter(function(b){return b.id===DAYBR});
     var T={o:0,t:0,c:0,k:0,w:0,d:0};
@@ -4387,7 +4409,7 @@ function viewDaily(){
     br.forEach(function(b){var x=by[b.name_ar]||{};T.o+=+x.orders_count||0;T.t+=+x.total_sales||0;T.c+=+x.cash_sales||0;T.k+=+x.card_sales||0;T.w+=+x.wallet_sales||0;T.d+=+x.discounts||0;
       h+='<tr><td>'+esc(b.name_ar)+'</td><td>'+nf(x.orders_count)+'</td><td><b>'+money(x.total_sales)+'</b></td><td>'+money(x.cash_sales)+'</td><td>'+money(x.card_sales)+'</td><td>'+money(x.wallet_sales)+'</td><td>'+money(x.discounts)+'</td></tr>'});
     h+='<tr class="tot"><td>الإجمالي</td><td>'+nf(T.o)+'</td><td>'+money(T.t)+'</td><td>'+money(T.c)+'</td><td>'+money(T.k)+'</td><td>'+money(T.w)+'</td><td>'+money(T.d)+'</td></tr></table></div>';
-    h+='<div class="note" style="margin:6px 0 0">«الإجمالي» = كاش + إنستاباي + محفظة. «الطلبات» = عدد الأوردرات. والتفصيل تحت بيقسّم نفس المبلغ على الأصناف (القسم — الصنف).</div>';
+    h+='<div class="note" style="margin:6px 0 0">«الإجمالي» = كاش + إنستاباي + محفظة. «الطلبات» = عدد الأوردرات. والتفصيل تحت بيقسّم نفس المبلغ على الأصناف (الصنف — الفليفر).</div>';
     h+='<h2 style="margin-top:22px">الأصناف المباعة في الفترة</h2><div class="note">لكل فرع: الصنف، الكمية، ومبلغه — مرتب من الأعلى مبيعاً.</div><div id="dIts" class="note">جاري التحميل...</div>';
     body(h);
     (function(){
@@ -4398,7 +4420,7 @@ function viewDaily(){
         (its||[]).forEach(function(x){
           var bn=nm[(x.orders&&x.orders.branch_id)||'']||'فرع غير معروف';
           per[bn]=per[bn]||{};
-          var nmx=((x.items&&x.items.groups&&x.items.groups.name_ar)?x.items.groups.name_ar+' — ':'')+(x.name_ar||'—');
+          var nmx=itemLabel(x);
           var k=nmx+'|'+(x.unit||'piece');
           if(!per[bn][k])per[bn][k]={name:nmx,unit:x.unit||'piece',qty:0,amt:0};
           per[bn][k].qty+=Number(x.qty||0);per[bn][k].amt+=Number(x.line_total||0);
@@ -4427,7 +4449,7 @@ function viewDaily(){
     $('dP').onclick=function(){go(cairoDay(new Date(new Date(DAY+'T12:00:00Z').getTime()-864e5)))};
     if($('dX'))$('dX').onclick=function(){
       var btn=this;btn.disabled=true;btn.textContent='بيجهز...';
-      dailyItemsRange(DAY,DAYTO,DAYBR||null).then(function(its){
+      ensureFlavours().then(function(){return dailyItemsRange(DAY,DAYTO,DAYBR||null)}).then(function(its){
         var dl=function(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()};
         try{
           var sh=dailySheetRows(DAY+(DAYTO&&DAYTO!==DAY?(' ← '+DAYTO):''),br,by,T,its);

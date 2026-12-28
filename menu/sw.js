@@ -1,5 +1,5 @@
 // Cache version changes with every publish (BUILD is the hash of app.html, the POS page that changes most).
-const BUILD='bd66724482'  ;
+const BUILD='9365fc1867'  ;
 const CACHE='menu-'+BUILD;
 const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{
