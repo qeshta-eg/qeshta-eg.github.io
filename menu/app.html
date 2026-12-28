@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-28.4683";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-28.4684";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -4127,7 +4127,19 @@ function convQty(q,from,to){
   if(a==='g'&&b==='kg')return q/1000;
   return q;
 }
-function stockMoves(){
+function mvBrGet(){
+  try{var v=sessionStorage.getItem('qsh.stk.mvbr.v1');return v===null?null:v}catch(e){return null}
+}
+function mvBrSet(v){try{sessionStorage.setItem('qsh.stk.mvbr.v1',v)}catch(e){}}
+function mvBranchBar(){
+  var isOwn=S.prof&&(S.prof.role==='owner'||S.prof.role==='admin');
+  if(!isOwn)return '';
+  var cur=mvBrGet(); if(cur===null)cur=STK_BRANCH||'';
+  var opts='<option value=""'+(cur===''?' selected':'')+'>كل الفروع</option>'+
+    (STOCK_BRS||[]).map(function(b){return '<option value="'+esc(b.id)+'"'+(String(cur)===String(b.id)?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join('');
+  return '<div class="bg2" style="margin:0 0 10px"><div><label>الفرع</label><select id="mvBr">'+opts+'</select></div></div>';
+}
+function mvPage(mode){
   var per=window.__mvPer||'day';
   var q=window.__mvQ||'';
   var cf=window.__mvFrom||'', ct=window.__mvTo||'';
@@ -4136,48 +4148,63 @@ function stockMoves(){
   else if(per==='month'){from.setDate(from.getDate()-30);from.setHours(0,0,0,0)}
   else if(per==='custom'){from=cf?new Date(cf+'T00:00:00'):null;to=ct?new Date(ct+'T23:59:59'):now}
   else {from.setHours(0,0,0,0)}
-  var h='<h2 style="margin-top:0">حركة المخزون</h2>'+
-    '<div class="note">لكل خامة: رصيد أول الفترة، الداخل، المصروف، والرصيد الحالي. وتحت كل خامة حركاتها بالتفصيل.</div>'+
+  var isUse=(mode==='use');
+  var h='<h2 style="margin-top:0">'+(isUse?'تقرير الاستهلاك':'حركة المخزون')+'</h2>'+
+    '<div class="note">'+(isUse
+      ?'ده نتيجة محسوبة: كام خامة دخلت، وكام اتصرفت أو اتباعت في الفترة، وكام الفرق المتبقي. مش جرد — الجرد إنك تعدّ وتكتب الرصيد الحقيقي بنفسك من شاشة المخزون.'
+      :'ده سجل الحركة: كل خامة برصيد أول الفترة، والداخل، والمصروف، والرصيد الحالي، وتحت كل خامة حركاتها بالتفصيل. الجرد نفسه بتعمله من شاشة المخزون لما تكتب الرصيد الحقيقي.')+'</div>'+
+    mvBranchBar()+
     '<div class="smtabs">'+[['day','النهاردة'],['week','آخر 7 أيام'],['month','آخر 30 يوم'],['custom','مخصص']].map(function(x){return '<button type="button" class="smtab'+(per===x[0]?' on':'')+'" data-mvper="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
     (per==='custom'?'<div class="bg2" style="margin:0 0 10px"><div><label>من تاريخ</label><input id="mvFrom" type="date" value="'+esc(cf)+'"></div><div><label>إلى تاريخ</label><input id="mvTo" type="date" value="'+esc(ct)+'"></div></div>':'')+
     '<div style="position:sticky;top:0;z-index:6;background:#fff;padding:6px 0 10px"><input id="mvFind" value="'+esc(q)+'" placeholder="ابحث باسم الخامة" style="width:100%;max-width:420px;padding:10px 12px;font-family:inherit;font-size:14px;border:1.5px solid #cfe3e1;border-radius:12px"></div>'+
     '<div id="mvBox"><div class="note">بيحمّل…</div></div>';
   body(stockBack(h));
   if($('stkBack'))$('stkBack').onclick=viewInventory;
-  Array.prototype.forEach.call(document.querySelectorAll('[data-mvper]'),function(b){b.onclick=function(){window.__mvPer=b.getAttribute('data-mvper');stockMoves()}});
-  if($('mvFind'))$('mvFind').oninput=function(){window.__mvQ=this.value;mvDraw()};
-  if($('mvFrom'))$('mvFrom').onchange=function(){window.__mvFrom=this.value;stockMoves()};
-  if($('mvTo'))$('mvTo').onchange=function(){window.__mvTo=this.value;stockMoves()};
-  var kAr={sale:'بيعة',in:'إضافة / جرد',out:'صرف / تعديل',waste:'تالف',count:'جرد',adjust:'تعديل'};
-  api('/rest/v1/rpc/pos_stock_moves_report',{method:'POST',body:{p_branch:STK_BRANCH,p_from:(from?from.toISOString():null),p_to:to.toISOString()}}).catch(function(){return null}).then(function(items){
+  if($('mvBr'))$('mvBr').onchange=function(){mvBrSet(this.value);mvPage(mode)};
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mvper]'),function(b){b.onclick=function(){window.__mvPer=b.getAttribute('data-mvper');mvPage(mode)}});
+  if($('mvFind'))$('mvFind').oninput=function(){window.__mvQ=this.value;mvDraw(mode)};
+  if($('mvFrom'))$('mvFrom').onchange=function(){window.__mvFrom=this.value;mvPage(mode)};
+  if($('mvTo'))$('mvTo').onchange=function(){window.__mvTo=this.value;mvPage(mode)};
+  var cur=mvBrGet(); if(cur===null)cur=STK_BRANCH||'';
+  var pbr=cur?cur:null;
+  api('/rest/v1/rpc/pos_stock_moves_report',{method:'POST',body:{p_branch:pbr,p_from:(from?from.toISOString():null),p_to:to.toISOString()}}).catch(function(){return null}).then(function(items){
     window.__mvData=items||[];
-    window.__mvK=kAr;
-    mvDraw();
+    window.__mvMode=mode;
+    window.__mvPerLabel=(per==='day'?'النهاردة':(per==='week'?'آخر 7 أيام':(per==='month'?'آخر 30 يوم':'فترة مخصصة')));
+    mvDraw(mode);
   });
 }
-function mvDraw(){
+function stockMoves(){ mvPage('moves') }
+function stockUse(){ mvPage('use') }
+function mvDraw(mode){
   var box=$('mvBox');if(!box)return;
-  var items=window.__mvData||[], kAr=window.__mvK||{};
+  mode=mode||window.__mvMode||'moves';
+  var items=window.__mvData||[];
+  var kAr={sale:'بيعة',in:'إضافة / جرد',out:'صرف / تعديل',waste:'تالف',count:'جرد',adjust:'تعديل'};
   if(!items.length){box.innerHTML='<div class="msg">مفيش حركة في الفترة دي.</div>';return}
   var q=stkNormName(window.__mvQ||'');
   var shown=0,h='';
+  if(mode==='use')h+='<div class="note" style="margin:0 0 8px">الفترة: '+esc(window.__mvPerLabel||'')+'</div>';
   items.forEach(function(it){
     if(q&&stkNormName(String(it.name||'')).indexOf(q)<0)return;
-    shown++;
     var u=it.unit||'piece', un=stockUnitAr(u);
-    var inQ=0,outQ=0;
+    var inQ=0,outQ=0,saleQ=0;
     (it.moves||[]).forEach(function(m){
       var v=convQty(m.qty,m.unit,u);
       if(m.kind==='in')inQ+=v; else outQ+=v;
+      if(m.kind==='sale')saleQ+=v;
     });
     var nowQ=Number(it.qty_now||0);
     var openQ=nowQ-inQ+outQ;
+    if(mode==='use'&&!(inQ||outQ))return;
+    shown++;
     var neg=nowQ<0;
     var st=stkStat(it);
     h+='<div class="card" style="margin:0 0 8px;padding:12px'+(neg?';border:1.5px solid #b3261e;background:#fff8f7':'')+'">'+
       '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between">'+
       '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14.5px">'+esc(it.name)+'</b>'+stkPill(st)+
       (neg?'<span class="pill" style="background:#b3261e;color:#fff;font-weight:800">رصيد بالسالب</span>':'')+
+      (mvBrGet()===''?'<span class="note" style="font-size:11px">'+esc(it.branch||'')+'</span>':'')+
       '<span class="note" style="font-size:11px">'+esc(un)+'</span></div>'+
       '<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px">'+
       '<span style="color:#5b6b6b">أول الفترة: <b style="color:#123b3f">'+esc(nf(openQ))+'</b></span>'+
@@ -4186,7 +4213,7 @@ function mvDraw(){
       '<span style="color:#123b3f">الرصيد: <b>'+esc(nf(nowQ))+' '+esc(un)+'</b></span>'+
       '</div></div>';
     var mv=(it.moves||[]);
-    if(mv.length){
+    if(mode==='moves'&&mv.length){
       h+='<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px;color:#0b4a4f;font-weight:700">الحركات ('+mv.length+')</summary>'+
         '<div class="scroll" style="margin-top:6px"><table><tr><th>الوقت</th><th>النوع</th><th>الكمية</th><th>المصدر</th><th>أوردر</th></tr>'+
         mv.map(function(m){
@@ -4198,30 +4225,13 @@ function mvDraw(){
             '<td dir="ltr" style="text-align:right;color:'+col+';font-weight:700">'+sign+esc(nf(m.qty))+' '+esc(stockUnitAr(m.unit))+'</td>'+
             '<td style="font-size:12px">'+esc(src)+'</td><td style="font-size:12px">'+esc(m.order_no?'#'+m.order_no:'—')+'</td></tr>';
         }).join('')+'</table></div></details>';
-    }else{
+    }else if(mode==='moves'){
       h+='<div class="note" style="margin:8px 0 0;font-size:12px">مفيش حركات على الخامة دي في الفترة.</div>';
     }
     h+='</div>';
   });
   box.innerHTML=shown?h:'<div class="msg">مفيش نتائج.</div>';
 }
-function stockUse(){
-  var per=window.__stkPer||'day';
-  body(stockBack('<h2 style="margin-top:0">تقرير الاستهلاك</h2><div class="note">كام خامة اتستهلكت في الفترة (من حركات البيع).</div>'+
-    '<div class="smtabs">'+[['day','النهاردة'],['week','آخر 7 أيام'],['month','آخر 30 يوم']].map(function(x){return '<button type="button" class="smtab'+(per===x[0]?' on':'')+'" data-useper="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div><div id="usBox"><div class="note">بيحمّل…</div></div>'));
-  if($('stkBack'))$('stkBack').onclick=viewInventory;
-  Array.prototype.forEach.call(document.querySelectorAll('[data-useper]'),function(b){b.onclick=function(){window.__stkPer=b.getAttribute('data-useper');stockUse()}});
-  var to=new Date(),from=new Date();
-  if(per==='week')from.setDate(from.getDate()-7); else if(per==='month')from.setDate(from.getDate()-30); else from.setHours(0,0,0,0);
-  api('/rest/v1/rpc/pos_stock_consumption',{method:'POST',body:{p_from:from.toISOString(),p_to:to.toISOString()}}).catch(function(){return null}).then(function(r){
-    var box=$('usBox');if(!box)return;
-    if(!r||!r.items){box.innerHTML='<div class="err">مش قادر أقرا التقرير دلوقتي.</div>';return}
-    var rows=r.items.filter(function(x){return Number(x.sale)>0||Number(x.waste)>0||Number(x.in_qty)>0});
-    box.innerHTML=rows.length?'<div class="scroll"><table><tr><th>الخامة</th><th>استهلاك البيع</th><th>إضافات</th><th>تالف</th><th>المتبقي</th></tr>'+
-      rows.map(function(x){return '<tr><td><b>'+esc(x.name)+'</b></td><td dir="ltr" style="text-align:right">'+esc(nf(x.sale))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.in_qty))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.waste))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.qty_now))+' '+esc(stockUnitAr(x.unit))+'</td></tr>'}).join('')+'</table></div>':'<div class="msg">مفيش حركة في الفترة دي.</div>';
-  });
-}
-
 function stockParseLine(line,defUnit){
   var s=String(line||'').replace(/[\u200e\u200f\u202a\u202b\u202c\u202d\u202e]/g,'').replace(/\u00a0/g,' ').trim();
   if(!s)return null;
