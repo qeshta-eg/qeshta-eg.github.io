@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-28.4693";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-28.4694";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -3547,6 +3547,25 @@ function stkApplyFind(q){
   var none=document.getElementById('stkNone');
   if(none){if(rows.length&&!shown)none.classList.remove('hide');else none.classList.add('hide')}
 }
+function dconfirm(o){
+  return new Promise(function(res){
+    var w=document.createElement('div');
+    w.style.cssText='position:fixed;inset:0;background:rgba(10,40,40,.55);display:flex;align-items:center;justify-content:center;z-index:80;padding:16px';
+    var need=o.type?('<input id="dcType" placeholder="اكتب: '+esc(o.type)+'" style="width:100%;margin:12px 0 0;padding:11px;border:1.5px solid #d7e3e1;border-radius:10px;font-family:inherit;font-size:15px" dir="rtl">'):'';
+    w.innerHTML='<div style="background:#fff;border-radius:18px;padding:18px;max-width:460px;width:100%;box-shadow:0 14px 44px rgba(0,0,0,.28)">'+
+      '<div style="font-weight:800;font-size:17px;color:#0b4a4f;margin:0 0 6px">'+esc(o.title||'تأكيد')+'</div>'+
+      '<div style="color:#5b6b6b;font-size:14px;line-height:1.7;white-space:pre-line">'+esc(o.body||'')+'</div>'+need+
+      '<div style="display:flex;gap:8px;margin-top:14px"><button type="button" id="dcOk" class="btn" style="flex:1;margin:0;background:'+(o.danger?'#b3261e':'#0b4a4f')+';border-color:'+(o.danger?'#b3261e':'#0b4a4f')+'">'+esc(o.ok||'تأكيد')+'</button>'+
+      '<button type="button" id="dcNo" class="btn sec" style="flex:1;margin:0">إلغاء</button></div></div>';
+    document.body.appendChild(w);
+    var done=function(v){if(w.parentNode)w.parentNode.removeChild(w);res(v)};
+    w.querySelector('#dcNo').onclick=function(){done(false)};
+    w.querySelector('#dcOk').onclick=function(){
+      if(o.type){var el=w.querySelector('#dcType');var v=(el.value||'').trim();if(v!==o.type){el.style.borderColor='#b3261e';el.focus();return}}
+      done(true);
+    };
+  });
+}
 var __stkReloadAt=0;
 function stkAutoReload(){
   try{
@@ -3621,7 +3640,7 @@ function drawStock(){
   var outN=BROWS.filter(function(x){return stkStat(x)==='out'}).length;
   var lowN=BROWS.filter(function(x){return stkStat(x)==='low'}).length;
   var h='<h2 style="margin-top:0">المخزون</h2>';
-  h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px"><button class="mini" id="stkBrBack" type="button" style="font-weight:800">&#8592; الفروع</button><span class="pill" style="background:#e6f1f0;color:#0b4a4f;font-weight:800">فرع: '+esc(stkBranchName())+'</span><button class="mini" id="stkBrChange" type="button">تغيير الفرع</button></div>';
+  h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px"><button class="mini" id="stkBrBack" type="button" style="font-weight:800">&#8592; الفروع</button><span class="pill" style="background:#e6f1f0;color:#0b4a4f;font-weight:800">فرع: '+esc(stkBranchName())+'</span><button class="mini" id="stkBrChange" type="button">تغيير الفرع</button><button class="mini" id="stkReset" type="button" style="border-color:#b3261e;color:#b3261e;font-weight:800">تصفير كامل للفرع</button></div>';
   h+=stockToggleLine(STK_STATE);
   h+='<div class="note">الحالة بتيجي لوحدها من الكمية وحد التنبيه: فيه كمية = «في المخزون»، وصل للحد = «على وشك النفاذ»، صفر = «نفذ من المخزون»، أقل من صفر = «رصيد بالسالب».<br><b>البيع بالسالب:</b> مغلق = مش هيتباع وهو خالص، مفتوح = يتباع والرصيد ينزل بالسالب.</div>';
   h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px"><button class="btn" id="sAdd" style="margin:0">+ إضافة صنف مخزون</button>'+
@@ -3653,6 +3672,15 @@ function drawStock(){
   body(h);
   if($('stkBrChange'))$('stkBrChange').onclick=function(){STK_BRANCH=null;try{sessionStorage.removeItem('qsh.stk.br.v1')}catch(e){};STK_SUB=null;viewInventory()};
   if($('stkBrBack'))$('stkBrBack').onclick=function(){STK_BRANCH=null;try{sessionStorage.removeItem('qsh.stk.br.v1')}catch(e){};STK_SUB=null;viewInventory()};
+  if($('stkReset'))$('stkReset').onclick=function(){
+    dconfirm({title:'تصفير كامل للفرع',body:'كل أرصدة الفرع هتبقى صفر، وكل حركات المخزون للفرع هتتمسح خالص. الأوردرات والفواتير مش هتتلمس. مفيش رجوع بعد كده.',ok:'صفّر الكل',danger:true,type:'تصفير'}).then(function(ok){
+      if(!ok)return;
+      api('/rest/v1/rpc/pos_stock_reset_branch',{method:'POST',body:{p_branch:STK_BRANCH}}).then(function(r){
+        toast('الفرع اتصفّر — حركات: '+((r&&r.moves_deleted)||0)+' | أصناف: '+((r&&r.items_zeroed)||0));
+        loadStock();
+      }).catch(function(e){alert(arErr(e))});
+    });
+  };
   if($('stkFind'))$('stkFind').oninput=function(){stkApplyFind(this.value)};
   try{stkApplyFind(STK_FIND||'')}catch(e){}
   if($('sAdd'))$('sAdd').onclick=function(){stockForm(null)};
@@ -3682,13 +3710,15 @@ function drawStock(){
   Array.prototype.forEach.call(document.querySelectorAll('[data-stk]'),function(b){b.onclick=function(){stockForm(b.getAttribute('data-stk'))}});
   Array.prototype.forEach.call(document.querySelectorAll('[data-stkdel]'),function(b){b.onclick=function(){
     var id=b.getAttribute('data-stkdel');
-    if(!confirm('تشيل الصنف ده من المخزون؟ هيختفي من القوايم ومن الخصم، وسجله القديم يفضل محفوظ.'))return;
-    b.disabled=true;
-    api('/rest/v1/rpc/pos_stock_archive',{method:'POST',body:{p_id:id}}).then(function(r){
-      var n=(r&&r.recipes)||0,m=(r&&r.moves)||0;
-      toast('اتشال من المخزون'+(n?(' — كان مربوط بـ'+n+' مكوّن'):'')+(m?(' و'+m+' حركة'):''));
-      loadStock();
-    }).catch(function(e){b.disabled=false;alert(arErr(e))});
+    dconfirm({title:'أرشفة الصنف',body:'الصنف هيختفي من القوايم ومن الخصم، وبياناته وحركاته ومكوناته بتفضل محفوظة وممكن ترجّعه.',ok:'أرشف الصنف',danger:true}).then(function(ok){
+      if(!ok)return;
+      b.disabled=true;
+      api('/rest/v1/rpc/pos_stock_archive',{method:'POST',body:{p_id:id}}).then(function(r){
+        var n=(r&&r.recipes)||0,m=(r&&r.moves)||0;
+        toast('اتأرشف'+(n?(' — كان مربوط بـ'+n+' مكوّن'):'')+(m?(' و'+m+' حركة'):''));
+        loadStock();
+      }).catch(function(e){b.disabled=false;alert(arErr(e))});
+    });
   }});
 }
 
@@ -4439,9 +4469,22 @@ function stockForm(id){
     '<div class="note">«تلقائي»: الكمية صفر = «نفذ»، وإلا حسب حد التنبيه. لو اخترت «نفذ» بإيدك بتفضل نفذ لحد ما تغيّرها أو تغيّر الكمية (أي تعديل كمية يرجّعها تلقائي).</div>'+
     '<div id="sErr" class="err hide"></div>'+
     '<div id="sDup" class="hide" style="margin:10px 0;padding:10px 12px;border:1.5px solid #b3261e;border-radius:12px;background:#fdecea;font-size:14px;line-height:1.6"></div>'+
-    '<button class="btn" id="sSave">احفظ</button><button class="btn sec" id="sCancel" style="margin-top:8px">إلغاء</button>';
+    '<button class="btn" id="sSave">احفظ</button><button class="btn sec" id="sCancel" style="margin-top:8px">إلغاء</button>'+
+    (it?('<div style="margin-top:18px;border-top:1px solid #eee;padding-top:12px"><div style="font-weight:800;color:#b3261e;margin:0 0 8px">تصفير</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="mini" id="sZero" style="border-color:#b45309;color:#b45309;font-weight:800">تصفير الرصيد</button><button type="button" class="mini" id="sClear" style="border-color:#b3261e;color:#b3261e;font-weight:800">تصفير الحركة</button></div></div>'):'');
   modal(h);
   $('sCancel').onclick=closeModal;
+  if(it&&$('sZero'))$('sZero').onclick=function(){
+    dconfirm({title:'تصفير رصيد الصنف',body:'رصيد «'+it.name+'» هينزل صفر. الحركات القديمة تفضل زي ما هي.',ok:'صفّر الرصيد',danger:true}).then(function(ok){
+      if(!ok)return;
+      api('/rest/v1/rpc/pos_stock_reset_item',{method:'POST',body:{p_id:it.id}}).then(function(){toast('الرصيد بقى صفر');closeModal();loadStock()}).catch(function(e){alert(arErr(e))});
+    });
+  };
+  if(it&&$('sClear'))$('sClear').onclick=function(){
+    dconfirm({title:'تصفير حركة الصنف',body:'كل حركات المخزون بتاعة «'+it.name+'» هتتمسح خالص ومش هترجع. الرصيد مش هيتغير.',ok:'امسح الحركات',danger:true,type:'مسح'}).then(function(ok){
+      if(!ok)return;
+      api('/rest/v1/rpc/pos_stock_clear_moves',{method:'POST',body:{p_id:it.id}}).then(function(r){toast('اتمسحت '+((r&&r.deleted)||0)+' حركة');closeModal();loadStock()}).catch(function(e){alert(arErr(e))});
+    });
+  };
   $('sSave').onclick=function(){
     var b=this,x=$('sErr');x.classList.add('hide');
     var nm=$('sN').value.trim(),un=$('sU').value,q=parseFloat($('sQ').value),mn=parseFloat($('sM').value);
