@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-28.4691";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-28.4692";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -3579,15 +3579,15 @@ function stkPill(st){
 }
 function stkBranchPick(){
   var bs=stkBranchList();
-  var h='<h2 style="margin-top:0">المخزون</h2><div class="note">اختار الفرع الأول، وبعد كده تشوف مخزون الفرع ده لوحده.</div>';
+  var h='<h2 style="margin-top:0">المخزون</h2><div class="note">اختار الفرع.</div>';
   if(bs.length){
     h+='<div class="card" style="margin:0 0 12px;padding:12px"><div style="font-weight:800;margin:0 0 6px">الخصم التلقائي لكل فرع</div>'+
-      '<div class="note" style="margin:0 0 8px">كل فرع ليه مفتاحه لوحده — مفتوح يعني البيع بيخصم من مخزون الفرع ده، مقفول يعني مفيش خصم.</div>'+
+      '<div class="note" style="margin:0 0 8px">كل فرع ليه مفتاحه لوحده.</div>'+
       '<div class="scroll"><table><tr><th>الفرع</th><th>الخصم التلقائي</th><th></th></tr>'+
       bs.map(function(b){
         var st=STK_BR_STATE[b.id]||{};var on=!!st.auto_deduct;
-        return '<tr><td><b>'+esc(b.name)+'</b></td><td>'+(on?'<span class="pill" style="background:#e8f5ee;color:#0a7a3d;font-weight:800">مفتوح</span>':'<span class="pill" style="background:#f4f5f5;color:#5b6b6b;font-weight:800">مقفول</span>')+'</td>'+
-          '<td><button class="mini" data-brtgl="'+esc(b.id)+'" data-on="'+(on?'1':'0')+'" style="border-color:'+(on?'#b45309':'#0a7a3d')+';color:'+(on?'#b45309':'#0a7a3d')+';font-weight:800">'+(on?'اقفله':'افتحه')+'</button></td></tr>';
+        return '<tr><td><b>'+esc(b.name)+'</b></td><td>'+(on?'<span class="pill" style="background:#e8f5ee;color:#0a7a3d;font-weight:800">مفتوح</span>':'<span class="pill" style="background:#f4f5f5;color:#5b6b6b;font-weight:800">مغلق</span>')+'</td>'+
+          '<td><button class="mini" data-brtgl="'+esc(b.id)+'" data-on="'+(on?'1':'0')+'" style="border-color:'+(on?'#b45309':'#0a7a3d')+';color:'+(on?'#b45309':'#0a7a3d')+';font-weight:800">'+(on?'إغلاق':'فتح')+'</button></td></tr>';
       }).join('')+'</table></div></div>';
   }
   if(!bs.length)return h+'<div class="msg">مفيش فروع مسجلة لسه.</div>';
@@ -3611,7 +3611,7 @@ function stkBindBranches(){
     var id=b.getAttribute('data-brtgl');var on=b.getAttribute('data-on')==='1';
     b.disabled=true;
     api('/rest/v1/rpc/pos_stock_toggle',{method:'POST',body:{p_branch:id,p_on:!on}}).then(function(){
-      STK_BR_STATE[id]={auto_deduct:!on};toast(on?'الخصم التلقائي اتقفل للفرع':'الخصم التلقائي اتفتح للفرع');loadStock();
+      STK_BR_STATE[id]={auto_deduct:!on};toast(on?'الخصم التلقائي: مغلق':'الخصم التلقائي: مفتوح');loadStock();
     }).catch(function(e){b.disabled=false;alert(arErr(e))});
   }});
   Array.prototype.forEach.call(document.querySelectorAll('[data-stkbr]'),function(el){
@@ -3628,7 +3628,7 @@ function drawStock(){
   var h='<h2 style="margin-top:0">المخزون</h2>';
   h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px"><button class="mini" id="stkBrBack" type="button" style="font-weight:800">&#8592; الفروع</button><span class="pill" style="background:#e6f1f0;color:#0b4a4f;font-weight:800">فرع: '+esc(stkBranchName())+'</span><button class="mini" id="stkBrChange" type="button">تغيير الفرع</button></div>';
   h+=stockToggleLine(STK_STATE);
-  h+='<div class="note">اسم الصنف حر ومش مربوط بأصناف المنيو. الحالة بتتحصّل لوحدها من الكمية وحد التنبيه: «في المخزون» لو الكمية أكبر من حد التنبيه، «على وشك النفاذ» لو الكمية أكبر من صفر وأقل من أو تساوي حد التنبيه، «نفذ من المخزون» لو الكمية صفر أو أقل. لو حد التنبيه صفر، الصنف يفضل «في المخزون» طول ما فيه كمية.<br><b>البيع بالسالب:</b> مقفول = الصنف مايتباعش لما رصيده يخلص (الكاشير هيقول «الصنف خلص من المخزون»)، مفتوح = يتباع والرصيد ينزل بالسالب.</div>';
+  h+='<div class="note">الحالة بتيجي لوحدها من الكمية وحد التنبيه: فيه كمية = «في المخزون»، وصل للحد = «على وشك النفاذ»، صفر = «نفذ من المخزون»، أقل من صفر = «رصيد بالسالب».<br><b>البيع بالسالب:</b> مغلق = مش هيتباع وهو خالص، مفتوح = يتباع والرصيد ينزل بالسالب.</div>';
   h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px"><button class="btn" id="sAdd" style="margin:0">+ إضافة صنف مخزون</button>'+
      '<button class="btn sec" id="sPaste" style="margin:0">لصق قائمة</button>'+
      '<button class="btn sec" id="sRec" style="margin:0">مكونات الأصناف</button>'+
@@ -3650,7 +3650,7 @@ function drawStock(){
         var bg0=(st0==='out')?' style="background:#fdecea;border-inline-start:6px solid #b3261e"':((st0==='low')?' style="background:#fff7ed;border-inline-start:6px solid #f0a15a"':' style="border-inline-start:6px solid #0a7a3d"');
         var pl0=stkPill(st0);
         var hay=stkNormName(String(x.name||''))+' '+((STK_LINKS[x.id]||[]).map(function(n){return stkNormName(n)}).join(' '));
-        h+='<tr data-srow="1" data-find="'+esc(hay)+'"'+bg0+'><td><b>'+esc(x.name)+'</b></td><td>'+esc(stockUnitAr(x.unit))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.qty))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.min_qty))+'</td><td>'+pl0+'</td><td style="white-space:nowrap"><button class="mini" data-stkadd="1" style="border-color:#0a7a3d;color:#0a7a3d;font-weight:800">إضافة</button> <button class="mini" data-stk="'+x.id+'">تعديل</button> <button class="mini" data-stkneg="'+x.id+'" data-on="'+(x.allow_negative?'1':'0')+'" style="border-color:'+(x.allow_negative?'#b45309':'#0a7a3d')+';color:'+(x.allow_negative?'#b45309':'#0a7a3d')+';font-weight:800">بالسالب: '+(x.allow_negative?'مفتوح':'مقفول')+'</button> <button class="mini" data-stkdel="'+x.id+'" style="border-color:#dc2626;color:#dc2626">مسح</button></td></tr>';
+        h+='<tr data-srow="1" data-find="'+esc(hay)+'"'+bg0+'><td><b>'+esc(x.name)+'</b></td><td>'+esc(stockUnitAr(x.unit))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.qty))+'</td><td dir="ltr" style="text-align:right">'+esc(nf(x.min_qty))+'</td><td>'+pl0+'</td><td style="white-space:nowrap"><button class="mini" data-stkadd="1" style="border-color:#0a7a3d;color:#0a7a3d;font-weight:800">إضافة</button> <button class="mini" data-stk="'+x.id+'">تعديل</button> <span class="pill" style="background:'+(x.allow_negative?'#fff4e5':'#f4f5f5')+';color:'+(x.allow_negative?'#b45309':'#5b6b6b')+';font-weight:800">البيع بالسالب: '+(x.allow_negative?'مفتوح':'مغلق')+'</span> <button class="mini" data-stkneg="'+x.id+'" data-on="'+(x.allow_negative?'1':'0')+'" style="border-color:'+(x.allow_negative?'#b45309':'#0a7a3d')+';color:'+(x.allow_negative?'#b45309':'#0a7a3d')+';font-weight:800">'+(x.allow_negative?'إغلاق':'فتح')+'</button> <button class="mini" data-stkdel="'+x.id+'" style="border-color:#dc2626;color:#dc2626">مسح</button></td></tr>';
       });
       h+='</table></div>';
     });
@@ -3671,7 +3671,7 @@ function drawStock(){
     stkPickBranch(function(br){
       api('/rest/v1/rpc/pos_stock_toggle',{method:'POST',body:{p_branch:br,p_on:!on}}).then(function(){
         if(!STK_BRANCH){STK_BRANCH=br;try{sessionStorage.setItem('qsh.stk.br.v1',br)}catch(e){}}
-        toast(on?'الخصم التلقائي اتقفل':'الخصم التلقائي اتفتح');
+        toast(on?'الخصم التلقائي: مغلق':'الخصم التلقائي: مفتوح');
         loadStock();
       }).catch(function(e){alert(arErr(e))});
     });
@@ -3680,7 +3680,7 @@ function drawStock(){
     var id=b.getAttribute('data-stkneg');var on=b.getAttribute('data-on')==='1';
     b.disabled=true;
     api('/rest/v1/rpc/pos_stock_allow_neg',{method:'POST',body:{p_id:id,p_on:!on}}).then(function(){
-      toast(on?'البيع بالسالب اتقفل':'البيع بالسالب اتفتح');loadStock();
+      toast(on?'البيع بالسالب: مغلق':'البيع بالسالب: مفتوح');loadStock();
     }).catch(function(e){b.disabled=false;alert(arErr(e))});
   }});
   Array.prototype.forEach.call(document.querySelectorAll('[data-stkadd]'),function(b){b.onclick=function(){stockForm(null)}});
@@ -3717,8 +3717,8 @@ function stockToggleLine(st){
   var on=!!(st&&st.auto_deduct);
   var own=S.prof&&(S.prof.role==='owner'||S.prof.role==='admin');
   return '<div style="margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1.5px solid '+(on?'#0a7a3d':'#d5e3e2')+';background:'+(on?'#e8f5ee':'#f6f7f7')+';font-weight:800;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap">'+
-    '<span>الخصم التلقائي — فرع '+esc(stkBranchName()||'')+': '+(on?'مفتوح':'مقفول')+(on?'':' — البيع مش بيخصم من المخزن')+'</span>'+
-    (own?'<button class="mini" id="stkToggle" type="button">'+(on?'اقفله':'افتحه')+'</button>':'')+'</div>';
+    '<span>الخصم التلقائي — فرع '+esc(stkBranchName()||'')+': '+(on?'مفتوح':'مغلق')+'</span>'+
+    (own?'<button class="mini" id="stkToggle" type="button" style="font-weight:800;border-color:'+(on?'#b45309':'#0a7a3d')+';color:'+(on?'#b45309':'#0a7a3d')+'">'+(on?'إغلاق':'فتح')+'</button>':'')+'</div>';
 }
 function stockBack(h){return '<div style="margin:0 0 10px"><button class="mini" id="stkBack" type="button">← رجوع للمخزون</button></div>'+h}
 var RC={cats:[],groups:[],items:[],recipes:{},pick:null,filter:'',flavors:[],openCat:null,openGrp:null,openItem:null};
@@ -3726,7 +3726,7 @@ var RC_FDEF=['مكسرات','مانجو','فراولة','نوتيلا','لوتس
 function stockRecipes(){
   if(!STK_BRANCH){body(stkBranchPick());stkBindBranches();return}
   STK_SUB='recipes';setInvHash();
-  body(stockBack('<h2 style="margin-top:0">مكونات الأصناف</h2><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px"><button class="mini" id="rcBrBack" type="button" style="font-weight:800">&#8592; الفروع</button><span class="pill" style="background:#e6f1f0;color:#0b4a4f;font-weight:800">فرع: '+esc(stkBranchName())+'</span><button class="mini" id="rcBrChange" type="button">تغيير الفرع</button></div><div class="note">بحث بالاسم، والأصناف مقسمة بالأقسام. ● = الصنف ليه مكونات، ○ = لسه فاضي. دوس على أي صنف تكتب أو تعدّل مكوناته.</div><div id="rcTop"><div class="note">بيحمّل…</div></div><div id="rcEdit"></div>'));
+  body(stockBack('<h2 style="margin-top:0">مكونات الأصناف</h2><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px"><button class="mini" id="rcBrBack" type="button" style="font-weight:800">&#8592; الفروع</button><span class="pill" style="background:#e6f1f0;color:#0b4a4f;font-weight:800">فرع: '+esc(stkBranchName())+'</span><button class="mini" id="rcBrChange" type="button">تغيير الفرع</button></div><div class="note">دوس على الصنف تكتب مكوناته. ● فيه مكونات، ○ فاضي.</div><div id="rcTop"><div class="note">بيحمّل…</div></div><div id="rcEdit"></div>'));
   if($('stkBack'))$('stkBack').onclick=function(){STK_SUB=null;viewInventory()};
   if($('rcBrChange'))$('rcBrChange').onclick=function(){STK_BRANCH=null;try{sessionStorage.removeItem('qsh.stk.br.v1')}catch(e){};STK_SUB=null;viewInventory()};
   if($('rcBrBack'))$('rcBrBack').onclick=function(){STK_BRANCH=null;try{sessionStorage.removeItem('qsh.stk.br.v1')}catch(e){};STK_SUB=null;viewInventory()};
