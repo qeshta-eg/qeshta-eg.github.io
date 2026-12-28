@@ -1,10 +1,11 @@
-/* Qeshta POS cashier service worker — v5 (2026-12-22.0730)
-   Goal: installable PWA that NEVER serves a stale build.
-   - versioned cache name; every old cache is deleted on activate
+/* Qeshta POS service worker — v6 (2026-12-29.4700)
+   Never serve a stale POS page or a stale version.json.
+   - /menu/ navigations: network-first (cache:'no-store'); cache only as an offline fallback
+   - version.json / *.json / *.webmanifest: network-first, never cache-first
+   - images/fonts: cache-first with background refresh
    - skipWaiting + clients.claim so a new build takes over immediately
-   - navigations: network-first (no-store); cache only as an offline fallback
 */
-const BUILD = '2026-12-25.4605';
+const BUILD = '2026-12-29.4700';
 const CACHE = 'qsh-cash-' + BUILD;
 const CORE = ['./cashier.html'];
 
@@ -21,7 +22,7 @@ self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (k) {
-        if (k !== CACHE && (k.indexOf('qsh-cash-') === 0 || k.indexOf('qsapp-') === 0)) return caches.delete(k);
+        if (k !== CACHE && k.indexOf('qsh-cash-') === 0) return caches.delete(k);
       }));
     }).then(function () { return self.clients.claim(); })
   );
@@ -31,6 +32,10 @@ self.addEventListener('message', function (e) {
   if (e.data === 'skip-waiting' && self.skipWaiting) self.skipWaiting();
 });
 
+function isStatic(u) {
+  return /\.(png|jpe?g|webp|gif|svg|ico|woff2?|ttf)$/i.test(u.pathname);
+}
+
 self.addEventListener('fetch', function (e) {
   const r = e.request;
   if (r.method !== 'GET') return;
@@ -38,18 +43,39 @@ self.addEventListener('fetch', function (e) {
   if (u.origin !== self.location.origin) return;
 
   if (r.mode === 'navigate') {
-    // only our own page; anything else under the origin goes straight to the network
-    if (u.pathname.indexOf('/menu/cashier.html') < 0) return;
+    if (u.pathname.indexOf('/menu/') !== 0) return;
     e.respondWith((async function () {
       const c = await caches.open(CACHE);
       try {
         const res = await fetch(r, { cache: 'no-store' });
-        if (res && res.ok) c.put('./cashier.html', res.clone());
+        if (res && res.ok) c.put(r.url, res.clone());
         return res;
       } catch (err) {
-        return (await c.match('./cashier.html')) || Response.error();
+        return (await c.match(r.url)) || (await c.match('./cashier.html')) || Response.error();
       }
     })());
     return;
   }
+
+  if (/\.json$/i.test(u.pathname) || /\.webmanifest$/i.test(u.pathname)) {
+    e.respondWith((async function () {
+      const c = await caches.open(CACHE);
+      try {
+        const res = await fetch(r, { cache: 'no-store' });
+        if (res && res.ok) c.put(r.url, res.clone());
+        return res;
+      } catch (err) {
+        return (await c.match(r.url)) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  if (!isStatic(u)) return;
+
+  e.respondWith(caches.open(CACHE).then(async function (c) {
+    const hit = await c.match(r);
+    const net = fetch(r).then(function (res) { if (res && (res.ok || res.type === 'opaque')) c.put(r, res.clone()); return res; }).catch(function () { return hit; });
+    return hit || net;
+  }));
 });
