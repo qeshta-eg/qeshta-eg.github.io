@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-28.4697";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-29.4698";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -2787,8 +2787,10 @@ function viewUsers(){
       if(!nm){x.textContent='اكتب الاسم';x.classList.remove('hide');return}
       if(!/^[A-Za-z0-9._\- ]{3,}$/.test(un)){x.textContent='اسم المستخدم حروف إنجليزي أو أرقام، ٣ على الأقل';x.classList.remove('hide');return}
       if((pw||'').length<8){x.textContent='كلمة السر ٨ حروف على الأقل';x.classList.remove('hide');return}
+      var chosen=($('uRole')&&$('uRole').value)?$('uRole').value:roleFor(null,pm);
+      if(chosen==='cashier'&&!brv){x.textContent='الكاشير لازم يتمربط بفرع واحد — علّم فرع واحد بس (مش «كل الفروع»)';x.classList.remove('hide');return}
       b.disabled=true;b.textContent='بيضيف...';
-      api('/rest/v1/rpc/admin_create_user',{method:'POST',body:{p_username:un,p_password:pw,p_full_name:nm,p_role:roleFor(null,pm),p_branch_id:brv}})
+      api('/rest/v1/rpc/admin_create_user',{method:'POST',body:{p_username:un,p_password:pw,p_full_name:nm,p_role:chosen,p_branch_id:brv}})
         .then(function(){return api('/rest/v1/profiles?username=eq.'+encodeURIComponent(un)+'&select=id')})
         .then(function(rows){var id=rows&&rows[0]&&rows[0].id;if(!id)throw new Error('اتعمل بس مش لاقي الصف');return api('/rest/v1/profiles?id=eq.'+id,{method:'PATCH',body:{perms:pm,branch_ids:(allBr?null:picked)}}).then(function(){return true}).catch(function(){return false})})
         .then(function(ok){closeModal();UF.msg=ok?'اتضاف المستخدم. يدخل باسم المستخدم وكلمة السر اللي كتبتها.':'اتضاف المستخدم. الصلاحيات هتتحفظ بعد ما عمود الصلاحيات يتفعل في قاعدة البيانات.';viewUsers()})
@@ -2861,8 +2863,10 @@ function editUser(u,br,PERMS,pOf,roleFor,boxes,readBoxes){
     if(!allBr&&!picked.length){brv=(u.branch_id||null);brlist=(u.branch_ids||null)}
     if(!nm){x.textContent='اكتب الاسم';x.classList.remove('hide');return}
     if(pw&&pw.length<8){x.textContent='كلمة السر ٨ حروف على الأقل';x.classList.remove('hide');return}
+    var chosenE=($('eRole')&&$('eRole').value)?$('eRole').value:roleFor(u,pm2);
+    if(chosenE==='cashier'&&!brv&&!u.branch_id){x.textContent='الكاشير لازم يتمربط بفرع واحد — علّم فرع واحد بس (مش «كل الفروع»)';x.classList.remove('hide');return}
     b.disabled=true;b.textContent='بيحفظ...';
-    api('/rest/v1/rpc/admin_update_user',{method:'POST',body:{p_user_id:u.id,p_username:$('eU').value.trim(),p_password:pw||null,p_full_name:nm,p_role:roleFor(u,pm2),p_branch_id:brv,p_active:act}})
+    api('/rest/v1/rpc/admin_update_user',{method:'POST',body:{p_user_id:u.id,p_username:$('eU').value.trim(),p_password:pw||null,p_full_name:nm,p_role:chosenE,p_branch_id:brv,p_active:act}})
       .then(function(){return api('/rest/v1/profiles?id=eq.'+u.id,{method:'PATCH',body:{perms:pm2,branch_id:brv,branch_ids:brlist}}).then(function(){return true}).catch(function(){return false})})
       .then(function(ok){closeModal();UF.msg=ok?'اتحفظ التعديل':'اتحفظ المستخدم. الصلاحيات هتتحفظ بعد ما عمود الصلاحيات يتفعل في قاعدة البيانات.';viewUsers()})
       .catch(function(e){b.disabled=false;b.textContent='احفظ';x.textContent=arErr(e);x.classList.remove('hide')});
