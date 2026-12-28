@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-28.4695";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-28.4696";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -1103,7 +1103,7 @@ var TABPERM={home:'reports',reports:'reports',repsales:'reports',repstock:'repor
   menu:'items',menusubs:'items',menuprd:'items',codes:'orders',offers:'offers',puzzle:'offers',notif:'offers',
   attend:'attendance',attendadm:'allreports',
   users:'allreports',branches:'allreports',bset:'allreports',cart:'allreports',drivers:'allreports',ratings:'allreports',branchdata:'allreports',
-  summary:'reports',inventory:'stock',dayclose:'dayclose',paper:'reports',store:'allreports',cust:'codes'};
+  summary:'reports',inventory:'stock',dayclose:'dayclose',paper:'reports',store:'allreports',cust:'codes',dbinfo:'allreports'};
 function permsOf(p){
   p=p||S.prof||{};
   if(p.role==='owner')return ALLPERMS;
@@ -2872,7 +2872,7 @@ function editUser(u,br,PERMS,pOf,roleFor,boxes,readBoxes){
 /* ---------- owner shell ---------- */
 var SHORT={home:'الرئيسية',orders:'الطلبات',call:'الاتصال',customers:'العملاء',reports:'التقارير',shifts:'الشيفتات',menu:'المنتجات',offers:'العروض',users:'المستخدمين',branches:'الفروع',attend:'الحضور',account:'حسابي',visits:'زيارات',social:'فيسبوك',appmenu:'المنيو',menusubs:'المنتجات',menuprd:'المنتجات',puzzle:'بازل',notif:'الإشعارات',attendadm:'انصراف',bset:'الحجز',cart:'السلة',drivers:'الطيارين',posdrivers:'طيارين الفرع',ratings:'التقييم',branchdata:'الفروع'};
 var APP='https://qeshta-eg.github.io/orders/', ATT='https://qeshta-attendance.pages.dev/admin.html';
-var NAV=[['الرئيسية',[['home','الرئيسية']]],['التقارير',[['repsales','تقارير المبيعات'],['repstock','تقارير المخزون'],['repbiz','تقارير الأعمال'],['repanalytics','تقارير التحليلات'],['shifts','تقارير الشفتات'],['dayclose','إقفال اليوم'],['paper','ورق ناقص']]],['الطلبات',[['orders','كل الطلبات']]],['مركز الاتصال',[['call','الكول سنتر']]],['العملاء',[['customers','العملاء']]],['قائمة المنتجات',[['menu','الأقسام'],['menusubs','الأصناف'],['menuprd','المنتجات'],['codes','أكواد الخصم']]],['التسويق',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],['الحضور',[['attend','الحضور'],['attendadm','الحضور والانصراف']]],['إدارة',[['users','المستخدمين'],['branches','الفروع والطابعات'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['posdrivers','طيارين الفرع'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['codes','أكواد الخصم'],['account','حسابي']]]];
+var NAV=[['الرئيسية',[['home','الرئيسية']]],['التقارير',[['repsales','تقارير المبيعات'],['repstock','تقارير المخزون'],['repbiz','تقارير الأعمال'],['repanalytics','تقارير التحليلات'],['shifts','تقارير الشفتات'],['dayclose','إقفال اليوم'],['paper','ورق ناقص']]],['الطلبات',[['orders','كل الطلبات']]],['مركز الاتصال',[['call','الكول سنتر']]],['العملاء',[['customers','العملاء']]],['قائمة المنتجات',[['menu','الأقسام'],['menusubs','الأصناف'],['menuprd','المنتجات'],['codes','أكواد الخصم']]],['التسويق',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],['الحضور',[['attend','الحضور'],['attendadm','الحضور والانصراف']]],['إدارة',[['users','المستخدمين'],['branches','الفروع والطابعات'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['posdrivers','طيارين الفرع'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['codes','أكواد الخصم'],['dbinfo','الداتابيز'],['account','حسابي']]]];
 var SIDE=[
  ['الرئيسية','🏠',[['home','الرئيسية']]],
  ['الملخص','▤',[['summary','الملخص']]],
@@ -2882,7 +2882,7 @@ var SIDE=[
  ['التقارير','📊',[['repsales','تقارير المبيعات'],['repstock','تقارير المخزون'],['repbiz','تقارير الأعمال'],['repanalytics','تقارير التحليلات'],['shifts','تقارير الشفتات'],['dayclose','إقفال اليوم'],['paper','ورق ناقص']]],
  ['المخزون','📦',[['inventory','المخزون']]],
  ['قائمة المنتجات','🍽',[['menu','الأقسام'],['menusubs','الأصناف'],['menuprd','المنتجات'],['codes','أكواد الخصم'],['cust','العملاء والخصم']]],
- ['إدارة','⚙',[['users','المستخدمين'],['branches','الفروع والطابعات'],['attend','الحضور'],['attendadm','الحضور والانصراف'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['posdrivers','طيارين الفرع'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['account','حسابي']]],
+ ['إدارة','⚙',[['users','المستخدمين'],['branches','الفروع والطابعات'],['attend','الحضور'],['attendadm','الحضور والانصراف'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['posdrivers','طيارين الفرع'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['dbinfo','الداتابيز'],['account','حسابي']]],
  ['التسويق','📣',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],
  ['متجر التطبيقات','🛍',[['store','متجر التطبيقات']]]
 ];
@@ -4540,7 +4540,7 @@ function viewManager(){
     if(ft&&ft!==S.tab){S.tab=ft}
     else{body('<div class="err">مالكش صلاحية أي صفحة في اللوحة. اطلب من المالك يفعّل لك الصلاحيات من «المستخدمين».</div>');return}
   }
-  ({summary:viewSummary,inventory:viewInventory,dayclose:viewDayClose,paper:viewPaper,store:viewStore,home:viewHome,reports:viewDaily,repsales:viewDaily,repstock:viewStockReport,repbiz:function(){viewWip('تقارير الأعمال')},repanalytics:function(){viewWip('تقارير التحليلات')},shifts:viewReports,orders:viewOrders,customers:viewCustomers,call:function(){try{if(pGet('call.mode')==='new'){viewCallNew();return}}catch(e){}viewCall()},menu:viewMenu,menusubs:function(){MF.view='subs';MF.cat=null;MF.grp=null;viewMenu()},menuprd:function(){MF.view='items';MF.cat=null;MF.grp=null;viewMenu()},codes:viewCodes,offers:viewOffers,visits:viewVisits,social:viewSocial,drivers:viewDrivers,posdrivers:viewPosDrivers,bset:viewBooking,attend:viewAttend,attendadm:viewAttendAdm,users:viewUsers,branches:viewBranches,cust:viewCust,account:viewAccount}[S.tab]||viewDaily)();
+  ({summary:viewSummary,inventory:viewInventory,dayclose:viewDayClose,paper:viewPaper,store:viewStore,home:viewHome,reports:viewDaily,repsales:viewDaily,repstock:viewStockReport,repbiz:function(){viewWip('تقارير الأعمال')},repanalytics:function(){viewWip('تقارير التحليلات')},shifts:viewReports,orders:viewOrders,customers:viewCustomers,call:function(){try{if(pGet('call.mode')==='new'){viewCallNew();return}}catch(e){}viewCall()},menu:viewMenu,menusubs:function(){MF.view='subs';MF.cat=null;MF.grp=null;viewMenu()},menuprd:function(){MF.view='items';MF.cat=null;MF.grp=null;viewMenu()},codes:viewCodes,offers:viewOffers,visits:viewVisits,social:viewSocial,drivers:viewDrivers,posdrivers:viewPosDrivers,bset:viewBooking,attend:viewAttend,attendadm:viewAttendAdm,users:viewUsers,branches:viewBranches,cust:viewCust,account:viewAccount,dbinfo:viewDbInfo}[S.tab]||viewDaily)();
   (function(){var n=0,t=setInterval(function(){bindRepTabs();if(++n>12)clearInterval(t)},250)})();
   applyBranchBrand((S.prof&&S.prof.branch_id)||(typeof OQ!=='undefined'&&OQ&&OQ.branch)||(typeof CCF!=='undefined'&&CCF&&CCF.br)||'');
 }
@@ -5575,6 +5575,51 @@ function attRender(){
   Array.prototype.forEach.call(box.querySelectorAll('[data-w]'),function(tr){
     tr.onclick=function(){ATTS.who=tr.getAttribute('data-w');attRender()};
   });
+}
+function viewDbInfo(){
+  body('<h2 style="margin-top:0">الداتابيز</h2><div class="note">بيحمّل…</div>');
+  Promise.all([
+    api('/rest/v1/pos_app_settings?select=key,value'),
+    api('/rest/v1/pos_db_requests?select=id,email,project,status,created_at&order=id.desc&limit=6')
+  ]).then(function(r){
+    var st={};(r[0]||[]).forEach(function(x){st[x.key]=x.value});
+    var reqs=r[1]||[],last=reqs[0]||null;
+    var cur=st.db_email||'—',prj=st.db_project||'—';
+    var pend=last&&last.status!=='اتنفّذ';
+    var h='<h2 style="margin-top:0">الداتابيز</h2>'+
+      '<div class="card" style="max-width:620px">'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 10px">'+
+      '<span style="font-weight:800">الحالة:</span>'+
+      '<span class="pill" style="background:#e8f5ee;color:#0a7a3d;font-weight:800">شغال</span>'+
+      (pend?'<span class="pill" style="background:#fff4e5;color:#b45309;font-weight:800">فيه طلب تغيير</span>':'')+
+      '</div>'+
+      '<div class="note" style="margin:0 0 4px">الإيميل اللي الداتابيز عليه دلوقتي</div>'+
+      '<div dir="ltr" style="text-align:right;font-weight:800;margin:0 0 10px">'+esc(cur)+'</div>'+
+      '<div class="note" style="margin:0 0 4px">المشروع</div>'+
+      '<div style="font-weight:800;margin:0 0 14px">'+esc(prj)+'</div>'+
+      '<label>إيميل الحساب الجديد</label><input id="dbEmail" dir="ltr" autocapitalize="none" spellcheck="false" placeholder="name@gmail.com">'+
+      '<label>اسم المشروع أو رابط المشروع</label><input id="dbProj" dir="ltr" autocapitalize="none" spellcheck="false" placeholder="qeshta-pos أو https://xxxx.supabase.co">'+
+      '<button class="btn" id="dbSave" type="button">ابعت الطلب</button>'+
+      '<div id="dbMsg" class="note" style="margin-top:10px"></div>'+
+      '<div class="note" style="margin-top:12px">التبديل الفعلي بيتعمل من فريق Instinct: بيفتح حساب سوبابيز جديد وينقل الداتا. إنت بتبعت الطلب هنا وبنكمّل معاك. مفيش أي مفاتيح سرية بتتحفظ هنا ولا بتظهر في الشاشة.</div>'+
+      '</div>'+
+      '<div class="card" style="max-width:620px;margin-top:12px"><b>طلبات التغيير</b>'+
+      (reqs.length?('<div class="scroll" style="margin-top:8px"><table><tr><th>الإيميل</th><th>المشروع</th><th>الحالة</th><th>التاريخ</th></tr>'+
+        reqs.map(function(q){return '<tr><td dir="ltr" style="text-align:right">'+esc(q.email)+'</td><td>'+esc(q.project||'—')+'</td><td>'+esc(q.status)+'</td><td>'+esc(tm(q.created_at))+'</td></tr>'}).join('')+'</table></div>'):'<div class="note">مفيش طلبات لسه.</div>')+
+      '</div>';
+    body(h);
+    var msg=function(t,cls){var e=$('dbMsg');if(e){e.className=cls||'note';e.textContent=t}};
+    $('dbSave').onclick=function(){
+      var b=this,em=($('dbEmail').value||'').trim(),pj=($('dbProj').value||'').trim();
+      if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(em))return msg('اكتب إيميل صح','err');
+      if(pj.length<3)return msg('اكتب اسم المشروع أو رابطه','err');
+      b.disabled=true;b.textContent='بيبعت...';
+      api('/rest/v1/pos_db_requests',{method:'POST',headers:{'Prefer':'return=representation'},body:{email:em,project:pj,status:'مطلوب'}}).then(function(){
+        msg('تم — الطلب اتسجل، وفريق Instinct هيكمّل معاك.','msg');
+        setTimeout(function(){viewDbInfo()},900);
+      }).catch(function(e){b.disabled=false;b.textContent='ابعت الطلب';msg(arErr(e),'err')});
+    };
+  }).catch(function(e){body('<h2 style="margin-top:0">الداتابيز</h2><div class="err">'+esc(arErr(e))+'</div>')});
 }
 function viewAccount(){
   var p=S.prof||{};
