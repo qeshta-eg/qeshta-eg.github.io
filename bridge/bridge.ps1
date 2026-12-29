@@ -12,6 +12,11 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$script:BridgeVersion = "2026-12-29.1"
+$script:SelfPath = $PSCommandPath
+if (-not $script:SelfPath) { try { $script:SelfPath = $MyInvocation.MyCommand.Path } catch { $script:SelfPath = "" } }
+$script:LastUpd = (Get-Date).AddMinutes(-10)
+$script:UpdUrlBase = "https://raw.githubusercontent.com/qeshta-eg/qeshta-eg.github.io/main/bridge"
 $LogFile = Join-Path $PSScriptRoot "bridge.log"
 try {
   if ((Test-Path $LogFile) -and ((Get-Item $LogFile).Length -gt 2000000)) {
@@ -77,6 +82,9 @@ public class QeshtaRaw {
     return result;
   }
   public static byte[] EscPosFromBitmap(System.Drawing.Bitmap bmp) {
+    return EscPosFromBitmap(bmp, false);
+  }
+  public static byte[] EscPosFromBitmap(System.Drawing.Bitmap bmp, bool drawer) {
     int w = bmp.Width; int h = bmp.Height;
     System.Drawing.Rectangle rect = new System.Drawing.Rectangle(0, 0, w, h);
     System.Drawing.Imaging.BitmapData data = bmp.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
@@ -87,7 +95,6 @@ public class QeshtaRaw {
     int bpr = (w + 7) / 8;
     System.IO.MemoryStream ms = new System.IO.MemoryStream();
     ms.Write(new byte[]{0x1B,0x40}, 0, 2);
-    ms.Write(new byte[]{0x1B,0x70,0x00,0x19,0xFA}, 0, 5);
     ms.Write(new byte[]{0x1D,0x76,0x30,0x00,(byte)(bpr & 0xFF),(byte)((bpr >> 8) & 0xFF),(byte)(h & 0xFF),(byte)((h >> 8) & 0xFF)}, 0, 8);
     for (int y = 0; y < h; y++) {
       for (int bx = 0; bx < bpr; bx++) {
@@ -104,7 +111,7 @@ public class QeshtaRaw {
       }
     }
     ms.Write(new byte[]{0x0A,0x0A,0x0A,0x0A}, 0, 4);
-    ms.Write(new byte[]{0x1B,0x70,0x00,0x19,0xFA}, 0, 5);
+    if (drawer) { ms.Write(new byte[]{0x1B,0x70,0x00,0x19,0xFA}, 0, 5); }
     ms.Write(new byte[]{0x1D,0x56,0x42,0x00}, 0, 4);
     return ms.ToArray();
   }
@@ -806,6 +813,7 @@ function Poll-Jobs {
   if (-not $script:Cfg) { return }
   $script:JobBatch = 0
   if ($null -eq $script:JobDone) { $script:JobDone = @{} }
+  if ($null -eq $script:Pulsed) { $script:Pulsed = @{} }
   if ($null -eq $script:JobTries) { $script:JobTries = @{} }
   if ($null -eq $script:JobWait) { $script:JobWait = @{} }
   $script:MaxJobTries = 3
@@ -848,7 +856,14 @@ function Poll-Jobs {
           $raw = [Convert]::FromBase64String($b64)
           $ms = New-Object System.IO.MemoryStream(,$raw)
           $bmp = [System.Drawing.Image]::FromStream($ms)
-          $bytes = [QeshtaRaw]::EscPosFromBitmap($bmp)
+          $wantDrawer = $false
+          if ($kind -eq "sale") {
+            try { $wantDrawer = [bool]$j.drawer } catch { $wantDrawer = $false }
+            try { if ($null -ne $j.reprinted_at) { $wantDrawer = $false } } catch {}
+            if ($script:Pulsed.ContainsKey([string]$jid)) { $wantDrawer = $false }
+          }
+          $bytes = [QeshtaRaw]::EscPosFromBitmap($bmp, $wantDrawer)
+          if ($wantDrawer) { $script:Pulsed[[string]$jid] = $true; Log-Line ("JOB sale (" + $jid + ") drawer pulse ON (once)") }
           try { $bmp.Dispose() } catch {}
           try { $ms.Dispose() } catch {}
         }
@@ -1043,6 +1058,37 @@ function Decode-Chunked {
   return $out.ToArray()
 }
 
+function Check-SelfUpdate {
+  try {
+    if ($null -eq $script:LastUpd) { $script:LastUpd = (Get-Date).AddMinutes(-10) }
+    if (((Get-Date) - $script:LastUpd).TotalSeconds -lt 300) { return }
+    $script:LastUpd = Get-Date
+    if ([string]$script:SelfPath -eq "") { return }
+    $stamp = [string]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
+    $sv = ""
+    try { $sv = ([string](Invoke-WebRequest -UseBasicParsing -Uri ($script:UpdUrlBase + "/version.txt?t=" + $stamp) -TimeoutSec 10).Content).Trim() } catch { return }
+    if ($sv -eq "") { return }
+    if ($sv -eq [string]$script:BridgeVersion) { return }
+    if ([string]::CompareOrdinal($sv, [string]$script:BridgeVersion) -le 0) { return }
+    $tmp = Join-Path $PSScriptRoot "bridge.new.ps1"
+    try { Invoke-WebRequest -UseBasicParsing -Uri ($script:UpdUrlBase + "/bridge.ps1?t=" + $stamp) -OutFile $tmp -TimeoutSec 45 } catch { Log-Line ("UPDATE download failed: " + $_.Exception.Message); return }
+    $len = 0
+    try { $len = (Get-Item $tmp).Length } catch { $len = 0 }
+    if ($len -lt 40000) { Log-Line ("UPDATE skipped: file too small (" + $len + " bytes)"); Remove-Item $tmp -Force -ErrorAction SilentlyContinue; return }
+    $ok = $false
+    try { $head = (Get-Content $tmp -TotalCount 8 -ErrorAction SilentlyContinue) -join "`n"; if ($head -like "*Qeshta POS*") { $ok = $true } } catch { $ok = $false }
+    if (-not $ok) { Log-Line "UPDATE skipped: downloaded file does not look like the bridge"; Remove-Item $tmp -Force -ErrorAction SilentlyContinue; return }
+    try { Copy-Item -Force $tmp $script:SelfPath } catch { Log-Line ("UPDATE copy failed: " + $_.Exception.Message); return }
+    Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+    Log-Line ("UPDATED bridge " + [string]$script:BridgeVersion + " -> " + $sv + " - restarting")
+    try {
+      Start-Process -FilePath "powershell.exe" -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-Command','Start-Sleep -Seconds 4; Stop-ScheduledTask -TaskName QeshtaBridge -ErrorAction SilentlyContinue; Start-ScheduledTask -TaskName QeshtaBridge -ErrorAction SilentlyContinue') -WindowStyle Hidden
+    } catch {}
+    Start-Sleep -Seconds 1
+    exit
+  } catch { }
+}
+
 # ---- auto-print (polling) setup -------------------------------------------
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
 $script:PollSeconds = 1
@@ -1084,6 +1130,7 @@ while ($true) {
       Poll-Jobs
       if ($script:JobBatch -gt 0) { $script:lastPoll = Get-Date }
       Poll-Orders
+      if ($script:JobBatch -le 0) { try { Check-SelfUpdate } catch {} }
       try { Keep-Alive } catch {}
       $hb = 0.0
       try { $hb = ((Get-Date) - $script:LastBeat).TotalSeconds } catch { $hb = 9999.0 }
