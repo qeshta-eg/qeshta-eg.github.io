@@ -357,13 +357,41 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 .top button{font-size:12px!important;min-width:38px!important;min-height:38px!important;padding:0 7px!important}
 }
 </style>
+<link rel="manifest" href="manifest-pos.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="قشطة">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e7c7b">
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-29.4713";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-29.4714";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
 function hardReload(v){qshHideBanner();try{sessionStorage.setItem(KEY,v)}catch(e){}try{location.replace(location.pathname+"?b="+encodeURIComponent(v)+(location.hash||""))}catch(e){location.reload()}}function check(){try{fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var v=j&&j.app?String(j.app):"";if(!v||v===QSH_APP_BUILD||!qshNewer(v,QSH_APP_BUILD)){qshHideBanner();try{sessionStorage.removeItem(KEY)}catch(e){}try{sessionStorage.removeItem("qsh.upd.n")}catch(e){}return}var _hid="";try{_hid=sessionStorage.getItem("qsh.newver.hide")||""}catch(e){}if(_hid===String(v))return;var tried="";try{tried=sessionStorage.getItem(KEY)||""}catch(e){}var _n=0;try{_n=parseInt(sessionStorage.getItem("qsh.upd.n")||"0",10)||0}catch(e){}if(_n>=4){newVerBanner(v);return}try{sessionStorage.setItem("qsh.upd.n",String(_n+1))}catch(e){}if(tried===v){qshForceUpdate(v);return}hardReload(v)}).catch(function(){})}catch(e){}}check();try{setInterval(check,60000)}catch(e){}try{document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})}catch(e){}try{addEventListener("pageshow",function(e){if(e&&e.persisted)check()})}catch(e){}})();</script>
 <script>(function(){try{if('serviceWorker' in navigator&&navigator.serviceWorker.register){navigator.serviceWorker.register('cashier-sw.js?v='+encodeURIComponent(QSH_APP_BUILD),{scope:'./',updateViaCache:'none'}).catch(function(){})}}catch(e){}try{setTimeout(function(){try{if(/[?&]b=/.test(location.search))history.replaceState(null,"",location.pathname+(location.hash||""))}catch(e){}},4000)}catch(e){}})();</script><div id="qsLaunch" role="presentation" aria-hidden="true"><div class="qsL-in"><img src="../logo.webp" alt="قشطة" width="360" height="360"><span class="qsL-line"><i></i></span></div></div>
+<style>#pwaP{position:fixed;left:10px;right:10px;bottom:10px;z-index:99990;max-width:460px;margin:0 auto;display:none;align-items:center;gap:10px;padding:11px 13px;border-radius:14px;background:#0e7c7b;color:#fff;font-family:Tahoma,Arial,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.35);direction:rtl;border:1px solid rgba(244,224,176,.5)}#pwaP.on{display:flex}#pwaP .t{flex:1;min-width:0;font-size:13px;line-height:1.5;font-weight:600}#pwaP .t b{display:block;font-size:14px;font-weight:800;color:#f4e0b0;margin-bottom:2px}#pwaP button{font-family:inherit;cursor:pointer;border:0;border-radius:10px}#pwaP .go{flex:none;background:linear-gradient(180deg,#f4dd9b,#d8b26a);color:#2b2108;font-weight:800;font-size:13.5px;padding:8px 14px}#pwaP .x{flex:none;background:none;color:#fff;opacity:.7;font-size:20px;padding:2px 4px}</style>
+<script>(function(){
+try{var _t=+localStorage.getItem('qsh.pwa.x')||0;if(Date.now()-_t<14*864e5)return}catch(e){}
+try{if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)return;if(navigator.standalone)return}catch(e){}
+var ua=navigator.userAgent||'';
+var isA=/android/i.test(ua), isI=/iphone|ipad|ipod/i.test(ua)&&!/crios|fxios/i.test(ua);
+if(!isA&&!isI)return;
+var dp=null,shown=0,closed=0;
+function done(){try{localStorage.setItem('qsh.pwa.x',Date.now())}catch(e){}}
+function box(html){var b=document.getElementById('pwaP');if(!b){b=document.createElement('div');b.id='pwaP';b.setAttribute('role','dialog');document.body.appendChild(b)}b.innerHTML=html;b.className='on';var x=b.querySelector('.x');if(x)x.onclick=function(){closed=1;b.className='';done()};return b}
+function offer(){
+  if(dp){var b=box('<div class="t"><b>ثبّت قشطة نقطة البيع على موبايلك</b>تفتحها من الأيقونة على طول</div><button class="go">تثبيت</button><button class="x" aria-label="إغلاق">×</button>');
+    b.querySelector('.go').onclick=function(){b.className='';try{dp.prompt()}catch(e){}try{dp.userChoice.then(done,done)}catch(e){done()}dp=null};return}
+  if(isI){box('<div class="t"><b>ثبّت قشطة نقطة البيع على موبايلك</b>اضغط مشاركة ثم «إضافة إلى الشاشة الرئيسية»</div><button class="x" aria-label="إغلاق">×</button>');return}
+  box('<div class="t"><b>ثبّت قشطة نقطة البيع على موبايلك</b>من قائمة كروم (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»</div><button class="x" aria-label="إغلاق">×</button>');
+}
+try{window.__pwaOffer=offer}catch(e){}
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;if(shown&&!closed)offer()});
+addEventListener('appinstalled',function(){var b=document.getElementById('pwaP');if(b)b.className='';done()});
+addEventListener('load',function(){setTimeout(function(){if(shown)return;shown=1;offer()},3000)});
+})();</script>
 <script>(function(){var el=document.getElementById('qsLaunch');if(!el)return;var done=false;function hide(){if(done)return;done=true;el.classList.add('qsL-out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},420)}setTimeout(hide,1050);addEventListener('pagehide',hide);document.addEventListener('visibilitychange',function(){if(document.hidden)hide()})})();</script>
 
 
