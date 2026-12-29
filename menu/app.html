@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-29.4710";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-29.4711";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -4173,7 +4173,7 @@ function rcDraw(){
         ((RC.clip&&String(RC.clip.branch)===String(STK_BRANCH)&&String(RC.clip.item)!==String(i.id))?'<button type="button" class="mini" data-rpst="'+i.id+'" style="margin:0;flex:0 0 auto;font-size:11px;padding:4px 8px;border-color:#0b4a6f;color:#0b4a6f;font-weight:800">لصق المكونات</button>':'')+
         ((RC.noRec&&!rs.length&&!i.no_recipe)?'<button type="button" class="mini" data-open="'+i.id+'" style="margin:0;font-weight:800;flex:0 0 auto">أضف مكونات</button>':'')+
         '</div>'+
-        ((RC.pasteAsk&&String(RC.pasteAsk.item)===String(i.id))?'<div style="padding:9px 12px;background:#fff7ed;border-top:1px dashed #fed7aa;font-weight:800;font-size:12.5px;color:#8a4b00;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">الصنف ده عنده '+RC.pasteAsk.n+' مكونات — استبدال ولا إلغاء؟</span><button type="button" class="mini" data-rpok="'+i.id+'" style="font-size:11px;padding:4px 9px;border-color:#8a4b00;color:#8a4b00">استبدال</button><button type="button" class="mini" data-rpno="1" style="font-size:11px;padding:4px 9px">إلغاء</button></div>':'');
+        ((RC.pasteAsk&&String(RC.pasteAsk.item)===String(i.id))?rccAskHtml(i.id):'');
     }
     var base=null,fls=[];
     rs.forEach(function(r){ if(r.flavor) fls.push(r); else if(!base) base=r; });
@@ -4274,6 +4274,43 @@ function rcDraw(){
     if(ev&&ev.preventDefault)ev.preventDefault();
     rcFlagItem(b.getAttribute('data-nr'),b.getAttribute('data-nron')==='1');
   }});
+  function rccU(u){try{return stockUnitAr(u)}catch(e){return String(u||'')}}
+  function rccRowName(r){var n=String(r.name||'');var f=String(r.flavor||'');return n+(f&&f!==n?' ('+f+')':'')}
+  function rccDiff(clipRows,tgtRows){
+    var key=function(r){return String(r.stock_id)+'|'+String(r.flavor||'')};
+    var t={},c={};
+    (tgtRows||[]).forEach(function(r){t[key(r)]=r});
+    (clipRows||[]).forEach(function(r){c[key(r)]=r});
+    var extra=[],missing=[],changed=[],same=0;
+    Object.keys(c).forEach(function(k){
+      var a=t[k],b=c[k];
+      if(!a){missing.push(b);return}
+      var qa=Number(a.qty),qb=Number(b.qty),ua=String(a.unit||''),ub=String(b.unit||'');
+      if(qa===qb&&ua===ub){same++;return}
+      changed.push({name:rccRowName(b),from:qa,fu:ua,to:qb,tu:ub});
+    });
+    Object.keys(t).forEach(function(k){if(!c[k])extra.push(t[k])});
+    return {extra:extra,missing:missing,changed:changed,same:same,total:(tgtRows||[]).length};
+  }
+  function rccAskHtml(id){
+    var a=RC.pasteAsk;if(!a)return '';
+    var d=a.diff||{extra:[],missing:[],changed:[],same:0,total:a.n};
+    var sameOnly=(d.extra.length===0&&d.missing.length===0&&d.changed.length===0);
+    var box='background:#fff7ed;border-top:1px dashed #fed7aa;color:#8a4b00;font-weight:800;font-size:12.5px';
+    var h='<div style="padding:10px 12px;'+box+'">';
+    h+='<div style="margin:0 0 6px">الصنف ده عنده '+a.n+' مكونات'+(sameOnly?' · الصنف ده عنده نفس المكونات بالفعل — مفيش حاجة تتعمل':'')+'</div>';
+    if(!sameOnly){
+      var parts=[];
+      if(d.missing.length)parts.push('ناقص عندك: '+d.missing.map(rccRowName).join('، '));
+      if(d.extra.length)parts.push('عندك زيادة: '+d.extra.map(rccRowName).join('، '));
+      d.changed.forEach(function(c){parts.push('كمية مختلفة: '+c.name+' '+c.from+' '+rccU(c.fu)+' ← '+c.to+' '+rccU(c.tu))});
+      h+='<div style="font-weight:700;font-size:12px;line-height:1.7">'+parts.map(function(x){return esc(x)}).join('<br>')+'</div>';
+    }
+    h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">';
+    if(!sameOnly)h+='<button type="button" class="mini" data-rpok="'+id+'" style="font-size:11px;padding:4px 9px;border-color:#8a4b00;color:#8a4b00">استبدال</button>';
+    h+='<button type="button" class="mini" data-rpno="1" style="font-size:11px;padding:4px 9px">إلغاء</button></div></div>';
+    return h;
+  }
   function rcCopyItem(id){
     var rs=(RC.recipes[id]||[]).filter(function(r){return r&&r.stock_id});
     if(!rs.length){toastMsg('الصنف ده مفيهوش مكونات تنسخها');return}
@@ -4285,6 +4322,10 @@ function rcDraw(){
   function rcPasteItem(id,replace){
     var clip=RC.clip;
     if(!clip||!clip.rows||!clip.rows.length){toastMsg('مفيش مكونات في الحافظة');return}
+    if(!replace){
+      var tgt=(RC.recipes[id]||[]).filter(function(r){return r&&r.stock_id});
+      if(tgt.length){RC.pasteAsk={item:id,n:tgt.length,diff:rccDiff(clip.rows,tgt)};rcDraw();return}
+    }
     api('/rest/v1/rpc/pos_recipes_paste',{method:'POST',body:{p_item:id,p_branch:STK_BRANCH,p_rows:clip.rows,p_replace:!!replace}}).then(function(r){
       if(r&&r.need_replace){RC.pasteAsk={item:id,n:r.existing};rcDraw();return}
       RC.pasteAsk=null;
