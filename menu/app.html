@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-29.4712";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-29.4713";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -3771,12 +3771,56 @@ function stockToggleLine(st){
 function stockBack(h){return '<div style="margin:0 0 10px"><button class="mini" id="stkBack" type="button">← رجوع للمخزون</button></div>'+h}
 var RC={cats:[],groups:[],items:[],recipes:{},pick:null,filter:'',flavors:[],openCat:null,openGrp:null,openItem:null};
 var RC_FDEF=['مكسرات','مانجو','فراولة','نوتيلا','لوتس','بستاشيو','مكس خريطة'];
+
+function rcExportXlsx(){
+  if(!STK_BRANCH){alert('اختار فرع الأول');return}
+  var gmap={},cmap={};
+  RC.groups.forEach(function(g){gmap[g.id]=g});
+  RC.cats.forEach(function(c){cmap[c.id]=c});
+  function catName(i){var g=gmap[i.group_id];if(!g)return 'بدون قسم';var c=cmap[g.category_id];return (c&&c.name_ar)||'بدون قسم'}
+  function fullName(i){
+    var g=gmap[i.group_id]||null;
+    var gn=String((g&&g.name_ar)||'').replace(/\u0640/g,'').trim();
+    var nm=String(i.name_ar||'');
+    if(!gn)return nm;
+    var a=gn.replace(/^ال/,''),b=nm.replace(/\u0640/g,'').replace(/^ال/,'');
+    if(b.indexOf(a)===0)return nm;
+    var gn2=gn.replace(/^ال/,'');
+    if(nm.indexOf(gn)>=0||nm.indexOf(gn2)>=0)return nm;
+    return gn+' '+nm;
+  }
+  var brn=stkBranchName()||'';
+  var rows=[[{v:'الصنف',s:2},{v:'القسم',s:2},{v:'الفرع',s:2},{v:'الخامة',s:2},{v:'الكمية',s:2},{v:'الوحدة',s:2},{v:'النكهة',s:2},{v:'الحالة',s:2}]];
+  var items=RC.items.slice().sort(function(a,b){var ca=catName(a),cb=catName(b);if(ca!==cb)return ca<cb?-1:1;var na=fullName(a),nb=fullName(b);return na<nb?-1:(na>nb?1:0)});
+  var nItems=0,nRows=0;
+  items.forEach(function(it){
+    var rs=(RC.recipes[it.id]||[]).filter(function(r){return r&&r.stock_id});
+    nItems++;
+    if(!rs.length){
+      rows.push([{v:fullName(it)},{v:catName(it)},{v:brn},{v:''},{v:''},{v:''},{v:''},{v:'بدون مكونات'}]);
+      nRows++;return;
+    }
+    rs.forEach(function(r){
+      rows.push([{v:fullName(it)},{v:catName(it)},{v:brn},{v:r.name||''},{v:(Number(r.qty)||0)},{v:stockUnitAr(r.unit)},{v:r.flavor||''},{v:'له مكونات'}]);
+      nRows++;
+    });
+  });
+  try{
+    var buf=qxBuildXlsx(rows,[26,16,16,24,9,10,14,14],'مكونات الأصناف');
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    a.download='qeshta-recipes-'+cairoDay(new Date())+'.xlsx';
+    a.click();
+    toastMsg('اتنزّل: '+nItems+' صنف · '+nRows+' سطر');
+  }catch(e){alert('مش قادر أجهز الملف: '+(e.message||e))}
+}
 function stockRecipes(){
   if(!STK_BRANCH){body(stkBranchPick());stkBindBranches();return}
   STK_SUB='recipes';setInvHash();
-  body(stockBack('<h2 style="margin-top:0">مكونات الأصناف</h2><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px"><button class="mini" id="rcBrBack" type="button" style="font-weight:800">&#8592; الفروع</button><span class="pill" style="background:#e6f1f0;color:#0b4a4f;font-weight:800">فرع: '+esc(stkBranchName())+'</span><button class="mini" id="rcBrChange" type="button">تغيير الفرع</button><button class="mini" id="rcCopyBtn" type="button" style="font-weight:800">نسخ مكونات من فرع</button></div><div class="note">دوس على الصنف تكتب مكوناته. ● فيه مكونات، ○ فاضي.</div><div id="rcCov"></div><div id="rcClip"></div><div id="rcTop"><div class="note">بيحمّل…</div></div><div id="rcEdit"></div>'));
+  body(stockBack('<h2 style="margin-top:0">مكونات الأصناف</h2><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px"><button class="mini" id="rcBrBack" type="button" style="font-weight:800">&#8592; الفروع</button><span class="pill" style="background:#e6f1f0;color:#0b4a4f;font-weight:800">فرع: '+esc(stkBranchName())+'</span><button class="mini" id="rcBrChange" type="button">تغيير الفرع</button><button class="mini" id="rcCopyBtn" type="button" style="font-weight:800">نسخ مكونات من فرع</button><button class="mini" id="rcXlsBtn" type="button" style="font-weight:800">نزّل إكسل</button></div><div class="note">دوس على الصنف تكتب مكوناته. ● فيه مكونات، ○ فاضي.</div><div id="rcCov"></div><div id="rcClip"></div><div id="rcTop"><div class="note">بيحمّل…</div></div><div id="rcEdit"></div>'));
   if($('stkBack'))$('stkBack').onclick=function(){STK_SUB=null;viewInventory()};
   if($('rcCopyBtn'))$('rcCopyBtn').onclick=function(){rcCopyOpen()};
+  if($('rcXlsBtn'))$('rcXlsBtn').onclick=function(){rcExportXlsx()};
   if($('rcBrChange'))$('rcBrChange').onclick=function(){STK_BRANCH=null;try{sessionStorage.removeItem('qsh.stk.br.v1')}catch(e){};STK_SUB=null;viewInventory()};
   if($('rcBrBack'))$('rcBrBack').onclick=function(){STK_BRANCH=null;try{sessionStorage.removeItem('qsh.stk.br.v1')}catch(e){};STK_SUB=null;viewInventory()};
   var stk=STOCK_ROWS.length?Promise.resolve():api('/rest/v1/rpc/pos_stock_list',{method:'POST',body:{}}).then(function(r){STOCK_ROWS=(r||[]).slice()}).catch(function(){STOCK_ROWS=[]});
