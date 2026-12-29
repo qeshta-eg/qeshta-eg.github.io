@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-29.4704";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-29.4705";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -4627,14 +4627,15 @@ function viewStockReport(){
     api('/rest/v1/stock_balance?select=branch_id,item_id,qty_in,qty_out,qty_left&limit=5000').catch(function(){return null}),
     api('/rest/v1/items?select=id,name_ar,unit&limit=5000').catch(function(){return []}),
     api('/rest/v1/branches?select=id,name_ar&order=sort_order').catch(function(){return []}),
-    api('/rest/v1/rpc/pos_recipes_coverage',{method:'POST',body:{p_branch:null}}).catch(function(){return null})
+    api('/rest/v1/rpc/pos_recipes_coverage_all',{method:'POST',body:{}}).catch(function(){return null})
   ]).then(function(r){
     var bal=r[0],its=r[1]||[],brs=r[2]||[];
-    var cov=(r[3]&&r[3][0])||null;
+    var cov=(r[3]&&r[3].length)?r[3]:null;
     var im={},bm={};its.forEach(function(x){im[x.id]=x});brs.forEach(function(x){bm[x.id]=x.name_ar});
     var h=repTabs('repstock')+'<h2 style="margin-top:0">تقرير المخزون</h2>';
-    if(cov&&cov.items_total){var _no=Math.max(0,(Number(cov.items_total)||0)-(Number(cov.items_with)||0));
-      h+='<div class="note" style="background:#fff7ed;border:1px solid #fed7aa;padding:8px 10px;border-radius:10px;margin:0 0 10px;color:#8a4b00">أرقام الخصم هنا بتغطي الأصناف اللي ليها مكونات بس — '+_no+' صنف من '+cov.items_total+' لسه ملهومش مكونات في أي فرع.</div>';}
+    if(cov){var _miss=0,_best=null;
+      cov.forEach(function(c){var _no=(Number(c.items_total)||0)-(Number(c.items_with)||0);if(_no>0)_miss++;if(!_best||(Number(c.items_with)||0)>(Number(_best.items_with)||0))_best=c});
+      if(_miss)h+='<div class="note" style="background:#fff7ed;border:1px solid #fed7aa;padding:8px 10px;border-radius:10px;margin:0 0 10px;color:#8a4b00">أرقام الخصم هنا بتغطي الأصناف اللي ليها مكونات بس — '+_miss+' من '+cov.length+' فرع لسه فيهم أصناف ملهاش مكونات'+(_best?(' · أعلى فرع: «'+esc(_best.name_ar)+'» فيه '+(Number(_best.items_with)||0)+' صنف من '+_best.items_total):'')+'.</div>';}
     if(bal===null){body(h+'<div class="err">مش قادر أقرا المخزون دلوقتي — جرّب تحديث الصفحة.</div>');return}
     if(!bal.length){body(h+'<div class="msg">لسه مفيش بضاعة مسجلة. المدير بيدخل بضاعة الفرع، وأول ما يدخلها هتظهر هنا.</div>');return}
     var g={};bal.forEach(function(x){var k=x.branch_id||'';(g[k]=g[k]||[]).push(x)});
