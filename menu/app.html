@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-29.4709";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-29.4710";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -3774,7 +3774,7 @@ var RC_FDEF=['مكسرات','مانجو','فراولة','نوتيلا','لوتس
 function stockRecipes(){
   if(!STK_BRANCH){body(stkBranchPick());stkBindBranches();return}
   STK_SUB='recipes';setInvHash();
-  body(stockBack('<h2 style="margin-top:0">مكونات الأصناف</h2><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px"><button class="mini" id="rcBrBack" type="button" style="font-weight:800">&#8592; الفروع</button><span class="pill" style="background:#e6f1f0;color:#0b4a4f;font-weight:800">فرع: '+esc(stkBranchName())+'</span><button class="mini" id="rcBrChange" type="button">تغيير الفرع</button><button class="mini" id="rcCopyBtn" type="button" style="font-weight:800">نسخ مكونات من فرع</button></div><div class="note">دوس على الصنف تكتب مكوناته. ● فيه مكونات، ○ فاضي.</div><div id="rcCov"></div><div id="rcTop"><div class="note">بيحمّل…</div></div><div id="rcEdit"></div>'));
+  body(stockBack('<h2 style="margin-top:0">مكونات الأصناف</h2><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px"><button class="mini" id="rcBrBack" type="button" style="font-weight:800">&#8592; الفروع</button><span class="pill" style="background:#e6f1f0;color:#0b4a4f;font-weight:800">فرع: '+esc(stkBranchName())+'</span><button class="mini" id="rcBrChange" type="button">تغيير الفرع</button><button class="mini" id="rcCopyBtn" type="button" style="font-weight:800">نسخ مكونات من فرع</button></div><div class="note">دوس على الصنف تكتب مكوناته. ● فيه مكونات، ○ فاضي.</div><div id="rcCov"></div><div id="rcClip"></div><div id="rcTop"><div class="note">بيحمّل…</div></div><div id="rcEdit"></div>'));
   if($('stkBack'))$('stkBack').onclick=function(){STK_SUB=null;viewInventory()};
   if($('rcCopyBtn'))$('rcCopyBtn').onclick=function(){rcCopyOpen()};
   if($('rcBrChange'))$('rcBrChange').onclick=function(){STK_BRANCH=null;try{sessionStorage.removeItem('qsh.stk.br.v1')}catch(e){};STK_SUB=null;viewInventory()};
@@ -3789,6 +3789,7 @@ function stockRecipes(){
   ]).then(function(r){
     RC.cats=r[1]||[];RC.groups=r[2]||[];RC.items=(r[3]||[]).filter(function(x){return x&&x.active!==false});RC.recipes={};
     (r[4]||[]).forEach(function(x){if(!x||!x.item_id)return;if(!RC.recipes[x.item_id])RC.recipes[x.item_id]=[];RC.recipes[x.item_id].push(x)});
+    try{var _cl=JSON.parse(sessionStorage.getItem('qsh.stk.clip.v1')||'null');if(_cl&&_cl.item)RC.clip=_cl}catch(e){}
     rcDraw();
     try{rcRestoreView()}catch(e){}
     if(RC.pendingPick){var _pp=RC.pendingPick;RC.pendingPick=null;rcPick(_pp)}
@@ -4075,6 +4076,11 @@ function rcDraw(){
     if(!noR){cov.innerHTML='<div style="background:#ecfdf3;border:1px solid #a7e3bd;color:#0b6b3a;padding:8px 11px;border-radius:10px;margin:0 0 8px;font-weight:700;font-size:13px">كل الأصناف ليها مكونات — الخصم شغال على الكل.</div>';return}
     cov.innerHTML='<div id="rcCovBtn" style="background:#fff7ed;border:1px solid #fed7aa;color:#8a4b00;padding:9px 11px;border-radius:10px;margin:0 0 8px;font-weight:800;font-size:13px;cursor:pointer">'+noR+' صنف محتاج مكونات · '+noN+' صنف بدون مكونات — البيع فيهم مش بيخصم · <span style="text-decoration:underline">'+(RC.noRec?'ارجع لكل الأصناف':'اعرضهم بالأكثر مبيعًا')+'</span></div>';
   })();
+  (function(){var cb=$('rcClip');if(!cb)return;
+    if(!RC.clip||String(RC.clip.branch)!==String(STK_BRANCH)){cb.innerHTML='';return}
+    cb.innerHTML='<div style="background:#eef7ff;border:1px solid #b9d9f2;color:#0b4a6f;padding:8px 11px;border-radius:10px;margin:0 0 8px;font-weight:800;font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">عندك مكونات منسوخة من: '+esc(RC.clip.name||'صنف')+' · '+((RC.clip.rows||[]).length)+' مكون</span><button type="button" class="mini" id="rcClipClr" style="font-size:11px;padding:4px 8px">إلغاء النسخ</button></div>';
+    var cb2=$('rcClipClr');if(cb2)cb2.onclick=function(){RC.clip=null;RC.pasteAsk=null;try{sessionStorage.removeItem('qsh.stk.clip.v1')}catch(e){};rcDraw()};
+  })();
   var gmap={},cmap={},sByName={},nameById={};
   RC.groups.forEach(function(g){gmap[g.id]=g});
   RC.cats.forEach(function(c){cmap[c.id]=c});
@@ -4163,8 +4169,11 @@ function rcDraw(){
         '<span style="font-size:13px;color:'+(rs.length?'#0a7a3d':'#c3cece')+'">'+(rs.length?'&#9679;':'&#9675;')+'</span>'+
         (i.no_recipe?'<span class="pill" style="background:#eef1f0;color:#5b6b6b;font-weight:800;font-size:11px;flex:0 0 auto">بدون مكونات</span>':'')+
         '<button type="button" class="mini" data-nr="'+i.id+'" data-nron="'+(i.no_recipe?'0':'1')+'" style="margin:0;flex:0 0 auto;font-size:11px;padding:4px 8px">'+(i.no_recipe?'محتاج مكونات':'بدون مكونات')+'</button>'+
+        (rs.length?'<button type="button" class="mini" data-rcpy="'+i.id+'" style="margin:0;flex:0 0 auto;font-size:11px;padding:4px 8px">نسخ مكونات</button>':'')+
+        ((RC.clip&&String(RC.clip.branch)===String(STK_BRANCH)&&String(RC.clip.item)!==String(i.id))?'<button type="button" class="mini" data-rpst="'+i.id+'" style="margin:0;flex:0 0 auto;font-size:11px;padding:4px 8px;border-color:#0b4a6f;color:#0b4a6f;font-weight:800">لصق المكونات</button>':'')+
         ((RC.noRec&&!rs.length&&!i.no_recipe)?'<button type="button" class="mini" data-open="'+i.id+'" style="margin:0;font-weight:800;flex:0 0 auto">أضف مكونات</button>':'')+
-        '</div>';
+        '</div>'+
+        ((RC.pasteAsk&&String(RC.pasteAsk.item)===String(i.id))?'<div style="padding:9px 12px;background:#fff7ed;border-top:1px dashed #fed7aa;font-weight:800;font-size:12.5px;color:#8a4b00;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">الصنف ده عنده '+RC.pasteAsk.n+' مكونات — استبدال ولا إلغاء؟</span><button type="button" class="mini" data-rpok="'+i.id+'" style="font-size:11px;padding:4px 9px;border-color:#8a4b00;color:#8a4b00">استبدال</button><button type="button" class="mini" data-rpno="1" style="font-size:11px;padding:4px 9px">إلغاء</button></div>':'');
     }
     var base=null,fls=[];
     rs.forEach(function(r){ if(r.flavor) fls.push(r); else if(!base) base=r; });
@@ -4265,6 +4274,28 @@ function rcDraw(){
     if(ev&&ev.preventDefault)ev.preventDefault();
     rcFlagItem(b.getAttribute('data-nr'),b.getAttribute('data-nron')==='1');
   }});
+  function rcCopyItem(id){
+    var rs=(RC.recipes[id]||[]).filter(function(r){return r&&r.stock_id});
+    if(!rs.length){toastMsg('الصنف ده مفيهوش مكونات تنسخها');return}
+    var it=RC.items.filter(function(x){return String(x.id)===String(id)})[0]||{};
+    RC.clip={item:id,name:dispName(it),branch:STK_BRANCH,rows:rs.map(function(r){return {stock_id:r.stock_id,qty:r.qty,unit:r.unit||'',flavor:r.flavor||'',name:r.name||''}})};
+    try{sessionStorage.setItem('qsh.stk.clip.v1',JSON.stringify(RC.clip))}catch(e){}
+    RC.pasteAsk=null;rcDraw();toastMsg('اتنسخت مكونات '+RC.clip.name);
+  }
+  function rcPasteItem(id,replace){
+    var clip=RC.clip;
+    if(!clip||!clip.rows||!clip.rows.length){toastMsg('مفيش مكونات في الحافظة');return}
+    api('/rest/v1/rpc/pos_recipes_paste',{method:'POST',body:{p_item:id,p_branch:STK_BRANCH,p_rows:clip.rows,p_replace:!!replace}}).then(function(r){
+      if(r&&r.need_replace){RC.pasteAsk={item:id,n:r.existing};rcDraw();return}
+      RC.pasteAsk=null;
+      toastMsg('تم لصق '+((r&&r.pasted)||clip.rows.length)+' مكون');
+      stockRecipes();
+    }).catch(function(e){toastMsg(arErr(e))});
+  }
+  Array.prototype.forEach.call(top.querySelectorAll('[data-rcpy]'),function(b){b.onclick=function(ev){if(ev&&ev.stopPropagation)ev.stopPropagation();if(ev&&ev.preventDefault)ev.preventDefault();rcCopyItem(b.getAttribute('data-rcpy'))}});
+  Array.prototype.forEach.call(top.querySelectorAll('[data-rpst]'),function(b){b.onclick=function(ev){if(ev&&ev.stopPropagation)ev.stopPropagation();if(ev&&ev.preventDefault)ev.preventDefault();rcPasteItem(b.getAttribute('data-rpst'),false)}});
+  Array.prototype.forEach.call(top.querySelectorAll('[data-rpok]'),function(b){b.onclick=function(ev){if(ev&&ev.stopPropagation)ev.stopPropagation();if(ev&&ev.preventDefault)ev.preventDefault();rcPasteItem(b.getAttribute('data-rpok'),true)}});
+  Array.prototype.forEach.call(top.querySelectorAll('[data-rpno]'),function(b){b.onclick=function(ev){if(ev&&ev.stopPropagation)ev.stopPropagation();if(ev&&ev.preventDefault)ev.preventDefault();RC.pasteAsk=null;rcDraw()}});
   Array.prototype.forEach.call(top.querySelectorAll('[data-nrcat]'),function(b){b.onclick=function(ev){
     if(ev&&ev.stopPropagation)ev.stopPropagation();
     if(ev&&ev.preventDefault)ev.preventDefault();
