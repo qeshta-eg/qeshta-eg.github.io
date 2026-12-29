@@ -11,7 +11,7 @@
 <script id="qshInstall">
 window.__qshInstallable=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__qshBip=e;window.__qshInstallable=true;});
-var QSH_BUILD='2026-12-27.4641';
+var QSH_BUILD='2026-12-29.4642';
 /* ---- build gate: the page must never keep running an old build ---- */
 (function(){
   var KEY='qsh.build.gate';
@@ -659,7 +659,7 @@ function savedRole(){try{return localStorage.getItem(ROLESK)||'cashier'}catch(e)
 
 /* ---------- start ---------- */
 function start(){
-  return api('/rest/v1/profiles?id=eq.'+S.sess.uid+'&select=id,username,full_name,role,active,branch_id,branches(name_ar,printer_ip,kitchen_ip,kitchen_port,kitchen_name)').then(function(r){
+  return api('/rest/v1/profiles?id=eq.'+S.sess.uid+'&select=id,username,full_name,role,active,branch_id,branches(name_ar,printer_ip,printer_name,receipt_queue,kitchen_ip,kitchen_port,kitchen_name)').then(function(r){
     var p=r&&r[0];
     if(!p||!p.active){save(null);throw new Error('الحساب ده مش مفعّل. كلم المدير.')}
     S.prof=p;
@@ -1965,6 +1965,13 @@ function printerIp(){
   if(b&&String(b).indexOf('192.168.123.')!==0)return b;
   return '';
 }
+function queueName(){
+  var b=S.prof&&S.prof.branches&&S.prof.branches.receipt_queue;
+  var v=String(b||'').trim();
+  if(v)return v;
+  var n=S.prof&&S.prof.branches&&S.prof.branches.printer_name;
+  return String(n||'').trim();
+}
 function buildTag(){try{var b=(window.QSH&&QSH.build)||'';var a=String(b).split('.');return a.length>1?a[a.length-1]:String(b)}catch(e){return ''}}
 function setPrinterIp(v){try{if(v)localStorage.setItem('qeshta.pos.printer.ip',v);else localStorage.removeItem('qeshta.pos.printer.ip')}catch(e){}}
 function printerQueue(){var v=null;try{v=localStorage.getItem('qeshta.pos.printer.queue')}catch(e){}return v||'XP-80'}
@@ -2218,7 +2225,7 @@ function printMsg(st){
 }
 function printJob(kind,orderId,branchId,printerIp,cv,drawer,onStatus){
   var st={state:'sending'};
-  if(!printerIp){st.state='noprinter';st.error='الفرع ده مالوش طابعة متظبطة';try{toastMsg('الفرع ده مالوش طابعة متظبطة — مفيش طباعة')}catch(e){};if(onStatus)onStatus(st);return Promise.resolve(st)}
+  if(!printerIp&&!queueName()){st.state='noprinter';st.error='الفرع ده مالوش طابعة متظبطة';try{toastMsg('الفرع ده مالوش طابعة متظبطة — مفيش طباعة')}catch(e){};if(onStatus)onStatus(st);return Promise.resolve(st)}
   onStatus(st);
   return api('/rest/v1/rpc/pos_print_job',{method:'POST',body:{p_kind:kind,p_order_id:orderId||null,p_branch_id:branchId||null,p_printer_ip:printerIp||null,p_width:cv.width,p_height:cv.height,p_raster_b64:rasterPng(cv),p_drawer:!!drawer}})
     .then(function(jid){
