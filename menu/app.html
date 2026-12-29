@@ -358,7 +358,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 }
 </style>
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-29.4707";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-29.4708";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -3784,7 +3784,7 @@ function stockRecipes(){
     stk,
     api('/rest/v1/categories?select=id,name_ar,sort_order&order=sort_order&limit=500').catch(function(){return []}),
     api('/rest/v1/groups?select=id,category_id,name_ar,sort_order&order=sort_order&limit=2000').catch(function(){return []}),
-    api('/rest/v1/items?select=id,group_id,name_ar,unit,flavors,active,sort_order&order=sort_order,name_ar&limit=3000').catch(function(){return []}),
+    api('/rest/v1/items?select=id,group_id,name_ar,unit,flavors,active,sort_order,no_recipe&order=sort_order,name_ar&limit=3000').catch(function(){return []}),
     api('/rest/v1/rpc/pos_recipes_all',{method:'POST',body:{p_branch:STK_BRANCH}}).catch(function(){return []})
   ]).then(function(r){
     RC.cats=r[1]||[];RC.groups=r[2]||[];RC.items=(r[3]||[]).filter(function(x){return x&&x.active!==false});RC.recipes={};
@@ -4064,15 +4064,16 @@ function rcDraw(){
   function convMsg(uR,uS){return 'مش هينفع الخصم يتحسب صح — وحدة المكوّن «'+stockUnitAr(uR)+'» مش بتتحول لوحدة الخامة «'+stockUnitAr(uS)+'». اختار وحدة مناسبة.'}
   var q=(RC.filter||'').trim();
   var items=RC.items.filter(function(i){return !q||String(i.name_ar||'').indexOf(q)>=0});
-  if(RC.noRec)items=items.filter(function(i){var _r=RC.recipes[i.id];return !(_r&&_r.length)});
+  if(RC.noRec)items=items.filter(function(i){var _r=RC.recipes[i.id];return !(_r&&_r.length)&&!i.no_recipe});
   items=items.slice();
   if(RC.noRec){var _sl=RC.sales||{};items.sort(function(a,b){var d=(Number(_sl[b.id])||0)-(Number(_sl[a.id])||0);if(d)return d;return so(a,b)})}else{items.sort(so)}
   var withR=0;Object.keys(RC.recipes).forEach(function(k){var v=RC.recipes[k];if(v&&(v.length||v===1))withR++});
-  var noR=Math.max(0,RC.items.length-withR);
+  var noN=0,needN=0;RC.items.forEach(function(i){if(i.no_recipe){noN++;return}var _r=RC.recipes[i.id];if(!(_r&&_r.length))needN++});
+  var noR=needN;
   (function(){var cov=$('rcCov');if(!cov)return;
     if(!RC.items.length){cov.innerHTML='';return}
     if(!noR){cov.innerHTML='<div style="background:#ecfdf3;border:1px solid #a7e3bd;color:#0b6b3a;padding:8px 11px;border-radius:10px;margin:0 0 8px;font-weight:700;font-size:13px">كل الأصناف ليها مكونات — الخصم شغال على الكل.</div>';return}
-    cov.innerHTML='<div id="rcCovBtn" style="background:#fff7ed;border:1px solid #fed7aa;color:#8a4b00;padding:9px 11px;border-radius:10px;margin:0 0 8px;font-weight:800;font-size:13px;cursor:pointer">'+noR+' صنف من '+RC.items.length+' لسه ملهومش مكونات — البيع فيهم مش بيخصم · <span style="text-decoration:underline">'+(RC.noRec?'ارجع لكل الأصناف':'اعرضهم بالأكثر مبيعًا')+'</span></div>';
+    cov.innerHTML='<div id="rcCovBtn" style="background:#fff7ed;border:1px solid #fed7aa;color:#8a4b00;padding:9px 11px;border-radius:10px;margin:0 0 8px;font-weight:800;font-size:13px;cursor:pointer">'+noR+' صنف محتاج مكونات · '+noN+' صنف بدون مكونات — البيع فيهم مش بيخصم · <span style="text-decoration:underline">'+(RC.noRec?'ارجع لكل الأصناف':'اعرضهم بالأكثر مبيعًا')+'</span></div>';
   })();
   var gmap={},cmap={},sByName={},nameById={};
   RC.groups.forEach(function(g){gmap[g.id]=g});
@@ -4160,7 +4161,9 @@ function rcDraw(){
         '<span style="flex:0 1 auto;min-width:0;font-weight:700;font-size:13.5px;color:#123b3f;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(dispName(i))+'</span>'+
         '<span style="flex:1 1 0;min-width:0;font-size:11.5px;font-weight:600;color:#a9b4b4;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">('+esc(lineSummary(i.id))+')</span>'+
         '<span style="font-size:13px;color:'+(rs.length?'#0a7a3d':'#c3cece')+'">'+(rs.length?'&#9679;':'&#9675;')+'</span>'+
-        ((RC.noRec&&!rs.length)?'<button type="button" class="mini" data-open="'+i.id+'" style="margin:0;font-weight:800;flex:0 0 auto">أضف مكونات</button>':'')+
+        (i.no_recipe?'<span class="pill" style="background:#eef1f0;color:#5b6b6b;font-weight:800;font-size:11px;flex:0 0 auto">بدون مكونات</span>':'')+
+        '<button type="button" class="mini" data-nr="'+i.id+'" data-nron="'+(i.no_recipe?'0':'1')+'" style="margin:0;flex:0 0 auto;font-size:11px;padding:4px 8px">'+(i.no_recipe?'محتاج مكونات':'بدون مكونات')+'</button>'+
+        ((RC.noRec&&!rs.length&&!i.no_recipe)?'<button type="button" class="mini" data-open="'+i.id+'" style="margin:0;font-weight:800;flex:0 0 auto">أضف مكونات</button>':'')+
         '</div>';
     }
     var base=null,fls=[];
@@ -4175,6 +4178,8 @@ function rcDraw(){
       '<span data-close="1" style="cursor:pointer;font-size:13px;color:#5b6b6b;padding:0 4px">&#9662;</span>'+
       '<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:13.5px;color:#123b3f;line-height:1.3">'+esc(dispName(i))+'</div>'+
       '<div style="font-size:11px;margin-top:2px;line-height:1.35;color:'+(rs.length?'#0a7a3d':'#9aa9a9')+'">'+summary(i.id)+'</div></div>'+
+      (i.no_recipe?'<span class="pill" style="background:#eef1f0;color:#5b6b6b;font-weight:800;font-size:11px">بدون مكونات</span>':'')+
+      '<button type="button" class="mini" data-nr="'+i.id+'" data-nron="'+(i.no_recipe?'0':'1')+'" style="font-size:11px;padding:4px 8px">'+(i.no_recipe?'محتاج مكونات':'بدون مكونات')+'</button>'+
       '<button type="button" class="mini" data-close="1" style="padding:3px 9px;font-size:12px">إغلاق</button>'+
       '</div>'+
       '<div style="display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;max-width:980px">'+
@@ -4218,6 +4223,7 @@ function rcDraw(){
       h+='<div class="card" style="margin:0 0 8px;padding:0;overflow:hidden">'+
         '<div data-rcat="'+esc(cid)+'" style="display:flex;align-items:center;gap:10px;padding:14px 14px;cursor:pointer;font-weight:800;color:#0b4a4f;font-size:15px;background:'+(openC?'#e6f1f0':'#fff')+'">'+
         '<span style="font-size:13px;color:#5b6b6b;width:12px">'+(openC?'▾':'▸')+'</span><span style="flex:1">'+esc(cname)+'</span>'+
+        '<button type="button" class="mini" data-nrcat="'+esc(cid)+'" data-nron="'+(function(){var its=[];gl.forEach(function(gid){its=its.concat(byG[gid]||[])});return (its.length&&its.every(function(x){return !!x.no_recipe}))?'0':'1'})()+'" style="margin:0;font-size:11px;padding:4px 8px;flex:0 0 auto">'+((function(){var its=[];gl.forEach(function(gid){its=its.concat(byG[gid]||[])});return (its.length&&its.every(function(x){return !!x.no_recipe}))?'رجّع القسم كله':'بدون مكونات للقسم كله'})())+'</button>'+
         '<span class="note">'+cn+' منتج</span></div>';
       if(openC){
         h+='<div style="padding:0 12px 8px">';
@@ -4247,7 +4253,34 @@ function rcDraw(){
   if(f){f.oninput=function(){RC.filter=this.value;rcDraw();var g=$('rcFind');if(g){g.focus();try{g.setSelectionRange(g.value.length,g.value.length)}catch(e){}}}}
   Array.prototype.forEach.call(top.querySelectorAll('[data-rcat]'),function(b){b.onclick=function(){var id=b.getAttribute('data-rcat');RC.openCat=(RC.openCat===id?null:id);RC.openGrp=null;rcSaveState();rcDraw()}});
   Array.prototype.forEach.call(top.querySelectorAll('[data-rgrp]'),function(b){b.onclick=function(){var id=b.getAttribute('data-rgrp');RC.openGrp=(RC.openGrp===id?null:id);rcSaveState();rcDraw()}});
-  Array.prototype.forEach.call(top.querySelectorAll('[data-open]'),function(b){b.onclick=function(){RC.openItem=b.getAttribute('data-open');rcSaveState();rcDraw()}});
+  Array.prototype.forEach.call(top.querySelectorAll('[data-open]'),function(b){b.onclick=function(ev){if(ev&&ev.stopPropagation)ev.stopPropagation();RC.openItem=b.getAttribute('data-open');rcSaveState();rcDraw()}});
+  function rcFlagItem(id,on){
+    return api('/rest/v1/rpc/pos_item_no_recipe',{method:'POST',body:{p_item:id,p_on:!!on}}).then(function(r){
+      RC.items.forEach(function(x){if(String(x.id)===String(id))x.no_recipe=!!on});
+      rcDraw();toastMsg(on?'اتعلّم: بدون مكونات':'رجع: محتاج مكونات');
+    }).catch(function(e){toastMsg(arErr(e))});
+  }
+  Array.prototype.forEach.call(top.querySelectorAll('[data-nr]'),function(b){b.onclick=function(ev){
+    if(ev&&ev.stopPropagation)ev.stopPropagation();
+    if(ev&&ev.preventDefault)ev.preventDefault();
+    rcFlagItem(b.getAttribute('data-nr'),b.getAttribute('data-nron')==='1');
+  }});
+  Array.prototype.forEach.call(top.querySelectorAll('[data-nrcat]'),function(b){b.onclick=function(ev){
+    if(ev&&ev.stopPropagation)ev.stopPropagation();
+    if(ev&&ev.preventDefault)ev.preventDefault();
+    var cid=b.getAttribute('data-nrcat'),on=b.getAttribute('data-nron')==='1';
+    var ids=RC.items.filter(function(x){
+      var g=gmap[x.group_id]||null;
+      var cc=g?(g.category_id||'none'):'none';
+      return String(cc)===String(cid);
+    }).map(function(x){return x.id});
+    if(!ids.length){toastMsg('مفيش أصناف في القسم');return}
+    b.disabled=true;
+    api('/rest/v1/rpc/pos_items_no_recipe',{method:'POST',body:{p_items:ids,p_on:!!on}}).then(function(r){
+      RC.items.forEach(function(x){if(ids.indexOf(x.id)>=0)x.no_recipe=!!on});
+      rcDraw();toastMsg((on?'اتعلّم ':'رجع ')+((r&&r.updated)||ids.length)+' صنف');
+    }).catch(function(e){b.disabled=false;toastMsg(arErr(e))});
+  }});
   var _cb=$('rcCovBtn');
   if(_cb)_cb.onclick=function(){
     if(RC.noRec){RC.noRec=0;rcDraw();return}
