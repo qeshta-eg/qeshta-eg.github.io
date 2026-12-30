@@ -1006,7 +1006,8 @@ html,body{overflow-y:auto!important;height:auto!important}
   <header class="bar"><div class="in">
     <button class="x" id="mback">رجوع</button>
     <div class="t"><b>منيو قشطة</b><span id="mupd">—</span></div>
-    <button class="mini-b" id="msync" style="margin-inline-start:auto">مزامنة الكاشير</button>
+    <button class="mini-b" id="mpush" style="margin-inline-start:auto">مزامنة الأسعار ← التطبيق</button>
+    <button class="mini-b" id="msync" title="الاتجاه القديم — مش مستخدم">سحب من التطبيق (قديم)</button>
   </div></header>
   <div class="wrap">
     <div class="chips" id="mchips"></div>
@@ -1677,7 +1678,7 @@ async function mSaveProduct(sec,p,multi){
         done++;
       }
     }
-    var ps=await posSyncAppPrices();
+    var ps=null; /* المزامنة بقت يدوية: لوحة التحكم ← التطبيق (زرار «مزامنة الأسعار») */
     toastM('اتحفظ في '+keys.length+' فروع'+(ps&&ps.ok?(ps.changed?(' — اتحدّث '+ps.changed+' سعر في الكاشير'):''):' — الكاشير هيتحدّث خلال 3 دقايق'));
     mClose();await mLoad(MDATA.branch.key);
   }catch(e){fail++;btn.disabled=false;btn.textContent='احفظ في كل الفروع';err.textContent=((e&&e.message)||'حصلت مشكلة')+' — اتحفظ '+done+' صف';err.classList.remove('hide')}
@@ -2375,5 +2376,152 @@ window.qeshtaPOSView=function(view){
   .dadd input::placeholder,.dcred input::placeholder{font-size:12px}
 }
 </style>
+
+<script>
+/* ===== مزامنة الأسعار: لوحة التحكم ← التطبيق (كاتب: نسخة أولى، معاينة قبل أي كتابة) ===== */
+(function(){
+'use strict';
+var BK='qs.price.push.backup.v1';
+function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(n){return Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})}
+function baseOf(n){var m=String(n||'').match(/^(.*?)\s*[—–-]\s*(ربع|نصف|كيلو)\s*$/);return m?{base:m[1].trim(),label:m[2]}:{base:String(n||'').trim(),label:''}}
+function appIdOf(id){var s=String(id||''),i=s.indexOf(':');return i>=0?s.slice(i+1):s}
+function uniq(a){var o={},r=[];a.forEach(function(x){if(!o[x]){o[x]=1;r.push(x)}});return r}
+function overlay(html){
+  var d=document.createElement('div');d.id='mpOv';
+  d.style.cssText='position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:18px;overflow:auto';
+  d.innerHTML='<div style="background:#fff;border-radius:16px;max-width:760px;width:100%;padding:16px;font-family:inherit">'+html+'</div>';
+  document.body.appendChild(d);return d;
+}
+function closeOv(){var d=document.getElementById('mpOv');if(d)d.remove()}
+async function buildPlan(){
+  var items=await window.qeshtaOwnerSession.pos('/rest/v1/items?select=id,name_ar,price,app_item_id,active&limit=3000&order=name_ar');
+  var byApp={};items.forEach(function(it){if(it.app_item_id)byApp[String(it.app_item_id)]=it});
+  var keys=((MDATA&&MDATA.branches)||[]).map(function(b){return b.key});
+  if(!keys.length&&MDATA&&MDATA.branch)keys=[MDATA.branch.key];
+  var plan={keys:keys,data:{},changes:[],multi:[],zero:[],missing:[]};
+  for(var i=0;i<keys.length;i++){
+    var d=(MDATA&&MDATA.branch&&MDATA.branch.key===keys[i])?MDATA:await rpc('qsh_admin_data',{p_token:token,p_branch:keys[i]});
+    if(!d||!d.sections)continue;
+    plan.data[keys[i]]=d;
+    d.sections.forEach(function(sec){
+      var groups={};
+      (sec.items||[]).forEach(function(it){var b=baseOf(it.name);(groups[b.base]=groups[b.base]||[]).push({it:it,label:b.label,sec:sec})});
+      Object.keys(groups).forEach(function(base){
+        var g=groups[base];
+        if(g.length>1){plan.multi.push(base);return}
+        var row=g[0],pid=appIdOf(row.it.id),pos=byApp[pid];
+        if(!pos){plan.missing.push(base);return}
+        var pr=Number(pos.price);
+        if(!(pr>0)){plan.zero.push(base);return}
+        if(Number(row.it.price)!==pr)plan.changes.push({branch:keys[i],secId:row.sec.id,id:row.it.id,name:row.it.name,note:row.it.note||'',sort:row.it.sort,from:Number(row.it.price),to:pr});
+      });
+    });
+  }
+  plan.unlinked=items.filter(function(it){return !it.app_item_id&&it.active!==false}).map(function(it){return {id:it.id,name:it.name_ar,price:Number(it.price)}});
+  plan.multi=uniq(plan.multi);plan.missing=uniq(plan.missing);plan.zero=uniq(plan.zero);
+  return plan;
+}
+function snapshot(plan){
+  var snap={at:new Date().toISOString(),branches:{}};
+  Object.keys(plan.data).forEach(function(k){
+    snap.branches[k]=(plan.data[k].sections||[]).map(function(s){return {id:s.id,title:s.title,items:(s.items||[]).map(function(i){return {id:i.id,name:i.name,price:i.price}})}});
+  });
+  return snap;
+}
+function saveSnap(snap){
+  try{localStorage.setItem(BK,JSON.stringify(snap))}catch(e){}
+  try{
+    var b=new Blob([JSON.stringify(snap,null,1)],{type:'application/json'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(b);
+    a.download='qeshta-prices-before-'+snap.at.slice(0,19).replace(/[:T]/g,'-')+'.json';
+    document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},1500);
+  }catch(e){}
+}
+async function applyChanges(list,onStep){
+  var ok=0,fail=0,errs=[];
+  for(var i=0;i<list.length;i++){
+    var c=list[i];
+    try{
+      await rpc('qsh_item_save',{p_token:token,p_id:c.id,p_section:c.secId,p_name:c.name,p_price:c.to,p_note:c.note,p_sort:c.sort});
+      ok++;
+    }catch(e){fail++;errs.push((c.name||'')+' — '+((e&&e.message)||''))}
+    if(onStep)onStep(i+1,list.length);
+  }
+  return {ok:ok,fail:fail,errs:errs};
+}
+function showPreview(plan){
+  var ch=plan.changes,byBranch={};
+  ch.forEach(function(c){(byBranch[c.branch]=byBranch[c.branch]||[]).push(c)});
+  var rows=ch.slice(0,120).map(function(c){
+    return '<tr><td>'+esc(c.name)+'</td><td style="text-align:left;direction:ltr">'+fmt(c.from)+' → <b>'+fmt(c.to)+'</b></td></tr>';
+  }).join('');
+  var h='<h3 style="margin:0 0 6px">مزامنة الأسعار: لوحة التحكم ← التطبيق</h3>'+
+    '<div style="font-size:13px;line-height:1.8;margin-bottom:8px">'+
+      'هيتغير <b>'+ch.length+'</b> صنف في <b>'+Object.keys(byBranch).length+'</b> فرع.<br>'+
+      'هيتخطى: <b>'+plan.multi.length+'</b> صنف متعدد السعر (ربع/نصف/كيلو) · <b>'+plan.zero.length+'</b> سعر صفر أو ناقص · <b>'+plan.missing.length+'</b> مش موجود في التطبيق.<br>'+
+      'أصناف في الكاشير مش مربوطة بالتطبيق: <b>'+plan.unlinked.length+'</b>.'+
+    '</div>';
+  if(ch.length){
+    h+='<div style="max-height:280px;overflow:auto;border:1px solid #e6ecec;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:13px">'+
+       '<tr><th style="text-align:right;padding:6px">الصنف</th><th style="text-align:right;padding:6px">من → إلى</th></tr>'+rows+'</table></div>';
+    if(ch.length>120)h+='<div style="font-size:12px;opacity:.7;margin-top:4px">(معروض أول ١٢٠ من '+ch.length+')</div>';
+  } else {
+    h+='<div style="padding:10px;background:#e8f5ee;border-radius:10px;font-weight:700;color:#0a7a3d">مفيش أي سعر محتاج تغيير — التطبيق متطابق مع لوحة التحكم.</div>';
+  }
+  if(plan.multi.length)h+='<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">الأصناف المستبعدة (متعددة السعر) — '+plan.multi.length+'</summary><div style="font-size:12.5px;line-height:1.9;margin-top:4px">'+plan.multi.map(esc).join(' · ')+'</div></details>';
+  if(plan.missing.length)h+='<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700">مش موجودة في التطبيق — '+plan.missing.length+'</summary><div style="font-size:12.5px;line-height:1.9;margin-top:4px">'+plan.missing.map(esc).join(' · ')+'</div></details>';
+  if(plan.unlinked.length)h+='<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700">أصناف الكاشير مش مربوطة بالتطبيق — '+plan.unlinked.length+'</summary><div style="font-size:12.5px;line-height:1.9;margin-top:4px">'+plan.unlinked.slice(0,60).map(function(x){return esc(x.name)+' ('+fmt(x.price)+')'}).join(' · ')+(plan.unlinked.length>60?' …':'')+'</div></details>';
+  h+='<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">'+
+     '<button id="mpGo" style="flex:1;min-width:160px;padding:12px;border:0;border-radius:12px;background:'+(ch.length?'#0e7c7b':'#9bb')+';color:#fff;font-family:inherit;font-weight:800;font-size:15px"'+(ch.length?'':' disabled')+'>نفّذ المزامنة ('+ch.length+')</button>'+
+     '<button id="mpX" style="flex:0 0 120px;padding:12px;border:1.5px solid #d5e3e2;border-radius:12px;background:#fff;font-family:inherit;font-weight:800">إلغاء</button>'+
+     '<button id="mpR" style="flex:0 0 160px;padding:12px;border:1.5px solid #f0b4ae;border-radius:12px;background:#fff;color:#b3261e;font-family:inherit;font-weight:800">رجّع آخر نسخة</button>'+
+     '</div><div id="mpMsg" style="margin-top:10px;font-size:13.5px;font-weight:700"></div>';
+  var d=overlay(h);
+  d.querySelector('#mpX').onclick=closeOv;
+  d.querySelector('#mpGo').onclick=async function(){
+    if(!confirm('تأكيد: هيتغير '+ch.length+' سعر في التطبيق (منيو العملاء)؟'))return;
+    this.disabled=true;this.textContent='بينفّذ…';
+    var msg=d.querySelector('#mpMsg');
+    saveSnap(snapshot(plan));
+    var r=await applyChanges(ch,function(i,n){msg.textContent='بيحفظ '+i+' من '+n+'…'});
+    msg.innerHTML=r.fail?('خلص: <b>'+r.ok+'</b> اتغير، <b style="color:#b3261e">'+r.fail+'</b> فشل<br><span style="font-size:12px">'+esc(r.errs.slice(0,5).join(' | '))+'</span>'):('خلص: <b>'+r.ok+'</b> سعر اتغير في التطبيق. النسخة الاحتياطية اتحفظت.');
+    this.textContent='تم';
+  };
+  d.querySelector('#mpR').onclick=function(){restoreLast()};
+}
+async function restoreLast(){
+  var raw=null;try{raw=localStorage.getItem(BK)}catch(e){}
+  if(!raw){alert('مفيش نسخة احتياطية محفوظة على الجهاز ده.');return}
+  var snap=JSON.parse(raw);
+  if(!confirm('ترجّع الأسعار اللي كانت قبل آخر مزامنة ('+String(snap.at).slice(0,16).replace('T',' ')+')؟'))return;
+  var list=[];
+  for(var k in snap.branches){
+    var d=(MDATA&&MDATA.branch&&MDATA.branch.key===k)?MDATA:await rpc('qsh_admin_data',{p_token:token,p_branch:k});
+    var cur={};(d.sections||[]).forEach(function(s){(s.items||[]).forEach(function(i){cur[i.id]={sec:s.id,name:i.name,note:i.note||'',sort:i.sort,price:Number(i.price)}})});
+    snap.branches[k].forEach(function(s){s.items.forEach(function(i){
+      var c=cur[i.id];if(!c)return;if(Number(i.price)===c.price)return;
+      list.push({id:i.id,secId:c.sec,name:c.name,note:c.note,sort:c.sort,to:Number(i.price),from:c.price});
+    })});
+  }
+  if(!list.length){alert('مفيش فرق — الأسعار مطابقة للنسخة.');return}
+  var r=await applyChanges(list);
+  alert('الرجوع خلص: '+r.ok+' اتغير، '+r.fail+' فشل');
+  closeOv();
+}
+window.mpOpen=async function(){
+  if(!token){alert('محتاج تدخل بحساب المالك الأول.');return}
+  try{
+    var d=overlay('<div style="padding:20px;text-align:center;font-weight:700">بيقرا الأسعار ويجهّز المعاينة…</div>');
+    var plan=await buildPlan();
+    d.remove();
+    showPreview(plan);
+  }catch(e){closeOv();alert('مش قادر أجهّز المعاينة: '+((e&&e.message)||e))}
+};
+var b=document.getElementById('mpush');
+if(b)b.onclick=function(){window.mpOpen()};
+})();
+</script>
+
 </body>
                     </html>
