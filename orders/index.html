@@ -2394,39 +2394,45 @@ function overlay(html){
   document.body.appendChild(d);return d;
 }
 function closeOv(){var d=document.getElementById('mpOv');if(d)d.remove()}
-async function buildPlan(){
-  var items=await window.qeshtaOwnerSession.pos('/rest/v1/items?select=id,name_ar,price,app_item_id,active&limit=3000&order=name_ar');
-  var byApp={};items.forEach(function(it){if(it.app_item_id)byApp[String(it.app_item_id)]=it});
-  var keys=((MDATA&&MDATA.branches)||[]).map(function(b){return b.key});
-  if(!keys.length&&MDATA&&MDATA.branch)keys=[MDATA.branch.key];
-  var plan={keys:keys,data:{},changes:[],multi:[],zero:[],missing:[]};
-  for(var i=0;i<keys.length;i++){
-    var d=(MDATA&&MDATA.branch&&MDATA.branch.key===keys[i])?MDATA:await rpc('qsh_admin_data',{p_token:token,p_branch:keys[i]});
-    if(!d||!d.sections)continue;
-    plan.data[keys[i]]=d;
-    d.sections.forEach(function(sec){
-      var groups={};
-      (sec.items||[]).forEach(function(it){var b=baseOf(it.name);(groups[b.base]=groups[b.base]||[]).push({it:it,label:b.label,sec:sec})});
-      Object.keys(groups).forEach(function(base){
-        var g=groups[base];
-        if(g.length>1){plan.multi.push(base);return}
-        var row=g[0],pid=appIdOf(row.it.id),pos=byApp[pid];
-        if(!pos){plan.missing.push(base);return}
-        var pr=Number(pos.price);
-        if(!(pr>0)){plan.zero.push(base);return}
-        if(Number(row.it.price)!==pr)plan.changes.push({branch:keys[i],secId:row.sec.id,id:row.it.id,name:row.it.name,note:row.it.note||'',sort:row.it.sort,from:Number(row.it.price),to:pr});
-      });
+var REF='elmadina'; /* الفرع المرجعي: منه بيقرا منيو التطبيق للعملاء (menu_source) */
+function isVariant(n){return /(^|\s)[—–-]\s*(ربع|نصف|كيلو)\s*$/.test(String(n||'').trim())}
+async function loadRef(){
+  var d=await rpc('qsh_admin_data',{p_token:token,p_branch:REF});
+  if(!d||!d.sections)throw new Error('مش قادر أقرا منيو التطبيق');
+  return d;
+}
+function flatRows(d){
+  var out=[];
+  (d.sections||[]).forEach(function(s){
+    (s.items||[]).forEach(function(i){
+      out.push({secId:s.id,secTitle:s.title,id:i.id,name:String(i.name||'').trim(),price:Number(i.price),note:i.note||'',sort:i.sort});
     });
-  }
-  plan.unlinked=items.filter(function(it){return !it.app_item_id&&it.active!==false}).map(function(it){return {id:it.id,name:it.name_ar,price:Number(it.price)}});
+  });
+  return out;
+}
+async function buildPlan(){
+  var d=await loadRef();
+  var rows=flatRows(d);
+  var items=await window.qeshtaOwnerSession.pos('/rest/v1/items?select=id,name_ar,price,app_item_id,active&limit=3000&order=name_ar');
+  var byName={};items.forEach(function(it){var k=String(it.name_ar||'').trim();if(!byName[k])byName[k]=it});
+  var plan={ref:REF,rows:rows,data:d,changes:[],multi:[],zero:[],missing:[],unlinked:[]};
+  var used={};
+  rows.forEach(function(r){
+    if(isVariant(r.name)){plan.multi.push(r.name);return}
+    var it=byName[r.name];
+    if(!it){plan.missing.push(r.name);return}
+    used[r.name]=1;
+    var np=Number(it.price);
+    if(!(np>0)){plan.zero.push(r.name);return}
+    if(Number(r.price)!==np)plan.changes.push({branch:REF,secId:r.secId,id:r.id,name:r.name,note:r.note,sort:r.sort,from:Number(r.price),to:np});
+  });
+  plan.unlinked=items.filter(function(it){var k=String(it.name_ar||'').trim();return it.active!==false&&!used[k]&&!isVariant(k)}).map(function(it){return {id:it.id,name:it.name_ar,price:Number(it.price)}});
   plan.multi=uniq(plan.multi);plan.missing=uniq(plan.missing);plan.zero=uniq(plan.zero);
   return plan;
 }
 function snapshot(plan){
-  var snap={at:new Date().toISOString(),branches:{}};
-  Object.keys(plan.data).forEach(function(k){
-    snap.branches[k]=(plan.data[k].sections||[]).map(function(s){return {id:s.id,title:s.title,items:(s.items||[]).map(function(i){return {id:i.id,name:i.name,price:i.price}})}});
-  });
+  var snap={at:new Date().toISOString(),branch:REF,branches:{}};
+  snap.branches[REF]=flatRows(plan.data).map(function(r){return {id:r.id,secId:r.secId,name:r.name,price:r.price,note:r.note,sort:r.sort}});
   return snap;
 }
 function saveSnap(snap){
@@ -2451,16 +2457,16 @@ async function applyChanges(list,onStep){
   return {ok:ok,fail:fail,errs:errs};
 }
 function showPreview(plan){
-  var ch=plan.changes,byBranch={};
-  ch.forEach(function(c){(byBranch[c.branch]=byBranch[c.branch]||[]).push(c)});
+  var ch=plan.changes;
   var rows=ch.slice(0,120).map(function(c){
     return '<tr><td>'+esc(c.name)+'</td><td style="text-align:left;direction:ltr">'+fmt(c.from)+' → <b>'+fmt(c.to)+'</b></td></tr>';
   }).join('');
   var h='<h3 style="margin:0 0 6px">مزامنة الأسعار: لوحة التحكم ← التطبيق</h3>'+
     '<div style="font-size:13px;line-height:1.8;margin-bottom:8px">'+
-      'هيتغير <b>'+ch.length+'</b> صنف في <b>'+Object.keys(byBranch).length+'</b> فرع.<br>'+
-      'هيتخطى: <b>'+plan.multi.length+'</b> صنف متعدد السعر (ربع/نصف/كيلو) · <b>'+plan.zero.length+'</b> سعر صفر أو ناقص · <b>'+plan.missing.length+'</b> مش موجود في التطبيق.<br>'+
-      'أصناف في الكاشير مش مربوطة بالتطبيق: <b>'+plan.unlinked.length+'</b>.'+
+      'المصدر: منيو التطبيق اللي العملاء شايفينه (فرع <b>'+esc(REF)+'</b>).<br>'+
+      'هيتغير <b>'+ch.length+'</b> صنف.<br>'+
+      'هيتخطى: <b>'+plan.multi.length+'</b> صنف متعدد السعر (ربع/نصف/كيلو) · <b>'+plan.zero.length+'</b> سعر صفر في الكاشير · <b>'+plan.missing.length+'</b> مش موجود في الكاشير.<br>'+
+      'أصناف في الكاشير مش موجودة في التطبيق: <b>'+plan.unlinked.length+'</b>.'+
     '</div>';
   if(ch.length){
     h+='<div style="max-height:280px;overflow:auto;border:1px solid #e6ecec;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:13px">'+
@@ -2470,8 +2476,8 @@ function showPreview(plan){
     h+='<div style="padding:10px;background:#e8f5ee;border-radius:10px;font-weight:700;color:#0a7a3d">مفيش أي سعر محتاج تغيير — التطبيق متطابق مع لوحة التحكم.</div>';
   }
   if(plan.multi.length)h+='<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">الأصناف المستبعدة (متعددة السعر) — '+plan.multi.length+'</summary><div style="font-size:12.5px;line-height:1.9;margin-top:4px">'+plan.multi.map(esc).join(' · ')+'</div></details>';
-  if(plan.missing.length)h+='<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700">مش موجودة في التطبيق — '+plan.missing.length+'</summary><div style="font-size:12.5px;line-height:1.9;margin-top:4px">'+plan.missing.map(esc).join(' · ')+'</div></details>';
-  if(plan.unlinked.length)h+='<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700">أصناف الكاشير مش مربوطة بالتطبيق — '+plan.unlinked.length+'</summary><div style="font-size:12.5px;line-height:1.9;margin-top:4px">'+plan.unlinked.slice(0,60).map(function(x){return esc(x.name)+' ('+fmt(x.price)+')'}).join(' · ')+(plan.unlinked.length>60?' …':'')+'</div></details>';
+  if(plan.missing.length)h+='<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700">مش موجودة في الكاشير — '+plan.missing.length+'</summary><div style="font-size:12.5px;line-height:1.9;margin-top:4px">'+plan.missing.map(esc).join(' · ')+'</div></details>';
+  if(plan.unlinked.length)h+='<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700">أصناف الكاشير مش في التطبيق — '+plan.unlinked.length+'</summary><div style="font-size:12.5px;line-height:1.9;margin-top:4px">'+plan.unlinked.slice(0,60).map(function(x){return esc(x.name)+' ('+fmt(x.price)+')'}).join(' · ')+(plan.unlinked.length>60?' …':'')+'</div></details>';
   h+='<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">'+
      '<button id="mpGo" style="flex:1;min-width:160px;padding:12px;border:0;border-radius:12px;background:'+(ch.length?'#0e7c7b':'#9bb')+';color:#fff;font-family:inherit;font-weight:800;font-size:15px"'+(ch.length?'':' disabled')+'>نفّذ المزامنة ('+ch.length+')</button>'+
      '<button id="mpX" style="flex:0 0 120px;padding:12px;border:1.5px solid #d5e3e2;border-radius:12px;background:#fff;font-family:inherit;font-weight:800">إلغاء</button>'+
@@ -2495,15 +2501,13 @@ async function restoreLast(){
   if(!raw){alert('مفيش نسخة احتياطية محفوظة على الجهاز ده.');return}
   var snap=JSON.parse(raw);
   if(!confirm('ترجّع الأسعار اللي كانت قبل آخر مزامنة ('+String(snap.at).slice(0,16).replace('T',' ')+')؟'))return;
+  var d=await loadRef();
+  var cur={};flatRows(d).forEach(function(r){cur[r.id]=r});
   var list=[];
-  for(var k in snap.branches){
-    var d=(MDATA&&MDATA.branch&&MDATA.branch.key===k)?MDATA:await rpc('qsh_admin_data',{p_token:token,p_branch:k});
-    var cur={};(d.sections||[]).forEach(function(s){(s.items||[]).forEach(function(i){cur[i.id]={sec:s.id,name:i.name,note:i.note||'',sort:i.sort,price:Number(i.price)}})});
-    snap.branches[k].forEach(function(s){s.items.forEach(function(i){
-      var c=cur[i.id];if(!c)return;if(Number(i.price)===c.price)return;
-      list.push({id:i.id,secId:c.sec,name:c.name,note:c.note,sort:c.sort,to:Number(i.price),from:c.price});
-    })});
-  }
+  (snap.branches[REF]||[]).forEach(function(i){
+    var c=cur[i.id];if(!c)return;if(Number(i.price)===Number(c.price))return;
+    list.push({id:i.id,secId:c.secId,name:c.name,note:c.note,sort:c.sort,to:Number(i.price),from:Number(c.price)});
+  });
   if(!list.length){alert('مفيش فرق — الأسعار مطابقة للنسخة.');return}
   var r=await applyChanges(list);
   alert('الرجوع خلص: '+r.ok+' اتغير، '+r.fail+' فشل');
