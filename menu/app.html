@@ -365,7 +365,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0e7c7b">
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-30.4716";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2026-12-30.4717";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -5012,7 +5012,7 @@ function viewHome(){
   if(!permsOf(S.prof).reports){body('<div class="err">مالكش صلاحية تقارير الفروع.</div>');return}
   homeRange();
   Promise.all([
-    api('/rest/v1/branch_daily?select=branch,orders_count,total_sales,day&day=gte.'+HOME.from+'&day=lte.'+HOME.to),
+    api('/rest/v1/branch_shiftday?select=branch,orders_count,total_sales,day&day=gte.'+HOME.from+'&day=lte.'+HOME.to),
     api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order')
   ]).then(function(r){
     var rows=r[0]||[],brs=r[1]||[];
@@ -5172,20 +5172,18 @@ function qxBuildXlsx(rows, cols, sheetName) {
   return out;
 }
 function dailyItemsRange(from,to,bid){
-  var s0=new Date(from+'T00:00:00+02:00').getTime();
-  var e0=new Date((to||from)+'T00:00:00+02:00').getTime()+864e5;
-  var f=new Date(s0).toISOString(),t=new Date(e0).toISOString();
-  var u='/rest/v1/order_items?select=name_ar,unit,qty,line_total,item_id,items(name_ar,groups(name_ar)),orders!inner(branch_id,created_at)&orders.created_at=gte.'+f+'&orders.created_at=lt.'+t+'&limit=50000';
-  if(bid)u+='&orders.branch_id=eq.'+bid;
-  return api(u).then(function(rs){return rs||[]});
+  /* بالورديات: اليوم = يوم فتح الوردية، واللي بعد نص الليل بيفضل مع ورديته */
+  var u='/rest/v1/shiftday_items?select=day,branch_id,name_ar,unit,qty,line_total,item_id,item_name,group_name&day=gte.'+from+'&day=lte.'+(to||from)+'&limit=50000';
+  if(bid)u+='&branch_id=eq.'+bid;
+  return api(u).then(function(rs){
+    return (rs||[]).map(function(x){
+      return {name_ar:x.name_ar,unit:x.unit,qty:x.qty,line_total:x.line_total,item_id:x.item_id,
+              items:{name_ar:x.item_name,groups:(x.group_name?{name_ar:x.group_name}:null)},
+              orders:{branch_id:x.branch_id}};
+    });
+  });
 }
-function dailyItems(day,bid){
-  var s0=new Date(day+'T00:00:00+02:00').getTime();
-  var f=new Date(s0).toISOString(),t=new Date(s0+864e5).toISOString();
-  var u='/rest/v1/order_items?select=name_ar,unit,qty,line_total,item_id,items(name_ar,groups(name_ar)),orders!inner(branch_id,created_at)&orders.created_at=gte.'+f+'&orders.created_at=lt.'+t+'&limit=20000';
-  if(bid)u+='&orders.branch_id=eq.'+bid;
-  return api(u).then(function(rs){return rs||[]});
-}
+function dailyItems(day,bid){return dailyItemsRange(day,day,bid)}
 var FLAVNAMES=null;
 function ensureFlavours(){
   if(FLAVNAMES)return Promise.resolve(FLAVNAMES);
@@ -5281,16 +5279,16 @@ function dailySheetRows(day,br,by,T,its){
 function viewDaily(){
   if(!DAY)DAY=cairoDay(new Date());
   if(!DAYTO||DAYTO<DAY)DAYTO=DAY;
-  Promise.all([api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order'),api('/rest/v1/branch_daily?day=gte.'+DAY+'&day=lte.'+DAYTO+'&select=*'),ensureFlavours()]).then(function(r){
-    var br=r[0]||[],rows=r[1]||[],by={};rows.forEach(function(x){var o=by[x.branch]||(by[x.branch]={orders_count:0,total_sales:0,cash_sales:0,card_sales:0,wallet_sales:0,discounts:0});o.orders_count+=+x.orders_count||0;o.total_sales+=+x.total_sales||0;o.cash_sales+=+x.cash_sales||0;o.card_sales+=+x.card_sales||0;o.wallet_sales+=+x.wallet_sales||0;o.discounts+=+x.discounts||0});
+  Promise.all([api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order'),api('/rest/v1/branch_shiftday?day=gte.'+DAY+'&day=lte.'+DAYTO+'&select=*'),ensureFlavours()]).then(function(r){
+    var br=r[0]||[],rows=r[1]||[],by={};rows.forEach(function(x){var o=by[x.branch]||(by[x.branch]={orders_count:0,total_sales:0,cash_sales:0,card_sales:0,wallet_sales:0,discounts:0,refunds:0});o.orders_count+=+x.orders_count||0;o.total_sales+=+x.total_sales||0;o.cash_sales+=+x.cash_sales||0;o.card_sales+=+x.card_sales||0;o.wallet_sales+=+x.wallet_sales||0;o.discounts+=+x.discounts||0;o.refunds+=+x.refunds||0});
     if(DAYBR)br=br.filter(function(b){return b.id===DAYBR});
-    var T={o:0,t:0,c:0,k:0,w:0,d:0};
+    var T={o:0,t:0,c:0,k:0,w:0,d:0,r:0};
     var h=repTabs(S.tab)+'<h2 style="margin-top:0">تقرير الفروع والأصناف</h2><div class="dayb"><select id="dBr" style="min-height:44px;padding:8px 10px;border:1.5px solid var(--bd);border-radius:12px;background:#fff;font-family:inherit"><option value="">كل الفروع</option>'+((r[0]||[]).map(function(b){return '<option value="'+b.id+'"'+(DAYBR===b.id?' selected':'')+'>'+esc(b.name_ar)+'</option>'}).join(''))+'</select><label class="dxl">من تاريخ</label><input type="date" id="dI" value="'+DAY+'"><label class="dxl">إلى تاريخ</label><input type="date" id="dT" value="'+DAYTO+'"><button class="mini" id="dP">اليوم اللي قبله</button><button class="mini" id="dN">اليوم اللي بعده</button><button class="mini" id="dX">تصدير Excel</button></div>';
-    h+='<div class="scroll"><table class="rtbl"><tr><th>الفرع</th><th>الطلبات</th><th>الإجمالي</th><th>كاش</th><th>إنستاباي</th><th>محفظة</th><th>خصومات</th></tr>';
-    br.forEach(function(b){var x=by[b.name_ar]||{};T.o+=+x.orders_count||0;T.t+=+x.total_sales||0;T.c+=+x.cash_sales||0;T.k+=+x.card_sales||0;T.w+=+x.wallet_sales||0;T.d+=+x.discounts||0;
-      h+='<tr><td>'+esc(b.name_ar)+'</td><td>'+nf(x.orders_count)+'</td><td><b>'+money(x.total_sales)+'</b></td><td>'+money(x.cash_sales)+'</td><td>'+money(x.card_sales)+'</td><td>'+money(x.wallet_sales)+'</td><td>'+money(x.discounts)+'</td></tr>'});
-    h+='<tr class="tot"><td>الإجمالي</td><td>'+nf(T.o)+'</td><td>'+money(T.t)+'</td><td>'+money(T.c)+'</td><td>'+money(T.k)+'</td><td>'+money(T.w)+'</td><td>'+money(T.d)+'</td></tr></table></div>';
-    h+='<div class="note" style="margin:6px 0 0">«الإجمالي» = كاش + إنستاباي + محفظة. «الطلبات» = عدد الأوردرات. والتفصيل تحت بيقسّم نفس المبلغ على الأصناف (الصنف — الفليفر).</div>';
+    h+='<div class="scroll"><table class="rtbl"><tr><th>الفرع</th><th>الطلبات</th><th>الصافي</th><th>كاش</th><th>إنستاباي</th><th>محفظة</th><th>مرتجع</th><th>خصومات</th></tr>';
+    br.forEach(function(b){var x=by[b.name_ar]||{};T.o+=+x.orders_count||0;T.t+=+x.total_sales||0;T.c+=+x.cash_sales||0;T.k+=+x.card_sales||0;T.w+=+x.wallet_sales||0;T.d+=+x.discounts||0;T.r+=+x.refunds||0;
+      h+='<tr><td>'+esc(b.name_ar)+'</td><td>'+nf(x.orders_count)+'</td><td><b>'+money(x.total_sales)+'</b></td><td>'+money(x.cash_sales)+'</td><td>'+money(x.card_sales)+'</td><td>'+money(x.wallet_sales)+'</td><td>'+money(x.refunds)+'</td><td>'+money(x.discounts)+'</td></tr>'});
+    h+='<tr class="tot"><td>الإجمالي</td><td>'+nf(T.o)+'</td><td>'+money(T.t)+'</td><td>'+money(T.c)+'</td><td>'+money(T.k)+'</td><td>'+money(T.w)+'</td><td>'+money(T.r)+'</td><td>'+money(T.d)+'</td></tr></table></div>';
+    h+='<div class="note" style="margin:6px 0 0">التقرير <b>بالورديات</b>: اليوم = يوم فتح الوردية، من أول شيفت لآخر شيفت — واللي بعد نص الليل بيفضل مع ورديته، عشان يطابق إقفال اليوم بالجنيه. «الصافي» = إجمالي البيع ناقص المرتجع (كاش + إنستاباي + محفظة − مرتجع). والتفصيل تحت بيقسّم نفس المبلغ على الأصناف (الصنف — الفليفر).</div>';
     h+='<h2 style="margin-top:22px">الأصناف المباعة في الفترة</h2><div class="note">لكل فرع: الصنف، الكمية، ومبلغه — مرتب من الأعلى مبيعاً.</div><div id="dIts" class="note">جاري التحميل...</div>';
     body(h);
     (function(){
@@ -7135,7 +7133,7 @@ function todayCairo(){return cairoDay(new Date())}
 function viewReports(){
   Promise.all([
     api('/rest/v1/shift_summary?select=*&order=opened_at.desc&limit=60'),
-    api('/rest/v1/branch_daily?select=*&order=day.desc&limit=60')
+    api('/rest/v1/branch_shiftday?select=*&order=day.desc&limit=60')
   ]).then(function(rs){
     var sh=rs[0]||[],dy=rs[1]||[];
     var tot=sh.reduce(function(a,x){return a+Number(x.total_sales||0)},0);
