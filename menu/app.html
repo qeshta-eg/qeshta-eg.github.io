@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="qsh-build" content="2026-12-30.4715">
+<meta charset="utf-8"><meta name="qsh-build" content="2027-01-02.4718">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>قشطة | نقطة البيع</title>
@@ -365,7 +365,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0e7c7b">
 </head>
-<body><script>var QSH_APP_BUILD="2026-12-30.4717";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2027-01-02.4718";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -1516,7 +1516,7 @@ function cmOpen(){
       '<button id="cmOut" type="button" style="background:rgba(255,255,255,.18);border:0;color:#fff;font-family:inherit;font-size:14px;font-weight:700;padding:9px 12px;border-radius:10px">خروج</button></div>'+
     '<div style="padding:14px;max-width:560px;margin:0 auto">'+
       '<div style="display:flex;gap:8px;margin-bottom:12px">'+
-        '<div style="flex:1;background:#fff;border:1px solid #e2eceb;border-radius:14px;padding:10px;text-align:center"><small style="display:block;font-size:11.5px;color:#6b7b7b">عدد العملاء</small><b id="cmKAll" style="font-size:19px;color:#0a5c5b">—</b></div>'+
+        '<div style="flex:1;background:#fff;border:1px solid #e2eceb;border-radius:14px;padding:10px;text-align:center"><small style="display:block;font-size:11.5px;color:#6b7b7b">عدد العملاء (تاريخي)</small><b id="cmKAll" style="font-size:19px;color:#0a5c5b">—</b></div>'+
         '<div style="flex:1;background:#fff;border:1px solid #e2eceb;border-radius:14px;padding:10px;text-align:center"><small style="display:block;font-size:11.5px;color:#6b7b7b">خصومات النهاردة</small><b id="cmKToday" style="font-size:19px;color:#0a5c5b">—</b></div>'+
         '<div style="flex:1;background:#fff;border:1px solid #e2eceb;border-radius:14px;padding:10px;text-align:center"><small style="display:block;font-size:11.5px;color:#6b7b7b">الخصم</small><b id="cmKPct" style="font-size:19px;color:#0a5c5b">—</b></div>'+
       '</div>'+
@@ -2968,11 +2968,12 @@ function ccBounds(){
   var to=new Date(end.getTime()+86400e3+3600e3);
   return {from:from.toISOString(),to:to.toISOString(),d0:dd,d1:dd};
 }
-function smFetch(from,to){
+function smFetch(d0,d1){
   var bq=(S.prof&&S.prof.branch_id)?('&branch_id=eq.'+S.prof.branch_id):'';
-  var oq='/rest/v1/orders?select=total,discount_total,status,created_at,order_type'+bq+'&created_at=gte.'+from+'&created_at=lt.'+to+'&limit=20000';
-  var rq='/rest/v1/order_refunds?select=amount,created_at'+bq+'&created_at=gte.'+from+'&created_at=lt.'+to+'&limit=20000';
-  var sq='/rest/v1/shifts?select=opened_at,closed_at,status'+bq+'&opened_at=gte.'+from+'&opened_at=lt.'+to+'&limit=2000';
+  var d2=new Date(Date.parse(d1+'T00:00:00Z')+2*864e5).toISOString().slice(0,10);
+  var oq='/rest/v1/orders_shiftday?select=total,discount_total,status,created_at,order_type,day'+bq+'&day=gte.'+d0+'&day=lte.'+d1+'&limit=20000';
+  var rq='/rest/v1/refunds_shiftday?select=amount,day'+bq+'&day=gte.'+d0+'&day=lte.'+d1+'&limit=20000';
+  var sq='/rest/v1/shifts?select=opened_at,closed_at,status'+bq+'&opened_at=gte.'+d0+'T00:00:00&opened_at=lt.'+d2+'T00:00:00&limit=2000';
   return Promise.all([api(oq).catch(function(){return null}),api(rq).catch(function(){return null}),api(sq).catch(function(){return null})]).then(function(r){
     var os=r[0],rs=r[1];
     if(!os&&!rs)return null;
@@ -3152,10 +3153,10 @@ function viewSummary(){
   body(h);
   bindSub();
   var b=smBounds();
-  $('smRange').textContent='من '+qshFmt(b.d0)+' إلى '+qshFmt(b.d1)+' (شيفت 11ص → 3ص)'+(S.prof&&S.prof.branch_id?(' · فرع '+(S.prof.branches&&S.prof.branches.name_ar||'')):' · كل الفروع');
+  $('smRange').textContent='من '+qshFmt(b.d0)+' إلى '+qshFmt(b.d1)+' (يوم العمل: من ٩ص لحد آخر إقفال)'+(S.prof&&S.prof.branch_id?(' · فرع '+(S.prof.branches&&S.prof.branches.name_ar||'')):' · كل الفروع');
   bindCtl();
   var cb=SUM.cmp?smBounds(SUM.cmpDate||SUM.date):null;
-  Promise.all([smFetch(b.from,b.to),cb?smFetch(cb.from,cb.to):Promise.resolve(null),smLists(b.from,b.to)]).then(function(r){
+  Promise.all([smFetch(b.d0,b.d1),cb?smFetch(cb.d0,cb.d1):Promise.resolve(null),smLists(b.d0,b.d1)]).then(function(r){
     var cur=r[0],prev=r[1],lists=r[2];
     var box=$('smCards');if(!box)return;
     if(!cur){box.innerHTML='<div class="err">مقدرتش أقرا أرقام الفترة دي</div>';return}
@@ -3211,11 +3212,11 @@ function viewBranchStats(host){
   if(!host)return;
   var cb=SUM.cmp?smBounds(SUM.cmpDate||SUM.date):null;
   var card=function(t,v,sub){return '<div class="card" style="padding:20px 18px;margin:0;min-height:172px;display:flex;flex-direction:column;justify-content:space-between"><div><b>'+t+'</b></div><div style="font-size:31px;font-weight:600;margin-top:14px;line-height:1.2">'+v+'</div>'+(sub?'<div class="note" style="margin:6px 0 0">'+sub+'</div>':'')+'</div>'};
-  var oq=function(a,b){return '/rest/v1/orders?select=branch_id,total&status=in.(new,preparing,ready,delivered,completed,refunded)&created_at=gte.'+a+'&created_at=lt.'+b+'&limit=20000'};
+  var oq=function(a,b){return '/rest/v1/orders_shiftday?select=branch_id,total&status=in.(new,preparing,ready,delivered,completed,refunded)&day=gte.'+a+'&day=lte.'+b+'&limit=20000'};
   Promise.all([
     api('/rest/v1/branches?select=id,name_ar,sort_order&active=eq.true&order=sort_order'),
-    api(oq(smBounds().from,smBounds().to)).catch(function(){return []}),
-    cb?api(oq(cb.from,cb.to)).catch(function(){return null}):Promise.resolve(null),
+    api(oq(smBounds().d0,smBounds().d1)).catch(function(){return []}),
+    cb?api(oq(cb.d0,cb.d1)).catch(function(){return null}):Promise.resolve(null),
     api('/rest/v1/orders?select=branch_id,created_at&order=created_at.desc&limit=300').catch(function(){return []}),
     api('/rest/v1/shifts?select=branch_id&status=eq.open&limit=500').catch(function(){return []}),
     api('/rest/v1/shifts?select=branch_id,closed_at&closed_at=not.is.null&order=closed_at.desc&limit=300').catch(function(){return []}),
@@ -3266,14 +3267,16 @@ function viewCallCenter(host){
   var cb=SUM.cmp?smBounds(SUM.cmpDate||SUM.date):null;
   var card=function(t,v,sub){return '<div class="card" style="padding:20px 18px;margin:0;min-height:172px;display:flex;flex-direction:column;justify-content:space-between"><div><b>'+t+'</b></div><div style="font-size:31px;font-weight:600;margin-top:14px;line-height:1.2">'+v+'</div>'+(sub?'<div class="note" style="margin:6px 0 0">'+sub+'</div>':'')+'</div>'};
   var bq=(CCB.br?('&branch_id=eq.'+CCB.br):'');
-  var oq=function(a,z){return '/rest/v1/orders?select=branch_id,total,discount_total,status,channel,cashier_id,cashier:profiles!cashier_id(full_name)&created_at=gte.'+a+'&created_at=lt.'+z+bq+'&limit=20000'};
+  var oq=function(a,z){return '/rest/v1/orders_shiftday?select=branch_id,total,discount_total,status,channel,cashier_id,day'+bq+'&day=gte.'+a+'&day=lte.'+z+'&limit=20000'};
   host.innerHTML='<div class="note">بيحسب...</div>';
   Promise.all([
     api('/rest/v1/branches?select=id,name_ar&active=eq.true&order=sort_order').catch(function(){return []}),
-    api(oq(b.from,b.to)).catch(function(){return null}),
-    cb?api(oq(cb.from,cb.to)).catch(function(){return null}):Promise.resolve(null)
+    api(oq(b.d0,b.d1)).catch(function(){return null}),
+    cb?api(oq(cb.d0,cb.d1)).catch(function(){return null}):Promise.resolve(null),
+    api('/rest/v1/profiles?select=id,full_name&limit=500').catch(function(){return []})
   ]).then(function(r){
-    var brs=r[0]||[],os=r[1],pos=r[2];
+    var brs=r[0]||[],os=r[1],pos=r[2],PN={};
+    (r[3]||[]).forEach(function(x){if(x&&x.id)PN[x.id]=x.full_name||'—'});
     if(!os){host.innerHTML='<div class="err">مش قادر أقرا بيانات مركز الاتصال دلوقتي، جرّب تحديث.</div>';return}
     var ACT={new:1,pending:1,preparing:1,ready:1,active:1};
     var calc=function(rows){
@@ -3285,7 +3288,7 @@ function viewCallCenter(host){
       cc.forEach(function(o){
         var v=(String(o.status||'')==='canceled')?0:(Number(o.total||0)-Number(o.discount_total||0));
         net+=v;
-        var k=o.cashier_id||'';if(!emp[k])emp[k]={n:0,v:0,name:(o.cashier&&o.cashier.full_name)||'—'};emp[k].n++;emp[k].v+=v;
+        var k=o.cashier_id||'';if(!emp[k])emp[k]={n:0,v:0,name:PN[o.cashier_id]||'—'};emp[k].n++;emp[k].v+=v;
         var bk=o.branch_id||'';if(!byb[bk])byb[bk]={n:0,v:0,act:0};byb[bk].n++;byb[bk].v+=v;if(ACT[String(o.status||'').toLowerCase()])byb[bk].act++;
       });
       return {act:act.length,pend:pend.length,net:net,emp:emp,byb:byb};
@@ -3294,7 +3297,7 @@ function viewCallCenter(host){
     var cmpSub=function(c,p,fmt){return cb?('المقارنة: '+fmt(p)+' · '+smDelta(c,p)):null};
     var h='<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:0 0 14px">'+
       '<div><label style="margin:0 0 4px">الفرع</label><select id="ccBr" style="min-width:180px"><option value="">كل الفروع</option>'+brs.map(function(x){return '<option value="'+x.id+'"'+(CCB.br===x.id?' selected':'')+'>'+esc(x.name_ar||'')+'</option>'}).join('')+'</select></div>'+
-      '<div class="note" style="margin:0 0 10px">من '+qshFmt(b.d0)+' إلى '+qshFmt(b.d1)+' (شيفت 11ص → 3ص)'+(cb?(' · مقارنة مع '+cb.d0):'')+'</div></div>';
+      '<div class="note" style="margin:0 0 10px">من '+qshFmt(b.d0)+' إلى '+qshFmt(b.d1)+' (يوم العمل: من ٩ص لحد آخر إقفال)'+(cb?(' · مقارنة مع '+cb.d0):'')+'</div></div>';
     h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 14px">'+
       card('الطلبات النشطة',nf(cur.act),cmpSub(cur.act,prev?prev.act:0,nf)||'مركز الاتصال')+
       card('الطلبات المغلقة',nf(cur.pend),cmpSub(cur.pend,prev?prev.pend:0,nf)||'مركز الاتصال')+
@@ -4628,7 +4631,7 @@ function mvPage(mode){
       ?'ده نتيجة محسوبة: كام خامة دخلت، وكام اتصرفت أو اتباعت في الفترة، وكام الفرق المتبقي. مش جرد — الجرد إنك تعدّ وتكتب الرصيد الحقيقي بنفسك من شاشة المخزون.'
       :'ده سجل الحركة: كل خامة برصيد أول الفترة، والداخل، والمصروف، والرصيد الحالي، وتحت كل خامة حركاتها بالتفصيل. الجرد نفسه بتعمله من شاشة المخزون لما تكتب الرصيد الحقيقي.')+'</div>'+
     mvBranchBar()+
-    '<div class="smtabs">'+[['day','النهاردة'],['week','آخر 7 أيام'],['month','آخر 30 يوم'],['custom','مخصص']].map(function(x){return '<button type="button" class="smtab'+(per===x[0]?' on':'')+'" data-mvper="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
+    '<div class="smtabs">'+[['day','النهاردة (يوم ميلادي)'],['week','آخر 7 أيام'],['month','آخر 30 يوم'],['custom','مخصص']].map(function(x){return '<button type="button" class="smtab'+(per===x[0]?' on':'')+'" data-mvper="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
     (per==='custom'?'<div class="bg2" style="margin:0 0 10px"><div><label>من تاريخ</label><input id="mvFrom" type="date" value="'+esc(cf)+'"></div><div><label>إلى تاريخ</label><input id="mvTo" type="date" value="'+esc(ct)+'"></div></div>':'')+
     '<div style="position:sticky;top:0;z-index:6;background:#fff;padding:6px 0 10px"><input id="mvFind" value="'+esc(q)+'" placeholder="ابحث باسم الخامة" style="width:100%;max-width:420px;padding:10px 12px;font-family:inherit;font-size:14px;border:1.5px solid #cfe3e1;border-radius:12px"></div>'+
     '<div id="mvBox"><div class="note">بيحمّل…</div></div>';
@@ -4644,7 +4647,7 @@ function mvPage(mode){
   api('/rest/v1/rpc/pos_stock_moves_report',{method:'POST',body:{p_branch:pbr,p_from:(from?from.toISOString():null),p_to:to.toISOString()}}).catch(function(){return null}).then(function(items){
     window.__mvData=items||[];
     window.__mvMode=mode;
-    window.__mvPerLabel=(per==='day'?'النهاردة':(per==='week'?'آخر 7 أيام':(per==='month'?'آخر 30 يوم':'فترة مخصصة')));
+    window.__mvPerLabel=(per==='day'?'النهاردة (يوم ميلادي)':(per==='week'?'آخر 7 أيام':(per==='month'?'آخر 30 يوم':'فترة مخصصة')));
     mvDraw(mode);
   });
 }
@@ -6213,6 +6216,7 @@ function viewOrders(){
   api('/rest/v1/branches?active=eq.true&select=id,name_ar&order=sort_order').then(function(brs){
     var OQ_FIELDS='select=id,order_no,call_no,created_at,total,discount_total,payment_method,status,channel,branch_id,customer_name,customer_phone,branches(name_ar),cashier:profiles!cashier_id(full_name)&order=created_at.desc';
     var pages=[],pg=0;
+    var dayForSet=(OQ.day==null?cairoDay(new Date()):String(OQ.day||''));
     function fetchPage(){
       return api('/rest/v1/orders?'+OQ_FIELDS+'&limit=1000&offset='+(pg*1000)).then(function(rs){
         rs=rs||[];pages=pages.concat(rs);
@@ -6220,8 +6224,9 @@ function viewOrders(){
         return pages;
       });
     }
-    Promise.all([fetchPage().catch(function(){return pages}),api('/rest/v1/order_refunds?select=order_id,amount,reason,created_at&limit=5000').catch(function(){return []}),api('/rest/v1/rpc/pos_clear_cuts',{method:'POST',body:{}}).catch(function(){return []})]).then(function(rr){
+    Promise.all([fetchPage().catch(function(){return pages}),api('/rest/v1/order_refunds?select=order_id,amount,reason,created_at&limit=5000').catch(function(){return []}),api('/rest/v1/rpc/pos_clear_cuts',{method:'POST',body:{}}).catch(function(){return []}),(dayForSet?api('/rest/v1/orders_shiftday?select=id&day=eq.'+dayForSet+'&limit=20000').catch(function(){return null}):Promise.resolve(null))]).then(function(rr){
       var all=rr[0],refs=rr[1]||[];
+      var daySet=null;if(dayForSet&&rr[3]){daySet={};(rr[3]||[]).forEach(function(x){if(x&&x.id)daySet[x.id]=1})}
       var cuts={};(rr[2]||[]).forEach(function(c){if(c&&c.branch_id&&c.cleared_through)cuts[c.branch_id]=c.cleared_through});
       var isOwn=!!(S.prof&&S.prof.role==='owner');
       var rows=all||[];
@@ -6233,7 +6238,7 @@ function viewOrders(){
       if(OQ.day==null)OQ.day=today;
       function match(o,arch){
         var st=(o.status||'').toLowerCase();
-        var d=bizDay(o.created_at);
+        var d=daySet?(daySet[o.id]?OQ.day:'__none'):bizDay(o.created_at);
         if(isOwn&&!arch){var ct=cuts[o.branch_id];if(ct&&new Date(o.created_at).getTime()<=new Date(ct).getTime())return false}
         if(OQ.tab==='done'&&!(st==='completed'||st==='paid'||st==='done'||st==='delivered'))return false;
         if(OQ.tab==='active'&&!(st==='new'||st==='pending'||st==='preparing'||st==='ready'||st==='active'))return false;
