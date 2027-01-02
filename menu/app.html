@@ -365,7 +365,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0e7c7b">
 </head>
-<body><script>var QSH_APP_BUILD="2027-01-02.4725";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2027-01-02.4726";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -2794,40 +2794,163 @@ function viewShift(){
 
 /* ---------- users (owner) ---------- */
 var UF={edit:null,msg:''};
+var DRV={pos:null,app:null,brs:null,n:null};
+function drvCount(){
+  appRpc('qsh_branch_list',{}).catch(function(){return null}).then(function(r){
+    var brs=(r&&r.branches)||null;
+    var ap=brs?Promise.all(brs.map(function(b){return appRpc('qsh_driver_list',{p_branch_key:b.key}).then(function(x){return (x&&x.drivers)||[]}).catch(function(){return []})})):Promise.resolve([]);
+    return ap.then(function(rows){
+      var seen={},n=0;
+      rows.forEach(function(ds){ds.forEach(function(d){var k=(d.phone||d.name||'').replace(/\D/g,'')||('a'+d.id);if(!seen[k]){seen[k]=1;n++}})});
+      return n;
+    });
+  }).then(function(n){DRV.n=n;Array.prototype.forEach.call(document.querySelectorAll('[data-ut="drv"]'),function(b){b.textContent='الطيارين ('+n+')'})}).catch(function(){});
+}
+function drvNorm(x){return String(x||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[^\u0621-\u064A0-9A-Za-z]/g,'').replace(/^ال/,'').toLowerCase()}
+function drvAppKey(nameAr){
+  if(!DRV.brs)return null;var t=drvNorm(nameAr);
+  for(var i=0;i<DRV.brs.length;i++){var n=drvNorm(DRV.brs[i].name);if(n===t||n.indexOf(t)>=0||t.indexOf(n)>=0)return DRV.brs[i].key}
+  return null;
+}
 function drvLoad(br){
   var box=$('drvBox');if(!box)return;
-  var appList=[];
-  var appP=appRpc('qsh_branch_list',{}).then(function(r){return (r&&r.branches)||[]}).catch(function(){return null});
-  appP.then(function(list){
-    if(!list)return {pos:[],app:null};
-    return Promise.all(list.map(function(b){
-      return appRpc('qsh_driver_list',{p_branch_key:b.key}).then(function(x){return {name:b.name||b.key,key:b.key,ds:(x&&x.drivers)||[]}}).catch(function(){return {name:b.name||b.key,key:b.key,ds:[]}});
-    })).then(function(rows){return {pos:null,app:rows}});
-  }).then(function(res){
-    var posP=Promise.all((br||[]).map(function(b){
-      return api('/rest/v1/rpc/pos_drivers_list',{method:'POST',body:{p_branch:b.id}}).then(function(ds){return {name:b.name_ar,ds:ds||[]}}).catch(function(){return {name:b.name_ar,ds:[]}});
-    }));
-    return posP.then(function(pos){return {pos:pos,app:res.app}});
-  }).then(function(r){
-    var h='';
-    var appBy={};(r.app||[]).forEach(function(x){appBy[String(x.name||'').trim()]=x.ds});
-    var seen={};
-    (r.pos||[]).forEach(function(p){
-      var ad=appBy[String(p.name||'').trim()]||[];
-      seen[String(p.name||'').trim()]=1;
-      h+='<div class="card" style="margin:0 0 12px"><h3 style="margin:0 0 8px">'+esc(p.name)+'</h3>';
-      if(!p.ds.length&&!ad.length)h+='<div class="note">مفيش طيارين في الفرع ده.</div>';
-      p.ds.forEach(function(d){
-        h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #eef4f4"><b style="flex:1;min-width:120px">'+esc(d.name||'')+'</b><span class="note" style="margin:0">'+esc(d.phone||'')+'</span><span class="pill" style="background:#e6f1f0;color:#0b4a4f">كول سنتر</span>'+(d.active?'':'<span class="pill c">موقوف</span>')+'</div>';
-      });
-      ad.forEach(function(d){
-        h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #eef4f4"><b style="flex:1;min-width:120px">'+esc(d.name||'')+'</b><span class="note" style="margin:0">'+esc(d.username||'')+(d.phone?' · '+esc(d.phone):'')+'</span><span class="pill" style="background:#eef4ff;color:#1e3a8a">تطبيق</span>'+(d.active?'':'<span class="pill c">موقوف</span>')+'</div>';
-      });
-      h+='<div style="margin-top:8px"><button class="mini" type="button" disabled style="opacity:.55">+ إضافة طيار</button></div></div>';
+  box.innerHTML='<div class="note">بيحمّل…</div>';
+  appRpc('qsh_branch_list',{}).then(function(r){return (r&&r.branches)||[]}).catch(function(){return null}).then(function(appBrs){
+    var appP=appBrs?Promise.all(appBrs.map(function(b){
+      return appRpc('qsh_driver_list',{p_branch_key:b.key}).then(function(x){return {key:b.key,name:b.name||b.key,ds:(x&&x.drivers)||[]}}).catch(function(){return {key:b.key,name:b.name||b.key,ds:[]}});
+    })):Promise.resolve(null);
+    return appP.then(function(rows){
+      var posP=Promise.all((br||[]).map(function(b){
+        return api('/rest/v1/rpc/pos_drivers_list',{method:'POST',body:{p_branch:b.id}}).then(function(ds){return {b:b,ds:ds||[]}}).catch(function(){return {b:b,ds:[]}});
+      }));
+      return posP.then(function(pos){return {app:rows,appBrs:appBrs,pos:pos}});
     });
-    if(!h)h='<div class="note">مفيش فروع.</div>';
-    box.innerHTML=h;
-  }).catch(function(e){box.innerHTML='<div class="err">'+esc(arErr(e))+'</div>'});
+  }).then(function(r){
+    DRV.pos=r.pos;DRV.app=r.app;DRV.brs=r.appBrs;
+    var seen={},n=0;
+    (r.pos||[]).forEach(function(x){x.ds.forEach(function(d){var k=(d.phone||d.name||'').replace(/\D/g,'')||('p'+d.id);if(!seen[k]){seen[k]=1;n++}})});
+    (r.app||[]).forEach(function(x){x.ds.forEach(function(d){var k=(d.phone||d.name||'').replace(/\D/g,'')||('a'+d.id);if(!seen[k]){seen[k]=1;n++}})});
+    DRV.n=n;
+    var h='';
+    (r.pos||[]).forEach(function(x){
+      var key=drvAppKey(x.b.name_ar);
+      var appDs=key&&r.app?(r.app.filter(function(a){return a.key===key})[0]||{ds:[]}).ds:[];
+      var used={};
+      h+='<div class="card" style="margin:0 0 12px"><h3 style="margin:0 0 8px">'+esc(x.b.name_ar)+'</h3>';
+      if(!x.ds.length&&!appDs.length)h+='<div class="note">مفيش طيارين في الفرع ده.</div>';
+      var rowH=function(nm,ph,un,hasApp,hasPos,posId,appId,actA,actP){
+        var dead=(!hasApp||actA===false)&&(!hasPos||actP===false);
+        return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #eef4f4">'+
+          '<b style="flex:1;min-width:110px">'+esc(nm||'')+'</b>'+
+          '<span class="note" style="margin:0;min-width:90px" dir="ltr">'+esc(ph||'—')+'</span>'+
+          (un?'<span class="note" style="margin:0" dir="ltr">'+esc(un)+'</span>':'')+
+          (hasApp?'<span class="pill" style="background:#eef4ff;color:#1e3a8a">تطبيق</span>':'')+
+          (hasPos?'<span class="pill" style="background:#e6f1f0;color:#0b4a4f">كول سنتر</span>':'')+
+          (dead?'<span class="pill c">موقوف</span>':'')+
+          (appId?'<button class="mini" data-dvrp="'+esc(appId)+'">باسورد جديد</button>':'')+
+          '<button class="mini" data-dvre="'+esc(posId||'')+'|'+esc(appId||'')+'|'+esc(nm||'')+'|'+esc(ph||'')+'" data-br="'+esc(x.b.id)+'">تعديل</button>'+
+          '<button class="mini" data-dvrd="'+esc(posId||'')+'|'+esc(appId||'')+'" data-br="'+esc(x.b.id)+'" style="border-color:#dc2626;color:#dc2626">حذف</button></div>';
+      };
+      x.ds.forEach(function(d){
+        var k=(d.phone||d.name||'').replace(/\D/g,'')||('p'+d.id);used[k]=1;
+        var a=null;appDs.forEach(function(y){var ky=(y.phone||y.name||'').replace(/\D/g,'')||('a'+y.id);if(ky===k||String(y.name||'').trim()===String(d.name||'').trim()){a=y}});
+        h+=rowH(d.name,d.phone,a?a.username:'',!!a,true,d.id,a?a.id:null,a?a.active:null,true);
+      });
+      appDs.forEach(function(y){
+        var k=(y.phone||y.name||'').replace(/\D/g,'')||('a'+y.id);if(used[k])return;
+        h+=rowH(y.name,y.phone,y.username,true,false,null,y.id,y.active,null);
+      });
+      h+='<div style="margin-top:10px">'+((DRV.brs&&DRV.brs.length)?'<button class="mini" data-dvra="'+esc(x.b.id)+'|'+esc(key||'')+'" style="border-color:#0a7a3d;color:#0a7a3d;font-weight:800">+ إضافة طيار</button>':'<span class="note" style="margin:0">مش قادر أجيب فروع تطبيق العملاء دلوقتي — الإضافة من التطبيق لحد ما الدخول يرجع.</span>')+'</div></div>';
+    });
+    if(!r.app)h='<div class="note">طيارين تطبيق العملاء مش ظاهرين دلوقتي (محتاج تسجيل دخول للتطبيق). اللي تحت ده طيارين الكول سنتر بس.</div>'+h;
+    box.innerHTML=h||'<div class="note">مفيش فروع.</div>';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dvra]'),function(b){b.onclick=function(){var v=b.getAttribute('data-dvra').split('|');drvAdd(v[0],v[1])}});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dvrp]'),function(b){b.onclick=function(){
+      if(!confirm('باسورد جديد للطيار ده في تطبيق الطيار؟'))return;
+      b.disabled=true;
+      appRpc('qsh_driver_reset',{p_id:Number(b.getAttribute('data-dvrp'))}).then(function(r){
+        if(r&&r.ok){alert('الباسورد الجديد: '+(r.password||''));drvLoad(br);return}
+        b.disabled=false;alert('مش قادر أغير الباسورد');
+      }).catch(function(){b.disabled=false;alert('مش قادر أوصل للسيرفر')});
+    }});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dvre]'),function(b){b.onclick=function(){
+      var v=b.getAttribute('data-dvre').split('|');
+      drvEdit(b.getAttribute('data-br'),v[0]||null,v[1]||null,v[2]||'',v[3]||'',br);
+    }});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dvrd]'),function(b){b.onclick=function(){
+      var v=b.getAttribute('data-dvrd').split('|');
+      if(!confirm('تحذف الطيار ده من التطبيق ومن كول سنتر؟'))return;
+      b.disabled=true;
+      var appId=v[1]||null,posId=v[0]||null;
+      var p1=appId?appRpc('qsh_driver_delete',{p_id:Number(appId)}).catch(function(){return {ok:false}}):Promise.resolve({ok:true});
+      p1.then(function(r1){
+        var p2=posId?api('/rest/v1/rpc/pos_driver_update',{method:'POST',body:{p_id:posId,p_active:false}}):Promise.resolve({ok:true});
+        return p2.then(function(){return r1});
+      }).then(function(r1){
+        if(r1&&r1.ok===false){b.disabled=false;alert('اتوقف من كول سنتر، لكن حذف حساب التطبيق فشل — جرب تاني');return}
+        drvLoad(br);
+      }).catch(function(e){b.disabled=false;alert(arErr(e))});
+    }});
+  }).catch(function(e){var bx=$('drvBox');if(bx)bx.innerHTML='<div class="err">'+esc(arErr(e))+'</div>'});
+}
+function drvAdd(branchId,appKey){
+  var h='<h2 style="margin-top:0">إضافة طيار</h2>'+
+    '<div class="note">الطيار الواحد بيدخل تطبيق الطيار وياخد أوردرات التطبيق وأوردرات الكول سنتر بتاعة فرعه.</div>'+
+    '<label>الاسم</label><input id="dvN" placeholder="اسم الطيار">'+
+    '<label>الموبايل</label><input id="dvPh" dir="ltr" placeholder="01xxxxxxxxx">'+
+    '<label>فرع تطبيق العملاء</label><select id="dvBr">'+((DRV.brs||[]).map(function(b){return '<option value="'+esc(b.key)+'"'+(appKey&&b.key===appKey?' selected':'')+'>'+esc(b.name||b.key)+'</option>'})).join('')+'</select>'+
+    '<div class="bg2"><div><label>اسم المستخدم</label><input id="dvU" dir="ltr" autocapitalize="none" spellcheck="false"></div>'+
+    '<div><label>كلمة السر (٨ حروف على الأقل)</label><input id="dvP" type="password" dir="ltr" autocomplete="new-password"></div></div>'+
+    '<div id="dvErr" class="err hide"></div>'+
+    '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn" id="dvSave" style="flex:1;margin-top:0">أضف الطيار</button><button class="btn sec" id="dvNo" style="flex:1;margin-top:0">إلغاء</button></div>';
+  modal(h);
+  $('dvNo').onclick=closeModal;
+  $('dvSave').onclick=function(){
+    var b=this,x=$('dvErr');x.classList.add('hide');
+    var nm=$('dvN').value.trim(),ph=$('dvPh').value.trim(),un=$('dvU').value.trim(),pw=$('dvP').value;
+    if(!nm){x.textContent='اكتب اسم الطيار';x.classList.remove('hide');return}
+    if(!/^[A-Za-z0-9._\- ]{3,}$/.test(un)){x.textContent='اسم المستخدم حروف إنجليزي أو أرقام، ٣ على الأقل';x.classList.remove('hide');return}
+    if((pw||'').length<8){x.textContent='كلمة السر ٨ حروف على الأقل';x.classList.remove('hide');return}
+    b.disabled=true;b.textContent='بيضيف...';
+    var pick=($('dvBr')&&$('dvBr').value)||appKey||'';
+    if(!pick){x.textContent='اختار فرع تطبيق العملاء';x.classList.remove('hide');return}
+    appRpc('qsh_driver_add',{p_name:nm,p_phone:ph,p_branch:pick,p_username:un,p_password:pw}).then(function(r){
+      if(!r||!r.ok)throw new Error((r&&r.error)||'مش قادر أضيف حساب التطبيق');
+      return api('/rest/v1/rpc/pos_driver_add',{method:'POST',body:{p_branch:branchId,p_name:nm,p_phone:ph||null}}).catch(function(e){return {ok:false,err:arErr(e)}});
+    }).then(function(r2){
+      closeModal();
+      if(r2&&r2.ok===false){alert('اتعمل حساب التطبيق، لكن إضافته لكول سنتر فشلت: '+(r2.err||'')+'\nجرّب تعدّله من نفس المكان.');}
+      viewUsers();
+    }).catch(function(e){b.disabled=false;b.textContent='أضف الطيار';var m=(e&&e.message)||'';x.textContent=(/no session/i.test(m)?'محتاج تسجيل دخول لتطبيق العملاء الأول — سجّل خروج ودخول تاني في الداشبورد وجرب':(m||arErr(e)));x.classList.remove('hide')});
+  };
+}
+function drvEdit(branchId,posId,appId,curName,curPhone,br){
+  var h='<h2 style="margin-top:0">تعديل طيار</h2>'+
+    '<label>الاسم</label><input id="deN" value="'+esc(curName)+'">'+
+    '<label>الموبايل</label><input id="dePh" dir="ltr" value="'+esc(curPhone)+'">'+
+    '<div id="deErr" class="err hide"></div>'+
+    '<div style="display:flex;gap:10px;margin-top:18px"><button class="btn" id="deSave" style="flex:1;margin-top:0">احفظ</button><button class="btn sec" id="deNo" style="flex:1;margin-top:0">إلغاء</button></div>';
+  modal(h);
+  $('deNo').onclick=closeModal;
+  $('deSave').onclick=function(){
+    var b=this,x=$('deErr');x.classList.add('hide');
+    var nm=$('deN').value.trim(),ph=$('dePh').value.trim();
+    if(!nm){x.textContent='اكتب الاسم';x.classList.remove('hide');return}
+    b.disabled=true;b.textContent='بيحفظ...';
+    var p1=posId?api('/rest/v1/rpc/pos_driver_update',{method:'POST',body:{p_id:posId,p_name:nm,p_phone:ph||null}}):Promise.resolve({ok:true});
+    p1.then(function(){
+      if(!appId){closeModal();viewUsers();return null}
+      var key=null;
+      (DRV.brs||[]).forEach(function(){});
+      var row=(DRV.pos||[]).filter(function(z){return z.b.id===branchId})[0];
+      key=row?drvAppKey(row.b.name_ar):null;
+      if(!key)return null;
+      return appRpc('qsh_driver_update',{p_id:Number(appId),p_name:nm,p_phone:ph}).catch(function(){return {ok:false}});
+    }).then(function(r3){
+      closeModal();viewUsers();
+      if(r3&&r3.ok===false)alert('اتحفظ في كول سنتر. تعديل اسم حساب التطبيق مش متاح من هنا — بيتغير من تطبيق العملاء.');
+    }).catch(function(e){b.disabled=false;b.textContent='احفظ';x.textContent=arErr(e);x.classList.remove('hide')});
+  };
 }
 function viewUsers(){
   Promise.all([
@@ -2860,18 +2983,28 @@ function viewUsers(){
     var chipsOf=function(u){var p=pOf(u),on=PERMS.filter(function(x){return p[x[0]]}).map(function(x){return x[1]});return on.length?on.join(' · '):'<span style="opacity:.5">مفيش</span>'};
     var act=us.filter(function(u){return u.active}),sus=us.filter(function(u){return !u.active});
     var h=(UF.msg?'<div class="msg">'+esc(UF.msg)+'</div>':'');UF.msg='';
-    h+='<div class="uhead"><button type="button" class="btn" id="uAddBtn" style="margin:0;flex:0 0 auto">+ إضافة مستخدم</button><div class="uhtabs"><button type="button" class="utab'+(UF.sub==='act'?' on':'')+'" data-ut="act">المستخدمين ('+act.length+')</button><button type="button" class="utab'+(UF.sub==='del'?' on':'')+'" data-ut="del">المحذوفين ('+sus.length+')</button><button type="button" class="utab'+(UF.sub==='drv'?' on':'')+'" data-ut="drv">الطيارين</button></div></div>';
+    h+='<div class="uhead"><button type="button" class="btn" id="uAddBtn" style="margin:0;flex:0 0 auto">+ إضافة مستخدم</button></div>';
     h+='<div class="note">علّم على اللي الشخص ده يشوفه. اللي مش متعلّم مش هيظهر له خالص، ولا في الكاشير ولا في الداشبورد.</div>';
     var row=function(u){
       var del=(u.role==='owner'||u.id===S.sess.uid)?'':'<button type="button" class="mini" data-purg="'+u.id+'" style="background:#dc2626;border-color:#dc2626;color:#fff;white-space:nowrap;margin-inline-start:6px">حذف</button>';
       var rn=roleOfUser(u,pOf(u));
       var rl='<span class="pill" style="background:#eef4ff;color:#1e3a8a">'+esc(rn)+'</span>';
+      var bids=(u.branch_ids&&u.branch_ids.length)?u.branch_ids:(u.branch_id?[u.branch_id]:[]);
+      var bnm=bids.length?bids.map(function(id){var bb=br.filter(function(x){return x.id===id})[0];return bb?bb.name_ar:''}).filter(Boolean).join(' · '):'كل الفروع';
       return '<div style="display:flex;gap:6px;align-items:center;margin:0 0 6px">'+
-        '<button type="button" class="urow" data-open="'+u.id+'" style="flex:1;min-width:0;margin:0"><span class="unm">'+esc(u.full_name||u.username)+'</span><span class="uun" dir="ltr">'+esc(u.username||'')+'</span>'+rl+'<span class="pill '+(u.active?'o':'c')+'">'+(u.active?'نشط':'موقوف')+'</span></button>'+del+'</div>';
+        '<button type="button" class="urow" data-open="'+u.id+'" style="flex:1;min-width:0;margin:0"><span class="unm">'+esc(u.full_name||u.username)+'</span><span class="uun" dir="ltr">'+esc(u.username||'')+'</span><span class="pill" style="background:#f4f5f5;color:#5b6b6b">'+esc(bnm)+'</span>'+rl+'<span class="pill '+(u.active?'o':'c')+'">'+(u.active?'نشط':'موقوف')+'</span></button>'+del+'</div>';
     };
     if(UF.sub!=='del'&&UF.sub!=='drv')UF.sub='act';
-    if(UF.sub==='drv'){h+='<div class="note">الطيار الواحد بقى بند واحد: نفس الحساب بياخد أوردرات الكول سنتر وأوردرات التطبيق. الإضافة والتعديل والحذف هتتفتح هنا بعد ما الفرع يقفل النهارده.</div><div id="drvBox"><div class="note">بيحمّل…</div></div>';}
-    else{h+='<div class="ulist">'+((UF.sub==='del'?sus:act).map(row).join('')||'<div class="note" style="padding:14px;margin:0">مفيش حسابات هنا.</div>')+'</div>';}
+    var RLORD=['مدير فرع','كاشير','محاسب','مخزن','إداري','كول سنتر','مالك'];
+    var rcnt={};act.forEach(function(u){var k=roleOfUser(u,pOf(u));rcnt[k]=(rcnt[k]||0)+1});
+    var chips='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 12px">';
+    chips+='<button type="button" class="mini" data-rl="" data-ut="act" style="font-weight:800;'+((UF.rl||UF.sub!=='act')?'':'border-color:#0b4a4f;color:#0b4a4f')+'">كل المستخدمين ('+act.length+')</button>';
+    RLORD.forEach(function(k){if(!rcnt[k])return;chips+='<button type="button" class="mini" data-rl="'+esc(k)+'" data-ut="act" style="font-weight:800;'+(UF.rl===k?'border-color:#0b4a4f;color:#0b4a4f':'')+'">'+esc(k)+' ('+rcnt[k]+')</button>'});
+    chips+='<button type="button" class="mini" data-ut="del" style="font-weight:800;'+(UF.sub==='del'?'border-color:#b45309;color:#b45309':'')+'">المحذوفين ('+sus.length+')</button>';
+    chips+='<button type="button" class="mini" data-ut="drv" style="font-weight:800;border-color:#0a7a3d;color:#0a7a3d">الطيارين ('+(DRV.n==null?'…':DRV.n)+')</button></div>';
+    h+=chips;
+    if(UF.sub==='drv'){h+='<div class="note">الطيار الواحد بقى بند واحد: نفس الحساب بياخد أوردرات الكول سنتر وأوردرات التطبيق. الإضافة والتعديل والحذف من هنا بتتطبق على الاتنين.</div><div id="drvBox"><div class="note">بيحمّل…</div></div>';}
+    else{var shown0=(UF.sub==='del'?sus:act);if(UF.rl&&UF.sub!=='del')shown0=shown0.filter(function(u){return roleOfUser(u,pOf(u))===UF.rl});h+='<div class="ulist">'+(shown0.map(row).join('')||'<div class="note" style="padding:14px;margin:0">مفيش حد في الدور ده.</div>')+'</div>';}
     var addForm='';
     addForm+='<div class="card" style="max-width:640px;margin:18px auto 0"><h2 style="margin-top:0">إضافة مستخدم</h2>'+
       '<label>الاسم</label><input id="uN" placeholder="مثال: محمود">'+
@@ -2903,6 +3036,7 @@ function viewUsers(){
       },80);
     };
     Array.prototype.forEach.call(document.querySelectorAll('[data-ut]'),function(b){b.onclick=function(){UF.sub=b.getAttribute('data-ut');viewUsers()}});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rl]'),function(b){b.onclick=function(){UF.rl=b.getAttribute('data-rl');var t=b.getAttribute('data-ut');if(t)UF.sub=t;viewUsers()}});
     Array.prototype.forEach.call(document.querySelectorAll('[data-open]'),function(b){b.onclick=function(){openUser(us.filter(function(x){return x.id===b.getAttribute('data-open')})[0])}});
     Array.prototype.forEach.call(document.querySelectorAll('[data-ed]'),function(b){b.onclick=function(){openUser(us.filter(function(x){return x.id===b.getAttribute('data-ed')})[0])}});
     Array.prototype.forEach.call(document.querySelectorAll('[data-del]'),function(b){b.onclick=function(){delUser(us.filter(function(x){return x.id===b.getAttribute('data-del')})[0])}});
@@ -2941,6 +3075,7 @@ function viewUsers(){
     };
     if($('uAddBtn'))$('uAddBtn').onclick=openAdd;
     if(UF.sub==='drv')drvLoad(br);
+    if(DRV.n==null)drvCount();
   }).catch(fail);
 }
 
