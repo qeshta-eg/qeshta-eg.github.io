@@ -365,7 +365,7 @@ body.navopen .navbd{display:block!important;position:fixed!important;inset:0!imp
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0e7c7b">
 </head>
-<body><script>var QSH_APP_BUILD="2027-01-02.4720";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
+<body><script>var QSH_APP_BUILD="2027-01-02.4722";(function(){var KEY="qsh.app.gate";function qshNewer(a,b){if(!a||!b)return false;a=String(a);b=String(b);var pa=a.split("."),pb=b.split(".");if(pa[0]!==pb[0])return pa[0]>pb[0];return (parseInt(pa[1]||"0",10)||0)>(parseInt(pb[1]||"0",10)||0)}
 function qshForceUpdate(v){qshHideBanner();var done=false;var go=function(){if(done)return;done=true;try{location.replace(location.pathname+"?v="+encodeURIComponent(v||"")+"&t="+Date.now())}catch(e){try{location.reload()}catch(x){}}};var p=[];try{sessionStorage.removeItem("qsh.app.gate");sessionStorage.removeItem("qsh.build.gate")}catch(e){}try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}}catch(e){}try{if(window.caches&&caches.keys){p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}}catch(e){}try{Promise.all(p).then(go).catch(go)}catch(e){go()}setTimeout(go,1800)}
 function qshHideBanner(){try{var d=document.getElementById("qshNew");if(d&&d.parentNode)d.parentNode.removeChild(d)}catch(e){}}
 function newVerBanner(v){try{if(document.getElementById("qshNew"))return;var d=document.createElement("div");d.id="qshNew";d.style.cssText="position:fixed;z-index:99999;inset-inline:0;top:0;background:#b3261e;color:#fff;font-family:Tahoma,Arial;font-size:15px;font-weight:700;padding:8px 44px 8px 14px;text-align:center;direction:rtl";d.innerHTML="فيه نسخة جديدة من اللوحة <a id=\"qshNewBtn\" href=\"app.html?fresh=\"+encodeURIComponent(v)+\"&t=\"+Date.now() style=\"margin-inline-start:10px;background:#fff;color:#b3261e;border-radius:8px;padding:6px 14px;font-weight:800;font-size:15px;text-decoration:none;display:inline-block\">تحديث</a><button type=\"button\" id=\"qshNewX\" aria-label=\"قفل\" style=\"position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer;padding:0 6px\">×</button>";document.body.appendChild(d);document.getElementById("qshNewBtn").onclick=function(){qshHideBanner();qshForceUpdate(v)};document.getElementById("qshNewX").onclick=function(){try{sessionStorage.setItem("qsh.newver.hide",String(v))}catch(e){}qshHideBanner()}}catch(e){}}
@@ -2991,7 +2991,7 @@ var SIDE=[
  ['مركز الاتصال','☎',[['call','الكول سنتر']]],
  ['العملاء','👥',[['customers','العملاء']]],
  ['التقارير','📊',[['repsales','تقارير المبيعات'],['repstock','تقارير المخزون'],['repbiz','تقارير الأعمال'],['repanalytics','تقارير التحليلات'],['shifts','تقارير الشفتات'],['dayclose','إقفال اليوم'],['paper','ورق ناقص']]],
- ['المخزون','📦',[['inventory','المخزون']]],
+ ['المخزون','📦',[['inventory','المخزون'],['mixadm','مكونات المشكل']]],
  ['قائمة المنتجات','🍽',[['menu','الأقسام'],['menusubs','الأصناف'],['menuprd','المنتجات'],['codes','أكواد الخصم'],['cust','العملاء والخصم']]],
  ['إدارة','⚙',[['users','المستخدمين'],['branches','الفروع والطابعات'],['attend','الحضور'],['attendadm','الحضور والانصراف'],['bset','إعدادات الحجز'],['cart','السلة',APP+'#s=cart'],['drivers','الطيارين'],['posdrivers','طيارين الفرع'],['ratings','تقييم الطيارين',APP+'#s=driver-ratings'],['branchdata','بيانات الفروع',APP+'#s=branch-data'],['dbinfo','الداتابيز'],['account','حسابي']]],
  ['التسويق','📣',[['offers','العروض'],['puzzle','بازل النقط',APP+'#s=puzzle'],['notif','الإشعارات',APP+'#s=notifications']]],
@@ -4951,6 +4951,101 @@ function stkSecOpts(it,pbr){
   if(cur&&names.indexOf(cur)<0)h+='<option value="'+esc(cur)+'" selected>'+esc(cur)+'</option>';
   return h;
 }
+var MXA=null,MXABUSY=0;
+function mixAdminLoad(){
+  return api('/rest/v1/rpc/pos_mix_admin',{method:'POST',body:{}}).then(function(r){MXA=r||[];return MXA}).catch(function(){MXA=[];return MXA});
+}
+function viewMixAdmin(){
+  body('<div class="note">جاري التحميل...</div>');
+  mixAdminLoad().then(function(list){drawMixAdmin(list)}).catch(function(e){body('<div class="err">'+esc(arErr(e))+'</div>')});
+}
+function drawMixAdmin(list){
+  var h='<h2 style="margin-top:0">مكونات المشكل</h2>';
+  h+='<div class="note">هنا بتحدد لكل صنف: أقل وأكبر عدد مكونات الكاشير يختارها، وتضيف أو تقفل أي مكون. اللي تحفظه هنا هو اللي الكاشير بيقراه على طول.</div>';
+  if(!list||!list.length){body(h+'<div class="msg">مفيش أصناف مشكل مسجلة.</div>');return}
+  list.forEach(function(m){
+    var act=(m.components||[]).filter(function(c){return c.active});
+    var off=(m.components||[]).filter(function(c){return !c.active});
+    h+='<div class="card" style="margin:0 0 14px;padding:14px">';
+    h+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:17px;color:#0b4a4f;flex:1">'+esc(m.name_ar)+'</b>'+
+       '<span class="pill" style="background:#e6f1f0;color:#0b4a4f;font-weight:800">المكونات المفعّلة: '+act.length+'</span></div>';
+    h+='<div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin:10px 0 12px">'+
+       '<div><label style="margin:0">أقل عدد</label><input id="mn-'+m.item_id+'" type="number" min="1" max="20" value="'+esc(m.min_sel)+'" dir="ltr" style="width:110px;padding:9px 10px;border:1.5px solid #cfe3e1;border-radius:10px;font-family:inherit;font-size:15px"></div>'+
+       '<div><label style="margin:0">أكبر عدد</label><input id="mx-'+m.item_id+'" type="number" min="1" max="20" value="'+esc(m.max_sel)+'" dir="ltr" style="width:110px;padding:9px 10px;border:1.5px solid #cfe3e1;border-radius:10px;font-family:inherit;font-size:15px"></div>'+
+       '<button type="button" class="mini" data-mxsave="'+m.item_id+'" style="border-color:#0b4a4f;color:#0b4a4f;font-weight:800;padding:9px 14px">احفظ الحدود</button>'+
+       '<span id="mxs-'+m.item_id+'" style="font-size:13px;font-weight:800;color:#0a7a3d"></span></div>';
+    h+='<div style="font-weight:800;color:#0b4a4f;margin:0 0 6px">المكونات</div><div style="display:flex;flex-wrap:wrap;gap:8px">';
+    act.forEach(function(c){
+      h+='<span style="display:inline-flex;align-items:center;gap:6px;background:#e8f5ee;border:1px solid #a7e3bd;color:#0b6b3a;font-weight:800;font-size:13px;padding:5px 10px;border-radius:20px">'+esc(c.name)+
+         '<button type="button" data-mxdel="'+m.item_id+'|'+esc(c.name)+'" title="اقفل المكون" style="border:0;background:#0b6b3a;color:#fff;border-radius:50%;width:18px;height:18px;line-height:1;font-weight:800;cursor:pointer;padding:0">×</button></span>';
+    });
+    h+='</div>';
+    if(off.length){
+      h+='<div style="font-weight:800;color:#b45309;margin:12px 0 6px">مقفول (مش بيظهر للكاشير)</div><div style="display:flex;flex-wrap:wrap;gap:8px">';
+      off.forEach(function(c){
+        h+='<span style="display:inline-flex;align-items:center;gap:6px;background:#f4f5f5;border:1px solid #e2e8e7;color:#5b6b6b;font-weight:800;font-size:13px;padding:5px 10px;border-radius:20px">'+esc(c.name)+
+           '<button type="button" data-mxadd1="'+m.item_id+'|'+esc(c.name)+'" title="أرجعه" style="border:0;background:#0a7a3d;color:#fff;border-radius:50%;width:18px;height:18px;line-height:1;font-weight:800;cursor:pointer;padding:0">+</button></span>';
+      });
+      h+='</div>';
+    }
+    h+='<div style="margin:14px 0 0;border-top:1px solid #eef1f0;padding-top:12px"><label style="margin:0">ضيف مكون جديد</label>'+
+       '<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="mxq-'+m.item_id+'" placeholder="اكتب اسم الصنف" style="flex:1;min-width:180px;padding:10px 12px;border:1.5px solid #cfe3e1;border-radius:10px;font-family:inherit;font-size:14px">'+
+       '<select id="mxs-'+m.item_id+'-sel" style="flex:2;min-width:200px;padding:10px 12px;border:1.5px solid #cfe3e1;border-radius:10px;font-family:inherit;font-size:14px">'+
+       (m.candidates||[]).map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>'}).join('')+'</select>'+
+       '<button type="button" class="mini" data-mxadd="'+m.item_id+'" style="border-color:#0a7a3d;color:#0a7a3d;font-weight:800;padding:10px 14px">ضيف</button></div></div>';
+    h+='</div>';
+  });
+  body(h);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mxsave]'),function(b){
+    b.onclick=function(){
+      var id=b.getAttribute('data-mxsave');
+      var mn=parseInt(($('mn-'+id)||{}).value,10), mx=parseInt(($('mx-'+id)||{}).value,10);
+      if(!(mn>0)||!(mx>0)||mn>mx){alert('الحدود غلط: الأقل لازم يكون ١ على الأقل وأصغر من أو يساوي الأكبر');return}
+      b.disabled=true;
+      api('/rest/v1/rpc/pos_mix_admin_set',{method:'POST',body:{p_item:id,p_min:mn,p_max:mx}}).then(function(){
+        b.disabled=false;var s=$('mxs-'+id);if(s){s.textContent='اتحفظ ✓';setTimeout(function(){s.textContent=''},2500)}
+      }).catch(function(e){b.disabled=false;alert(arErr(e))});
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mxdel]'),function(b){
+    b.onclick=function(){
+      var p=b.getAttribute('data-mxdel').split('|'),id=p[0],nm=p.slice(1).join('|');
+      if(!confirm('تقفل «'+nm+'» من مكونات الصنف ده في كل الفروع؟'))return;
+      api('/rest/v1/rpc/pos_mix_admin_remove',{method:'POST',body:{p_item:id,p_name:nm}}).then(function(){viewMixAdmin()}).catch(function(e){alert(arErr(e))});
+    };
+  });
+  var doAdd=function(id,nm){
+    if(!nm){alert('اختار مكون');return}
+    api('/rest/v1/rpc/pos_mix_admin_add',{method:'POST',body:{p_item:id,p_names:[nm]}}).then(function(r){
+      if(!r||!r.written)alert('الصنف ده مش موجود في مخزون أي فرع شغال');
+      viewMixAdmin();
+    }).catch(function(e){alert(arErr(e))});
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('[id^="mxq-"]'),function(inp){
+    var id=inp.id.slice(4);
+    inp.oninput=function(){
+      var q=String(inp.value||'').trim(), sel=$('mxs-'+id+'-sel');
+      if(!sel)return;
+      var m=null;list.forEach(function(x){if(x.item_id===id)m=x});
+      var cands=(m&&m.candidates)||[];
+      var f=q?cands.filter(function(n){return String(n).indexOf(q)>=0}):cands;
+      sel.innerHTML=f.slice(0,300).map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>'}).join('')||'<option value="">مفيش نتايج</option>';
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mxadd]'),function(b){
+    b.onclick=function(){
+      var id=b.getAttribute('data-mxadd');
+      var sel=$('mxs-'+id+'-sel');
+      doAdd(id,sel?sel.value:'');
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mxadd1]'),function(b){
+    b.onclick=function(){
+      var p=b.getAttribute('data-mxadd1').split('|');
+      doAdd(p[0],p.slice(1).join('|'));
+    };
+  });
+}
 function stockForm(id){
   var it=null;STOCK_ROWS.forEach(function(x){if(id&&x.id===id)it=x});
   var h='<h2 style="margin-top:0">'+(it?'تعديل: '+esc(it.name):'إضافة صنف مخزون')+'</h2>'+
@@ -5044,7 +5139,7 @@ function viewManager(){
     if(ft&&ft!==S.tab){S.tab=ft}
     else{body('<div class="err">مالكش صلاحية أي صفحة في اللوحة. اطلب من المالك يفعّل لك الصلاحيات من «المستخدمين».</div>');return}
   }
-  ({summary:viewSummary,inventory:viewInventory,dayclose:viewDayClose,paper:viewPaper,store:viewStore,home:viewHome,reports:viewDaily,repsales:viewDaily,repstock:viewStockReport,repbiz:function(){viewWip('تقارير الأعمال')},repanalytics:function(){viewWip('تقارير التحليلات')},shifts:viewReports,orders:viewOrders,customers:viewCustomers,call:function(){try{if(pGet('call.mode')==='new'){viewCallNew();return}}catch(e){}viewCall()},menu:viewMenu,menusubs:function(){MF.view='subs';MF.cat=null;MF.grp=null;viewMenu()},menuprd:function(){MF.view='items';MF.cat=null;MF.grp=null;viewMenu()},codes:viewCodes,offers:viewOffers,visits:viewVisits,social:viewSocial,drivers:viewDrivers,posdrivers:viewPosDrivers,bset:viewBooking,attend:viewAttend,attendadm:viewAttendAdm,users:viewUsers,branches:viewBranches,cust:viewCust,account:viewAccount,dbinfo:viewDbInfo}[S.tab]||viewDaily)();
+  ({summary:viewSummary,inventory:viewInventory,mixadm:viewMixAdmin,dayclose:viewDayClose,paper:viewPaper,store:viewStore,home:viewHome,reports:viewDaily,repsales:viewDaily,repstock:viewStockReport,repbiz:function(){viewWip('تقارير الأعمال')},repanalytics:function(){viewWip('تقارير التحليلات')},shifts:viewReports,orders:viewOrders,customers:viewCustomers,call:function(){try{if(pGet('call.mode')==='new'){viewCallNew();return}}catch(e){}viewCall()},menu:viewMenu,menusubs:function(){MF.view='subs';MF.cat=null;MF.grp=null;viewMenu()},menuprd:function(){MF.view='items';MF.cat=null;MF.grp=null;viewMenu()},codes:viewCodes,offers:viewOffers,visits:viewVisits,social:viewSocial,drivers:viewDrivers,posdrivers:viewPosDrivers,bset:viewBooking,attend:viewAttend,attendadm:viewAttendAdm,users:viewUsers,branches:viewBranches,cust:viewCust,account:viewAccount,dbinfo:viewDbInfo}[S.tab]||viewDaily)();
   (function(){var n=0,t=setInterval(function(){bindRepTabs();if(++n>12)clearInterval(t)},250)})();
   applyBranchBrand((S.prof&&S.prof.branch_id)||(typeof OQ!=='undefined'&&OQ&&OQ.branch)||(typeof CCF!=='undefined'&&CCF&&CCF.br)||'');
 }
